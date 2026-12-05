@@ -1472,7 +1472,9 @@ impl Editor {
             let id = match entry {
                 PaletteEntry::Rug => unreachable!(),
                 PaletteEntry::Builtin(kind) => {
-                    first_output = Some("out".into());
+                    first_output = spec(kind)
+                        .and_then(|node| node.outputs().first())
+                        .map(|&name| name.to_owned());
                     graph.add(kind, position)
                 }
                 PaletteEntry::Published(revision) => {

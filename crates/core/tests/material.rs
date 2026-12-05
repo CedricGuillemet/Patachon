@@ -1,4 +1,38 @@
 use patachon_core::*;
+
+#[test]
+fn split_outputs_have_independent_passes_and_survive_grouping() {
+    let mut doc = Material::default();
+    let source = doc.graph.add("solid", [0.0; 2]);
+    let split = doc.graph.add("rgba_split", [0.0; 2]);
+    let merge = doc.graph.add("rgba_merge", [0.0; 2]);
+    doc.graph
+        .connect(Port::new(split, "in"), Port::new(source, "out"), &[])
+        .unwrap();
+    for port in ["r", "g", "b", "a"] {
+        doc.graph
+            .connect(Port::new(merge, port), Port::new(split, port), &[])
+            .unwrap();
+    }
+    doc.output = Some(Port::new(merge, "out"));
+    let group = group_selection(&mut doc, &[], &BTreeSet::from([split])).unwrap();
+    let (doc, warnings) = Material::from_json(&doc.to_json().unwrap()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let plan = Evaluation::compile(&doc).unwrap();
+    let merge_pass = plan.passes.iter().find(|p| p.kind == "rgba_merge").unwrap();
+    let channels = merge_pass
+        .inputs
+        .iter()
+        .map(|(port, key)| {
+            let pass = plan.passes.iter().find(|p| &p.key == key).unwrap();
+            assert_eq!(pass.kind, "rgba_split");
+            assert_eq!(pass.output, port.as_str());
+            assert_eq!(pass.key[0], group);
+            key
+        })
+        .collect::<BTreeSet<_>>();
+    assert_eq!(channels.len(), 4);
+}
 use serde_json::json;
 use std::collections::BTreeSet;
 

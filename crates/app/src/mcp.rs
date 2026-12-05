@@ -376,7 +376,7 @@ pub fn node_types() -> Value {
             params.insert("opacity_N".into(), json!({"type":"number", "minimum":0, "maximum":1, "default":1, "description":"Replace N with an available layer number, e.g. opacity_1."}));
         }
         json!({"type":node.kind, "title":node.title, "category":node.category, "description":node.help(),
-            "inputs":inputs, "outputs":["out"], "params":params,
+            "inputs":inputs, "outputs":node.outputs(), "params":params,
             "input_rule":(node.kind == "layers").then_some("Connect layer_1 first. The spare input is always one more than the highest connected layer number.")})
     }).collect::<Vec<_>>()})
 }

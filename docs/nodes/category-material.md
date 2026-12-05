@@ -4,5 +4,6 @@
 
 - [Ambient Occlusion](ambient_occlusion.md)
 - [Normal Adjust](normal_adjust.md) — [example JSON](../examples/normal_adjust.json) · [node](images/normal_adjust.png) · [graph](images/normal_adjust-graph.png) · [output](images/normal_adjust-output.png)
+- [Normal Combine](normal_combine.md) — [example JSON](../examples/normal_combine.json) · [node](images/normal_combine.png) · [graph](images/normal_combine-graph.png) · [output](images/normal_combine-output.png)
 - [Normalize](normalize.md)
 - [OpenPBR Surface](pbr.md)

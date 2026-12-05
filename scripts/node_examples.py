@@ -50,11 +50,37 @@ LIBRARY_EXAMPLES = {
     "triangle_grid": (None, {"columns": 7, "rows": 5, "line_width": 0.06}),
     "star": (None, {"points": 7, "radius": 0.45, "inner_ratio": 0.52, "angle": 90}),
     "axial_gradient": (None, {"start_x": 0.15, "start_y": 0.3, "end_x": 0.85, "end_y": 0.65}),
+    "rgba_split": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(uv, 1-uv.x, 0.25 + uv.y * 0.75); }"
+    )}), {}),
+    "alpha_split": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(0.25, uv, uv.x * uv.y); }"
+    )}), {}),
+    "rgba_merge": (None, {}),
+    "channel_mixer": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(uv, 1-uv.x, 1); }"
+    )}), {"red": [0, 0, 1], "green": [0.5, -0.25, 0.5], "blue": [0, 1, 0]}),
+    "multi_switch": (None, {"source": "C"}),
+    "normal_combine": (None, {"strength": 0.75}),
 }
+
+
+def primary_output(kind):
+    return next(spec["outputs"][0] for spec in patachon.nodes() if spec["type"] == kind)
 
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "rgba_merge":
+        source = add("glsl", {"source": (
+            "vec4 material(vec2 uv) { return vec4(uv, 1-uv.x, 0.2 + 0.8*uv.y); }"
+        )}, [0, 20])
+        split = add("rgba_split", {}, [236, 20])
+        target = add(kind, params, [472, 20])
+        connect(source, split, "in")
+        for port in ("r", "g", "b", "a"):
+            connect(split, target, port, port)
+        return target
     inputs = [("in", *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
@@ -64,6 +90,19 @@ def library_example(kind, add, connect):
         inputs.extend([
             ("base", "checker", {"columns": 6, "rows": 6, "color_a": [0.4, 0.05, 0.12, 1]}),
             ("top", "linear_gradient", {"angle": 24}),
+        ])
+    elif kind == "multi_switch":
+        inputs.extend([("a", "noise", {}), ("c", "weave", {"columns": 4, "rows": 4})])
+    elif kind == "normal_combine":
+        inputs.extend([
+            ("base", "glsl", {"source": (
+                "vec4 material(vec2 uv) { vec3 n=normalize(vec3(uv.x-0.5,0.0,0.7)); "
+                "return vec4(0.5+0.5*n,1); }"
+            )}),
+            ("detail", "glsl", {"source": (
+                "vec4 material(vec2 uv) { vec3 n=normalize(vec3(0.0,sin(uv.y*50)*0.4,1.0)); "
+                "return vec4(0.5+0.5*n,1); }"
+            )}),
         ])
     sources = [(port, add(source, settings, [0, 20 + 215 * i]))
                for i, (port, source, settings) in enumerate(inputs)]
@@ -95,7 +134,7 @@ def example(kind: str, fixture: Path):
             return node
 
         target = library_example(kind, add, graph.connect)
-        graph.set_output(target)
+        graph.set_output(target, primary_output(kind))
         return graph, target
 
     target = graph.add_node(kind, 510, 20)

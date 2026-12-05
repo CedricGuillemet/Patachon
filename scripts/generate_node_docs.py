@@ -14,7 +14,7 @@ import tempfile
 from PIL import Image
 
 import patachon
-from node_examples import LIBRARY_EXAMPLES, example, image_fixture, library_example
+from node_examples import LIBRARY_EXAMPLES, example, image_fixture, library_example, primary_output
 from test_mcp import Client
 
 
@@ -36,15 +36,16 @@ def mcp_example(client, kind, path, output):
     def add(node_type, params, position):
         return client.call("create_node", {"type": node_type, "params": params, "position": position})["id"]
 
-    def connect(source, target, slot):
-        client.call("connect", {"source": socket(source), "destination": socket(target, slot)})
+    def connect(source, target, slot, output="out"):
+        client.call("connect", {"source": socket(source, output), "destination": socket(target, slot)})
 
     client.call("new_graph")
     node = library_example(kind, add, connect)
-    client.call("set_output", socket(node))
+    port = primary_output(kind)
+    client.call("set_output", socket(node, port))
     client.call("save", {"path": str(path.resolve())})
     document = json.loads(path.read_text(encoding="utf-8"))
-    assert document["output"] == socket(node) and document["graph"]["nodes"][str(node)]["type"] == kind
+    assert document["output"] == socket(node, port) and document["graph"]["nodes"][str(node)]["type"] == kind
     content, = client.call("render_preview", {"size": 256})
     assert content["type"] == "image" and content["mimeType"] == "image/png"
     data = base64.b64decode(content["data"], validate=True)
@@ -94,11 +95,13 @@ def generate(markdown: Path, mcp_url=None, mcp_kinds=()):
             inputs = ", ".join(f"`{port}`" for port in spec["inputs"])
             if spec["variable_inputs"]:
                 inputs = "`layer_1`, `layer_2`, … (one spare input)"
+            output_ports = ", ".join(f"`{port}`" for port in spec["outputs"])
+            output_label = "Output" if len(spec["outputs"]) == 1 else "Outputs"
             lines = [
                 f"# {title}", "", f"[All built-in nodes]({markdown.name}) · [{category}]({category_page(category)})", "",
                 spec["help"], "",
                 f"![{title} node](images/{kind}.png)", "",
-                f"**Type:** `{kind}`. **Inputs:** {inputs or 'none'}. **Output:** `out`.", "",
+                f"**Type:** `{kind}`. **Inputs:** {inputs or 'none'}. **{output_label}:** {output_ports}.", "",
             ]
             parameters = patachon.parameters(kind)
             if parameters:

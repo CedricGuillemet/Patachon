@@ -132,6 +132,14 @@ vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     return b_rgb;
 }
 float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+float scalar_sample(sampler2D tex) {
+    vec4 s=texture(tex,uv);
+    return clamp(luminance(s.rgb)*s.a,0.0,1.0);
+}
+vec3 tangent_map(sampler2D tex) {
+    vec4 s=texture(tex,uv);
+    return normal_or(mix(vec3(0,0,1),s.rgb*2.0-1.0,s.a),vec3(0,0,1));
+}
 float covered_luminance(vec2 point) {
     vec4 src=texture(a,point);
     return luminance(src.rgb)*src.a;
@@ -165,7 +173,29 @@ float shape_distance(vec2 pos, vec2 extent) {
     return (abs(p.x)+abs(p.y)-1.0)*unit*0.70710678;
 }
 void main() {
-    if (op==29) {
+    if (op==32) {
+        if (mode==5) {
+            float alpha=has_mask!=0 ? scalar_sample(opacity_tex) : 1.0;
+            color=vec4(scalar_sample(a),scalar_sample(b),scalar_sample(mask_tex),alpha);
+        } else {
+            vec4 src=texture(a,uv);
+            if (mode==6) color=vec4(clamp(vec3(dot(src.rgb,p.xyz),dot(src.rgb,q.xyz),dot(src.rgb,surface[0].xyz)),0.0,1.0),src.a);
+            else if (mode==4) color=vec4(src.rgb,1);
+            else color=vec4(vec3(src[mode]),1);
+        }
+    } else if (op==33) {
+        vec3 base=tangent_map(a), detail=tangent_map(b);
+        vec3 z=vec3(0,0,1), result;
+        float strength=has_mask!=0 ? p.x*scalar_sample(mask_tex) : p.x;
+        if (mode==1) result=normal_or(mix(base,detail,strength),z);
+        else {
+            detail=normal_or(mix(z,detail,strength),z);
+            vec3 t=base+z, u=detail*vec3(-1,-1,1);
+            // A base exactly at -Z has no unique shortest-arc rotation.
+            result=t.z>0.000001 ? normal_or(t*(dot(t,u)/t.z)-u,base) : detail*vec3(1,-1,-1);
+        }
+        color=vec4(result*0.5+0.5,1);
+    } else if (op==29) {
         float v=0.0, period=p.x;
         if (mode==3) v=0.5+p.z*periodic_noise(uv*period,period,2);
         else {

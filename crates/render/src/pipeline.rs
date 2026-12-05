@@ -344,7 +344,7 @@ impl Pipeline {
                             0,
                             [0.0; 4],
                             [0.0; 4],
-                            [self.transparent.name; 3],
+                            &[self.transparent.name; 3],
                             false,
                         )?;
                     } else {
@@ -543,12 +543,88 @@ impl Pipeline {
                 .and_then(|p| self.textures.get(p))
                 .map_or(empty, |t| t.name)
         };
-        let draw = |dest, op, mode, p, q, sources, mask| unsafe {
-            self.draw_node(dest, op, mode, p, q, sources, mask)
+        let draw = |dest, op, mode, p, q, sources: [NativeTexture; 3], mask| unsafe {
+            self.draw_node(dest, op, mode, p, q, &sources, mask)
         };
         let z = [0.0; 4];
         let blank = [empty; 3];
         match pass.kind.as_str() {
+            "rgba_split" | "alpha_split" => {
+                let mode = match pass.output {
+                    "r" => 0,
+                    "g" => 1,
+                    "b" => 2,
+                    "a" | "alpha" => 3,
+                    "rgb" => 4,
+                    _ => return Err(format!("Unknown channel output {}", pass.output)),
+                };
+                draw(dest, 32, mode, z, z, [input("in"), empty, empty], false)
+            }
+            "rgba_merge" => unsafe {
+                self.draw_node(
+                    dest,
+                    32,
+                    5,
+                    z,
+                    z,
+                    &[input("r"), input("g"), input("b"), input("a")],
+                    pass.inputs.contains_key("a"),
+                )
+            },
+            "channel_mixer" => {
+                let weights = |key| {
+                    let Some(Field::Vector3(default)) = field(pass, key) else {
+                        unreachable!("Channel weight field")
+                    };
+                    let value = value(pass, key).and_then(|v| v.as_array());
+                    std::array::from_fn::<_, 4, _>(|i| {
+                        if i == 3 {
+                            return 0.0;
+                        }
+                        value
+                            .and_then(|v| v[i].as_f64())
+                            .map_or(default[i], |x| x as f32)
+                    })
+                };
+                unsafe {
+                    let uniform = self
+                        .gl
+                        .get_uniform_location(self.node_shader.name, "surface[0]");
+                    self.gl
+                        .uniform_4_f32_slice(uniform.as_ref(), &weights("blue"));
+                }
+                draw(
+                    dest,
+                    32,
+                    6,
+                    weights("red"),
+                    weights("green"),
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
+            "multi_switch" => draw(
+                dest,
+                27,
+                0,
+                z,
+                z,
+                [
+                    input(["a", "b", "c", "d"][choice("source") as usize]),
+                    empty,
+                    empty,
+                ],
+                false,
+            ),
+            "normal_combine" => draw(
+                dest,
+                33,
+                choice("mode"),
+                [n("strength"), 0.0, 0.0, 0.0],
+                z,
+                [input("base"), input("detail"), input("mask")],
+                pass.inputs.contains_key("mask"),
+            ),
             "fractal_noise" => draw(
                 dest,
                 29,
@@ -1180,7 +1256,7 @@ impl Pipeline {
         mode: i32,
         p: [f32; 4],
         q: [f32; 4],
-        sources: [NativeTexture; 3],
+        sources: &[NativeTexture],
         has_mask: bool,
     ) -> Result<(), String> {
         let gl = &self.gl;
@@ -1192,7 +1268,11 @@ impl Pipeline {
             gl.uniform_1_i32(loc("has_mask").as_ref(), has_mask as i32);
             gl.uniform_4_f32_slice(loc("p").as_ref(), &p);
             gl.uniform_4_f32_slice(loc("q").as_ref(), &q);
-            for (i, (name, tex)) in ["a", "b", "mask_tex"].into_iter().zip(sources).enumerate() {
+            for (i, (name, &tex)) in ["a", "b", "mask_tex", "opacity_tex"]
+                .into_iter()
+                .zip(sources)
+                .enumerate()
+            {
                 gl.active_texture(glow::TEXTURE0 + i as u32);
                 gl.bind_texture(glow::TEXTURE_2D, Some(tex));
                 gl.uniform_1_i32(loc(name).as_ref(), i as i32);

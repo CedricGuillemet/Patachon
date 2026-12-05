@@ -318,7 +318,7 @@ pub extern "C" fn pata_nodes_json() -> *mut c_char {
     call(ptr::null_mut(), || {
         c_string(
             json!(NODES.iter().map(|s|json!({
-        "type":s.kind,"title":s.title,"category":s.category,"help":s.help(),"inputs":s.inputs,"outputs":["out"],
+        "type":s.kind,"title":s.title,"category":s.category,"help":s.help(),"inputs":s.inputs,"outputs":s.outputs(),
         "variable_inputs":s.kind=="layers"
     })).collect::<Vec<_>>())
             .to_string(),

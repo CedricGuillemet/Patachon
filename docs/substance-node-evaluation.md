@@ -54,11 +54,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 18 | 114 | 1 | 137 |
-| Filters | 3 | 20 | 96 | 5 | 124 |
+| Filters | 3 | 27 | 89 | 5 | 124 |
 | Material filters | 0 | 0 | 34 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **38** | **284** | **19** | **348** |
+| **Total** | **7** | **45** | **277** | **19** | **348** |
 
 ## Texture generators
 
@@ -216,7 +216,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
 | [Auto Levels](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/auto-levels) | Later | Add image-wide GPU min/max reduction and a way for downstream passes to consume its statistics. |
-| [Channel Mixer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/channel-mixer) | Later | Use pointwise kernels with defined color space, masks/clamping and straight-alpha behavior. |
+| [Channel Mixer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/channel-mixer) | Now (pass) | Channel Mixer remaps linear RGB with signed per-channel weights, preserving alpha. |
 | [Chrominance Extract](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/chrominance-extract) | Later | Use pointwise kernels with defined color space, masks/clamping and straight-alpha behavior. |
 | [Clamp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/clamp) | Now (pass) | Clamp restricts each RGB channel to a configurable interval and preserves alpha. |
 | [Color Match](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/color-match) | Later | Add reference/input color statistics and a documented color-space transform. |
@@ -256,7 +256,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Dissolve](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/dissolve) | Later | Extend Blend with color-space, coverage and seed rules for these modes; existing modes are different. |
 | [Linear Burn](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/linear-burn) | Now (pass) | Blend and Layers offer a clamped linear RGB Linear Burn mode. |
 | [Luminosity (Blend Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/luminosity-blend-node) | Later | Extend Blend with color-space, coverage and seed rules for these modes; existing modes are different. |
-| [Multi Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/multi-switch) | Later | Define an input-selection parameter and default behavior for missing or variable-count inputs. |
+| [Multi Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/multi-switch) | Now (pass) | Multi Switch forwards a selected image without blending; this implementation exposes four fixed sockets. |
 | [Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/switch) | Now (pass) | Switch forwards one of two image inputs and uses transparency for a missing selection. |
 
 ### Blurs (5)
@@ -273,10 +273,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [RGBA Merge](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/rgba-merge) | Later | Define channel and alpha semantics, including zero-alpha and data-map handling at graph boundaries. |
-| [RGBA Split](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/rgba-split) | Later | Expose multiple independently connectable channels; decide scalar/packed output conventions. |
+| [RGBA Merge](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/rgba-merge) | Now (pass) | RGBA Merge packs separate luminance inputs into a straight RGBA texture. |
+| [RGBA Split](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/rgba-split) | Now (pass) | RGBA Split exposes each straight channel as an independently routable opaque grayscale texture. |
 | [Alpha Merge](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/alpha-merge) | Now (pass) | Alpha Merge preserves straight RGB and replaces alpha with covered luminance from a second input. |
-| [Alpha Split](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/alpha-split) | Later | Expose multiple independently connectable channels; decide scalar/packed output conventions. |
+| [Alpha Split](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/alpha-split) | Now (pass) | Alpha Split provides separate opaque RGB and opaque grayscale alpha ports. |
 | [Pre-Multiplied to Straight](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/pre-multiplied-to-straight) | Now (pass) | Alpha Association divides RGB by alpha, with transparent black for zero alpha. |
 | [Straight to Pre-multiplied](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/channels/straight-to-pre-multiplied) | Now (pass) | Alpha Association multiplies RGB by alpha. Other nodes still assume straight alpha unless converted back. |
 
@@ -335,8 +335,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Facing Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/facing-normal) | Later | Add decoded normal-vector operations with defined tangent-space/Y convention; `Normalize` currently converts height rather than renormalizing a normal. |
 | [Height Normal Blender](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/height-normal-blender) | Later | Add normal-aware compositing and renormalization with documented behavior for height inputs and optional masks. |
 | [Height to Normal World Units](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/height-to-normal-world-units) | Later | Extend height-to-normal with physical size/depth, kernel choice and Y-convention control. |
-| [Normal Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-blend) | Later | Add normal-aware compositing and renormalization with documented behavior for height inputs and optional masks. |
-| [Normal Combine](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-combine) | Later | Add normal-aware compositing and renormalization with documented behavior for height inputs and optional masks. |
+| [Normal Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-blend) | Now (pass) | Normal Combine has a normalized interpolation mode and accepts a mask. |
+| [Normal Combine](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-combine) | Now (pass) | Normal Combine rotates tangent-space detail into the base orientation with controllable detail strength. |
 | [Normal Invert](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-invert) | Now (pass) | Normal Adjust can flip either signed tangent-space axis or both. |
 | [Normal Normalize](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-normalize) | Now (pass) | Normal Adjust renormalizes decoded RGB normals and maps near-zero vectors to +Z. |
 | [Normal Sobel](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-sobel) | Later | `Normalize` already converts height, but this variant needs Sobel taps and convention selection. |

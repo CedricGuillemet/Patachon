@@ -188,6 +188,17 @@ def smoke(url, options_file=None):
     assert output["type"] == "image" and output["mimeType"] == "image/png"
     png = base64.b64decode(output["data"], validate=True)
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and struct.unpack(">II", png[16:24]) == (128, 128)
+
+    assert types["rgba_split"]["outputs"] == ["r", "g", "b", "a"]
+    split = client.call("create_node", {"type": "rgba_split"})["id"]
+    connect(solid, split, "in")
+    client.call("set_output", socket(split, "b"))
+    assert material()["output"] == socket(split, "b")
+    blue = client.call("render_preview", {"size": 128})[0]["data"]
+    reference = client.call("create_node", {"type": "solid", "params": {
+        "color": [0.55, 0.55, 0.55, 1.0],
+    }})["id"]
+    assert client.call("render_preview", {"size": 128, "node": reference})[0]["data"] == blue
     return png
 
 

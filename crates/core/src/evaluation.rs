@@ -7,6 +7,7 @@ type Sockets = BTreeMap<Port, Address>;
 pub struct Pass {
     pub key: Address,
     pub kind: String,
+    pub output: &'static str,
     pub params: Params,
     pub inputs: BTreeMap<String, Address>,
 }
@@ -91,13 +92,26 @@ impl Evaluation {
                     }
                 }
             } else {
-                self.passes.push(Pass {
-                    key: key.clone(),
-                    kind: node.kind.clone(),
-                    params: node.params.clone(),
-                    inputs,
-                });
-                outputs.insert(Port::new(id, "out"), key.clone());
+                let ports = spec(&node.kind).map_or(&["out"][..], NodeSpec::outputs);
+                for (index, &output) in ports.iter().enumerate() {
+                    let mut pass_key = key.clone();
+                    if index > 0 {
+                        // Extra ports extend a leaf address; built-ins have no child graph.
+                        pass_key.push(index as Id);
+                    }
+                    self.passes.push(Pass {
+                        key: pass_key.clone(),
+                        kind: node.kind.clone(),
+                        output,
+                        params: node.params.clone(),
+                        inputs: if index + 1 == ports.len() {
+                            std::mem::take(&mut inputs)
+                        } else {
+                            inputs.clone()
+                        },
+                    });
+                    outputs.insert(Port::new(id, output), pass_key);
+                }
                 self.previews.insert(key.clone(), key);
             }
         }
@@ -127,6 +141,7 @@ pub struct DirtyTracker {
 #[derive(PartialEq)]
 struct Signature {
     kind: String,
+    output: &'static str,
     params: Params,
     inputs: BTreeMap<String, Address>,
 }
@@ -138,6 +153,7 @@ impl DirtyTracker {
         for pass in &plan.passes {
             let signature = Signature {
                 kind: pass.kind.clone(),
+                output: pass.output,
                 params: pass.params.clone(),
                 inputs: pass.inputs.clone(),
             };

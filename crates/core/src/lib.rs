@@ -136,7 +136,13 @@ impl Node {
 
     pub fn output_names(&self, defs: &[Definition]) -> Vec<String> {
         self.composite(defs).map_or_else(
-            || vec!["out".into()],
+            || {
+                spec(&self.kind)
+                    .map_or(&["out"][..], NodeSpec::outputs)
+                    .iter()
+                    .map(|&name| name.to_owned())
+                    .collect()
+            },
             |c| c.outputs.keys().cloned().collect(),
         )
     }

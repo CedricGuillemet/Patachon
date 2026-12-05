@@ -223,6 +223,45 @@ def library_regression():
     graph.set_parameter(axial, "end_x", 0)
     assert pixel(axial) == (0, 0, 0, 255)
 
+    packed = add("solid", color=[0.75, 0.3, 0.1, 0.6])
+    split = add("rgba_split")
+    merged = add("rgba_merge")
+    graph.connect(packed, split, "in")
+    assert {spec["type"]: spec["outputs"] for spec in patachon.nodes()}["rgba_split"] == ["r", "g", "b", "a"]
+    for port in "rgba":
+        graph.connect(split, merged, port, port)
+    near(merged, pixel(packed))
+    near(split, (191, 191, 191, 255))
+    alpha_split = add("alpha_split")
+    check_alpha = add("switch")
+    graph.connect(packed, alpha_split, "in")
+    graph.connect(alpha_split, check_alpha, "a", "alpha")
+    near(alpha_split, (191, 76, 26, 255))
+    near(check_alpha, (153, 153, 153, 255))
+    graph.set_parameter(packed, "color", [0.2, 0.5, 0.7, 0.25])
+    near(merged, pixel(packed))
+    near(check_alpha, (64, 64, 64, 255))
+    graph.set_output(split, "b")
+    assert json.loads(graph.save_json())["output"] == {"node": split, "port": "b"}
+
+    mixer = add("channel_mixer", red=[0, 1, 0], green=[1, -1, 0], blue=[0, 0, 0.5])
+    graph.connect(packed, mixer, "in")
+    near(mixer, (128, 0, 89, 64))
+    selector = add("multi_switch", source="D")
+    graph.connect(packed, selector, "d")
+    assert pixel(selector) == pixel(packed)
+
+    detail = add("solid", color=[0.8, 0.5, 0.9, 1])
+    normal_combo = add("normal_combine")
+    graph.connect(detail, normal_combo, "detail")
+    near(normal_combo, pixel(detail))
+    graph.set_parameter(normal_combo, "strength", 0)
+    near(normal_combo, (128, 128, 255, 255))
+    graph.set_parameter(normal_combo, "strength", 1)
+    graph.set_parameter(normal_combo, "mode", "Blend")
+    graph.connect(add("solid", color=[0, 0, 0, 1]), normal_combo, "mask")
+    near(normal_combo, (128, 128, 255, 255))
+
 
 def regression(work, store):
     fixture = image_fixture(work)

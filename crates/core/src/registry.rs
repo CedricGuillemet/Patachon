@@ -471,6 +471,55 @@ pub const NODES: &[NodeSpec] = &[
         )],
     },
     NodeSpec {
+        kind: "rgba_split",
+        title: "RGBA Split",
+        category: "Compositing",
+        inputs: &["in"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "alpha_split",
+        title: "Alpha Split",
+        category: "Compositing",
+        inputs: &["in"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "rgba_merge",
+        title: "RGBA Merge",
+        category: "Compositing",
+        inputs: &["r", "g", "b", "a"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "channel_mixer",
+        title: "Channel Mixer",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("red", "Red weights", Vector3([1.0, 0.0, 0.0])),
+            ("green", "Green weights", Vector3([0.0, 1.0, 0.0])),
+            ("blue", "Blue weights", Vector3([0.0, 0.0, 1.0])),
+        ],
+    },
+    NodeSpec {
+        kind: "multi_switch",
+        title: "Multi Switch",
+        category: "Compositing",
+        inputs: &["a", "b", "c", "d"],
+        fields: &[("source", "Source", C(0, &["A", "B", "C", "D"]))],
+    },
+    NodeSpec {
+        kind: "normal_combine",
+        title: "Normal Combine",
+        category: "Material",
+        inputs: &["base", "detail", "mask"],
+        fields: &[
+            ("mode", "Mode", C(0, &["Reoriented", "Blend"])),
+            ("strength", "Strength", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "contrast_luminosity",
         title: "Contrast / Luminosity",
         category: "Filters",
@@ -700,8 +749,34 @@ pub fn spec(kind: &str) -> Option<&'static NodeSpec> {
 }
 
 impl NodeSpec {
+    pub fn outputs(&self) -> &'static [&'static str] {
+        match self.kind {
+            "rgba_split" => &["r", "g", "b", "a"],
+            "alpha_split" => &["rgb", "alpha"],
+            _ => &["out"],
+        }
+    }
+
     pub fn help(&self) -> &'static str {
         match self.kind {
+            "rgba_split" => {
+                "Expose all four straight RGBA channels on independent opaque grayscale outputs. The node preview shows red."
+            }
+            "alpha_split" => {
+                "Expose opaque RGB and a separate opaque grayscale alpha output. The node preview shows RGB."
+            }
+            "rgba_merge" => {
+                "Pack four images into straight RGBA using each input's alpha-weighted linear luminance. Missing RGB is black; missing alpha is one."
+            }
+            "channel_mixer" => {
+                "Remap linear RGB with three signed weight vectors. The alpha channel is unchanged."
+            }
+            "multi_switch" => {
+                "Forward one of four inputs without blending. An unconnected selected input is transparent."
+            }
+            "normal_combine" => {
+                "Layer tangent-space OpenGL normal maps with reoriented normal mapping, or blend decoded directions. Unconnected or transparent inputs are treated as neutral."
+            }
             "fractal_noise" => {
                 "Generate a seamless grayscale octave stack using sum, cloud, or ridged profiles."
             }
@@ -818,6 +893,16 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("channel_mixer", "red" | "green" | "blue") => {
+                "Weights for input red, green and blue, in that order. The output channel is clamped to [0, 1]."
+            }
+            ("multi_switch", "source") => "Choose one of the four sockets to forward.",
+            ("normal_combine", "mode") => {
+                "Reoriented rotates detail into the base frame. Blend computes and renormalizes the weighted average."
+            }
+            ("normal_combine", "strength") => {
+                "Detail strength, multiplied by the mask's covered luminance when one is connected."
+            }
             ("fractal_noise", "profile") => {
                 "Fractal Sum blends value noise. Clouds blends gradient noise with a soft contrast curve. Ridged emphasizes gradients near zero."
             }
