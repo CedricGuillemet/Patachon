@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 56 | 76 | 1 | 137 |
+| Texture generators | 4 | 59 | 73 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 14 | 20 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **183** | **139** | **19** | **348** |
+| **Total** | **7** | **186** | **136** | **19** | **348** |
 
 ## Texture generators
 
@@ -87,8 +87,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Cells 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/cells-3) | Now (pass) | Cellular Pattern feathers walls by varying softness per cell; it does not reproduce the overlapping-disc construction. |
 | [Cells 4](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/cells-4) | Now (pass) | Cellular Pattern fills each cell with a seeded random grayscale value or samples RGBA once at the cell center. |
 | [Clouds 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/clouds-1) | Now (pass) | Fractal Noise's Clouds profile makes a seamless octave stack of gradient noise with a smooth contrast curve. |
-| [Clouds 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/clouds-2) | Later | Build original octave presets with controllable gain, lacunarity and seamless tiling. |
-| [Clouds 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/clouds-3) | Later | Build original octave presets with controllable gain, lacunarity and seamless tiling. |
+| [Clouds 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/clouds-2) | Now (pass) | Fractal Noise's original Billowed Clouds profile folds Gaussian octaves and supports looping, directional disorder and tile offsets. Not preset-matched. |
+| [Clouds 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/clouds-3) | Now (pass) | Fractal Noise's original Turbulent Clouds profile folds gradient octaves with the same disorder and offset controls. Not preset-matched. |
 | [Creased](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/creased) | Later | Layer periodic fields, folds and domain warps into original recipes; noise alone does not reproduce their structure. |
 | [Crystal 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/crystal-1) | Now (pass) | Crystal Noise's Facets profile uses a rotated angular cell metric. |
 | [Crystal 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/crystal-2) | Later | Factor cell distance, ID and edge fields into reusable controls; existing Worley modes cover only the basic distance fields. |
@@ -152,8 +152,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Microscope View](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/microscope-view) | Later | Combine noise bands, seeded marks and masks into original reusable recipes. |
 | [Moisture Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/moisture-noise) | Later | Layer periodic fields, folds and domain warps into original recipes; noise alone does not reproduce their structure. |
 | [Perlin Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/perlin-noise) | Now (existing) | `Noise` has seeded 2D Perlin; Adobe's disorder and tiling controls are not implied. |
-| [Plasma](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/plasma) | Later | Layer periodic fields, folds and domain warps into original recipes; noise alone does not reproduce their structure. |
-| [Caustics](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/caustics) | Later | Layer periodic fields, folds and domain warps into original recipes; noise alone does not reproduce their structure. |
+| [Plasma](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/plasma) | Now (pass) | Plasma folds a tileable Gaussian field into valleys, with independent domain warp, valley width and looping phase. |
+| [Caustics](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/caustics) | Later | Project refracted rays from a height field and accumulate energy where they converge. This needs a forward-scatter accumulation pass rather than a procedural lookalike or one inverse UV lookup. |
 | [Voronoi](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/voronoi) | Now (pass) | 3D Cellular Noise evaluates a UV slice or baked XYZ map with nearest, second, gap, product, and ratio modes. It does not implement axis tiling or distortion. |
 | [Voronoi Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/voronoi-fractal) | Now (pass) | 3D Cellular Noise combines those fields over multiple octaves with gain and lacunarity; the same tiling and distortion limitations apply. |
 | [Waveform 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/waveform-1) | Now (pass) | Waveform stamps columns from value noise, cosine or a connected signal map. The map can come from GLSL in place of an embedded custom function. |

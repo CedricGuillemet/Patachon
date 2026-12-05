@@ -1681,6 +1681,15 @@ float blue_noise() {
     float value=(gain*center-p.x*average)/sigma;
     return 1.0/(1.0+exp(-1.702*value));
 }
+float plasma() {
+    float phase=fract(q.x)*6.28318530718;
+    vec2 point=uv*p.x+vec2(cos(phase),sin(phase))*0.8;
+    vec2 bend=vec2(periodic_noise(point+vec2(19.3,28.7),p.x,1),
+        periodic_noise(point+vec2(53.7,11.3),p.x,1));
+    float field=periodic_noise(point+bend*p.z,p.x,2);
+    float valley=abs(field)/p.w;
+    return 1.0-exp(-valley*valley);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1785,6 +1794,8 @@ void main() {
         color=vec4(vec3(waveform()),1);
     } else if (op==90) {
         color=vec4(vec3(blue_noise()),1);
+    } else if (op==91) {
+        color=vec4(vec3(plasma()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
@@ -1857,10 +1868,21 @@ void main() {
         if (mode==3) v=0.5+p.z*periodic_noise(uv*period,period,2);
         else {
             float total=0.0, weight=1.0;
+            vec2 offset=fract(q.yz);
+            vec2 pos=any(notEqual(offset,vec2(0))) ? fract(uv+offset) : uv;
             for (int i=0;i<int(p.z);++i) {
-                float n=periodic_noise(uv*period,period,mode==0 ? 0 : 1);
+                vec2 sample_point=pos*period;
+                if (q.w>0.0) {
+                    float phase=6.28318530718*fract(surface[0].x)+2.39996323*float(i);
+                    vec2 axis=surface[0].zw, cross_axis=vec2(-axis.y,axis.x);
+                    sample_point+=q.w*(axis*cos(phase)+cross_axis*((1.0-surface[0].y)*sin(phase)));
+                }
+                int basis=mode==0 ? 0 : (mode==4 ? 2 : 1);
+                float n=periodic_noise(sample_point,period,basis);
                 if (mode==1) n=smoothstep(-0.48,0.48,n);
                 if (mode==2) n=pow(clamp(1.0-2.0*abs(n),0.0,1.0),2.0);
+                if (mode==4) n=smoothstep(0.0,1.1,abs(n));
+                if (mode==5) n=clamp(2.7*abs(n),0.0,1.0);
                 v+=weight*n;
                 total+=weight;
                 weight*=p.w;

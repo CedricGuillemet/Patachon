@@ -173,7 +173,11 @@ LIBRARY_EXAMPLES = {
     }), {"angle": 30, "distance": 0.44}),
     "curvature_smooth": (None, {"radius": 4, "strength": 8}),
     "blend": (None, {"blend": "Color"}),
-    "fractal_noise": (None, {"profile": "Clouds", "seed": 21, "scale": 6, "gain": 0.64}),
+    "fractal_noise": (None, {
+        "profile": "Billowed Clouds", "seed": 21, "scale": 6, "gain": 0.64,
+        "disorder": 1.25, "phase": 0.23, "anisotropy": 0.72, "angle": 35,
+    }),
+    "plasma": (None, {"scale": 9, "seed": 23, "warp": 1.15, "width": 0.31, "phase": 0.31}),
     "gaussian_noise": (None, {"seed": 11, "scale": 13, "deviation": 0.28}),
     "cell_scatter": (None, {"profile": "Gaussian", "seed": 35, "scale": 10, "radius": 0.57, "variation": 0.6}),
     "stripes": (None, {"frequency": 12, "angle": 35, "duty": 0.3, "phase": 0.15}),

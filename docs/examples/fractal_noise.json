@@ -8,10 +8,16 @@
         "type": "fractal_noise",
         "type_version": 1,
         "params": {
+          "angle": 35,
+          "anisotropy": 0.72,
+          "disorder": 1.25,
           "gain": 0.64,
           "lacunarity": 2.0,
           "octaves": 5.0,
-          "profile": "Clouds",
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.23,
+          "profile": "Billowed Clouds",
           "scale": 6,
           "seed": 21
         },

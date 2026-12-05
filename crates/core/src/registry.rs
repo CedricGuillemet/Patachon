@@ -233,13 +233,41 @@ pub const NODES: &[NodeSpec] = &[
             (
                 "profile",
                 "Profile",
-                C(0, &["Fractal Sum", "Clouds", "Ridged"]),
+                C(
+                    0,
+                    &[
+                        "Fractal Sum",
+                        "Clouds",
+                        "Ridged",
+                        "Billowed Clouds",
+                        "Turbulent Clouds",
+                    ],
+                ),
             ),
             ("seed", "Seed", N(0.0, 0.0, 65535.0)),
             ("scale", "Scale", N(5.0, 1.0, 128.0)),
             ("octaves", "Octaves", N(5.0, 1.0, 8.0)),
             ("gain", "Gain", N(0.55, 0.0, 1.0)),
             ("lacunarity", "Lacunarity", N(2.0, 1.0, 4.0)),
+            ("offset_x", "Tile offset X", N(0.0, -2.0, 2.0)),
+            ("offset_y", "Tile offset Y", N(0.0, -2.0, 2.0)),
+            ("disorder", "Disorder travel", N(0.0, 0.0, 4.0)),
+            ("phase", "Disorder phase", N(0.0, 0.0, 1.0)),
+            ("anisotropy", "Disorder anisotropy", N(0.0, 0.0, 1.0)),
+            ("angle", "Disorder direction", N(0.0, -180.0, 180.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "plasma",
+        title: "Plasma",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("scale", "Scale", N(8.0, 1.0, 128.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("warp", "Warp", N(0.7, 0.0, 2.0)),
+            ("width", "Valley width", N(0.24, 0.02, 1.0)),
+            ("phase", "Disorder phase", N(0.0, 0.0, 1.0)),
         ],
     },
     NodeSpec {
@@ -2275,7 +2303,10 @@ impl NodeSpec {
                 "Rotate all pixel hues by the difference between two reference hues, preserving saturation, lightness, and alpha. Gray reference colors do not rotate hues."
             }
             "fractal_noise" => {
-                "Generate a seamless grayscale octave stack using sum, cloud, or ridged profiles."
+                "Generate tileable grayscale octave stacks with sum, cloud and ridge profiles. Offset the tile or drive the disorder phase to animate the octaves."
+            }
+            "plasma" => {
+                "Generate dark, curved valleys by folding a domain-warped Gaussian noise field. The result tiles and the disorder phase can animate it."
             }
             "anisotropic_noise" => {
                 "Generate a seamless grayscale grid of seeded strips. Unequal row and column counts stretch the strips along one axis."
@@ -3097,9 +3128,32 @@ impl NodeSpec {
                 "Detail strength, multiplied by the mask's covered luminance when one is connected."
             }
             ("fractal_noise", "profile") => {
-                "Fractal Sum blends value noise. Clouds blends gradient noise with a soft contrast curve. Ridged emphasizes gradients near zero."
+                "Fractal Sum blends value noise. Clouds blends soft gradient noise. Ridged brightens zero crossings. Billowed Clouds folds Gaussian noise, and Turbulent Clouds folds gradient noise."
             }
-            ("fractal_noise" | "gaussian_noise" | "cell_scatter", "seed") => {
+            ("fractal_noise", "offset_x" | "offset_y") => {
+                "Shift the sample position in UV units. Integer offsets repeat the same tile."
+            }
+            ("fractal_noise", "disorder") => {
+                "Amount each octave travels, in lattice cells. Zero disables phase motion."
+            }
+            ("fractal_noise", "phase") => {
+                "Position around the looping disorder path. Zero and one produce the same image."
+            }
+            ("fractal_noise", "anisotropy") => {
+                "Suppress motion perpendicular to the disorder direction. One restricts motion to that axis."
+            }
+            ("fractal_noise", "angle") => {
+                "Direction of the disorder motion in degrees from positive U."
+            }
+            ("plasma", "scale") => "Integer number of Gaussian lattice cells per tile axis.",
+            ("plasma", "warp") => {
+                "Strength of the continuous domain bend, in Gaussian lattice cells."
+            }
+            ("plasma", "width") => "Width of the dark valleys around the field's zero crossings.",
+            ("plasma", "phase") => {
+                "Loop the Gaussian field through a circular displacement. Zero and one match."
+            }
+            ("fractal_noise" | "gaussian_noise" | "cell_scatter" | "plasma", "seed") => {
                 "Deterministic lattice seed, rounded to an integer."
             }
             ("anisotropic_noise" | "directional_noise", "seed") => {

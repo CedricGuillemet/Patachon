@@ -21,6 +21,7 @@
 - [Gaussian Pattern](gaussian_pattern.md) — [example JSON](../examples/gaussian_pattern.json) · [node](images/gaussian_pattern.png) · [graph](images/gaussian_pattern-graph.png) · [output](images/gaussian_pattern-output.png)
 - [Linear Gradient](linear_gradient.md) — [example JSON](../examples/linear_gradient.json) · [node](images/linear_gradient.png) · [graph](images/linear_gradient-graph.png) · [output](images/linear_gradient-output.png)
 - [Noise](noise.md)
+- [Plasma](plasma.md) — [example JSON](../examples/plasma.json) · [node](images/plasma.png) · [graph](images/plasma-graph.png) · [output](images/plasma-output.png)
 - [Polygon Slices](polygon_slices.md) — [example JSON](../examples/polygon_slices.json) · [node](images/polygon_slices.png) · [graph](images/polygon_slices-graph.png) · [output](images/polygon_slices-output.png)
 - [Radial Gradient](radial_gradient.md) — [example JSON](../examples/radial_gradient.json) · [node](images/radial_gradient.png) · [graph](images/radial_gradient-graph.png) · [output](images/radial_gradient-output.png)
 - [Scratches](scratches.md) — [example JSON](../examples/scratches.json) · [node](images/scratches.png) · [graph](images/scratches-graph.png) · [output](images/scratches-output.png)

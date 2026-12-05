@@ -1304,17 +1304,35 @@ impl Pipeline {
                     false,
                 )
             }
-            "fractal_noise" => draw(
+            "fractal_noise" => {
+                let (sin, cos) = n("angle").to_radians().sin_cos();
+                surface_params(&[[n("phase"), n("anisotropy"), cos, sin]]);
+                draw(
+                    dest,
+                    29,
+                    choice("profile"),
+                    [
+                        n("scale").round(),
+                        n("seed").round(),
+                        n("octaves").round(),
+                        n("gain"),
+                    ],
+                    [
+                        n("lacunarity").round(),
+                        n("offset_x"),
+                        n("offset_y"),
+                        n("disorder"),
+                    ],
+                    blank,
+                    false,
+                )
+            }
+            "plasma" => draw(
                 dest,
-                29,
-                choice("profile"),
-                [
-                    n("scale").round(),
-                    n("seed").round(),
-                    n("octaves").round(),
-                    n("gain"),
-                ],
-                [n("lacunarity").round(), 0.0, 0.0, 0.0],
+                91,
+                0,
+                [n("scale").round(), n("seed").round(), n("warp"), n("width")],
+                [n("phase"), 0.0, 0.0, 0.0],
                 blank,
                 false,
             ),
