@@ -51,17 +51,18 @@ $entries | Sort-Object Url -Unique | Measure-Object
 - `Levels` and `Hue / Saturation / Lightness` add atomic-style tonal controls but are not counted among the linked library entries. The Histogram filters operate on individual pixels; they do not require image-wide statistics.
 - `Mask Distance` supplies a signed, approximate GPU distance field for an input mask. It is infrastructure for contour effects, not a separate matching library entry.
 - `Gradient Map` remaps luminance through color stops or a ramp texture. It is not counted among the linked library entries.
+- Flood Fill carries labels as linear RG texture data with alpha for coverage. Wire the labels directly to a Region node. Patachon tests for convergence on the GPU and reports an error if the mask exceeds the pass budget; it does not return partial labels.
 
 ## Totals and per-entry evaluation
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 37 | 95 | 1 | 137 |
-| Filters | 3 | 51 | 65 | 5 | 124 |
+| Filters | 3 | 59 | 57 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **89** | **233** | **19** | **348** |
+| **Total** | **7** | **97** | **225** | **19** | **348** |
 
 ## Texture generators
 
@@ -304,15 +305,15 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Edge Detect](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/edge-detect) | Now (pass) | `Edge Detect` is an original GPU neighborhood edge filter, not a claim of exact contour controls. |
 | [Emboss With Gloss](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/emboss-with-gloss) | Now (pass) | Emboss adds colored diffuse and specular relief from a height input. |
 | [Extend Shape](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/extend-shape) | Later | Build a GPU mask distance field with signed distances and explicit edge semantics. |
-| [Flood Fill](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill) | Later | Add GPU connected-components and stable region IDs/metadata, with exact label storage instead of color interpolation. |
-| [Flood Fill Mapper](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-mapper) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to BBox Size](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-bbox-size) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to Gradient](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-gradient) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to Grayscale/Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-grayscale-color) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to Index](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-index) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to Position](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-position) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to Random Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-color) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
-| [Flood Fill to Random Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-grayscale) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
+| [Flood Fill](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill) | Now (pass) | Flood Fill generates stable region labels from connected foreground pixels. Its data encoding is Patachon's own. |
+| [Flood Fill Mapper](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-mapper) | Now (pass) | Region Mapper repeats a pattern inside each region with scale, angle, and seeded rotation; no pattern distribution maps. |
+| [Flood Fill to BBox Size](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-bbox-size) | Now (pass) | Region Coordinates emits normalized width, height, or maximum extent. |
+| [Flood Fill to Gradient](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-gradient) | Now (pass) | Region Coordinates makes box-relative gradients with a seeded angle per region. |
+| [Flood Fill to Grayscale/Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-grayscale-color) | Now (pass) | Region Color samples an optional reference at the region's stable anchor and varies it with seeded RGB or grayscale offsets. |
+| [Flood Fill to Index](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-index) | Later | Rank stable region IDs via a GPU prefix sum to produce consecutive indices. |
+| [Flood Fill to Position](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-position) | Now (pass) | Region Coordinates provides the bounds center in red and green. |
+| [Flood Fill to Random Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-color) | Now (pass) | Region Color hashes each label to a stable RGB swatch. |
+| [Flood Fill to Random Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-grayscale) | Now (pass) | Region Color has a grayscale mode with adjustable bias and variation. |
 | [FXAA](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/fxaa) | Later | A GPU edge-aware antialiasing pass with linear-color and alpha tests; unrelated to the FX-Map authoring system. |
 | [Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/glow) | Now (pass) | Shape Effect applies a colored fading glow to binary or grayscale luminance masks. |
 | [Mosaic](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/mosaic) | Later | Add a cell/region representation and sample or aggregate within each cell. |

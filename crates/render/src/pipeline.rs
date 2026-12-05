@@ -123,6 +123,7 @@ impl Drop for Depth {
 pub struct Pipeline {
     gl: Rc<glow::Context>,
     node_shader: Program,
+    region_bounds_shader: Program,
     view_shader: Program,
     fbo: Framebuffer,
     view_fbo: Framebuffer,
@@ -159,6 +160,11 @@ impl Pipeline {
                 &gl,
                 include_str!("fullscreen.vert"),
                 include_str!("nodes.frag"),
+            )?;
+            let region_bounds_shader = program(
+                &gl,
+                include_str!("region_bounds.vert"),
+                include_str!("region_bounds.frag"),
             )?;
             let view_shader = program(&gl, include_str!("mesh.vert"), include_str!("mesh.frag"))?;
             let fbo = Framebuffer {
@@ -211,6 +217,7 @@ impl Pipeline {
             Ok(Self {
                 gl,
                 node_shader,
+                region_bounds_shader,
                 view_shader,
                 fbo,
                 view_fbo,
@@ -578,6 +585,43 @@ impl Pipeline {
             )
         };
         match pass.kind.as_str() {
+            "flood_fill" => {
+                if !pass.inputs.contains_key("in") {
+                    return draw(dest, 2, 0, z, z, blank, false);
+                }
+                self.flood_labels(dest, input("in"), n("threshold"), choice("connectivity"))
+            }
+            "region_color" => draw(
+                dest,
+                53,
+                choice("mode"),
+                [SIZE as f32, n("seed").round(), n("bias"), n("variation")],
+                z,
+                [input("labels"), input("reference"), empty],
+                pass.inputs.contains_key("reference"),
+            ),
+            "region_coordinates" | "region_mapper" => {
+                if !pass.inputs.contains_key("labels") {
+                    return draw(dest, 2, 0, z, z, blank, false);
+                }
+                let source = input("labels");
+                let bounds = self.collect_region_bounds(source)?;
+                let mapper = pass.kind == "region_mapper";
+                draw(
+                    dest,
+                    54,
+                    if mapper { 6 } else { choice("mode") },
+                    [
+                        SIZE as f32,
+                        n("seed").round(),
+                        n("angle").to_radians(),
+                        n("variation").to_radians(),
+                    ],
+                    [if mapper { n("scale") } else { 1.0 }, 0.0, 0.0, 0.0],
+                    [source, bounds, input("pattern")],
+                    false,
+                )
+            }
             "volume_noise" | "volume_cells" => {
                 let [sx, sy, sz] = color(pass, "size", [1.0; 3]);
                 let [ox, oy, oz] = color(pass, "offset", [0.0; 3]);
@@ -1774,6 +1818,97 @@ impl Pipeline {
         unsafe { self.gl.viewport(0, 0, SIZE, SIZE) };
         result?;
         Ok(input)
+    }
+
+    fn flood_labels(
+        &self,
+        dest: NativeTexture,
+        source: NativeTexture,
+        threshold: f32,
+        connectivity: i32,
+    ) -> Result<(), String> {
+        let gl = &self.gl;
+        let zero = [0.0; 4];
+        unsafe {
+            self.draw_node(
+                self.scratch[0].name,
+                52,
+                0,
+                [threshold, 0.0, 0.0, 0.0],
+                zero,
+                &[source],
+                false,
+            )?;
+            let query = gl.create_query()?;
+            let result = (|| {
+                let mut index = 0;
+                for step in 1..=256 {
+                    let next = index ^ 1;
+                    self.draw_node(
+                        self.scratch[next].name,
+                        52,
+                        1,
+                        [connectivity as f32, 0.0, 0.0, 0.0],
+                        zero,
+                        &[self.scratch[index].name],
+                        false,
+                    )?;
+                    if step % 8 == 0 {
+                        gl.begin_query(glow::ANY_SAMPLES_PASSED, query);
+                        let probe = self.draw_node(
+                            dest,
+                            52,
+                            2,
+                            zero,
+                            zero,
+                            &[self.scratch[index].name, self.scratch[next].name],
+                            false,
+                        );
+                        gl.end_query(glow::ANY_SAMPLES_PASSED);
+                        probe?;
+                        if gl.get_query_parameter_u32(query, glow::QUERY_RESULT) == 0 {
+                            return self.draw_node(
+                                dest,
+                                52,
+                                3,
+                                zero,
+                                zero,
+                                &[self.scratch[next].name],
+                                false,
+                            );
+                        }
+                    }
+                    index = next;
+                }
+                Err("Flood Fill could not converge within 256 GPU passes; simplify the mask".into())
+            })();
+            gl.delete_query(query);
+            result
+        }
+    }
+
+    fn collect_region_bounds(&self, labels: NativeTexture) -> Result<NativeTexture, String> {
+        let gl = &self.gl;
+        let dest = self.scratch[0].name;
+        let program = self.region_bounds_shader.name;
+        unsafe {
+            attach(gl, dest)?;
+            gl.clear_buffer_f32_slice(glow::COLOR, 0, &[SIZE as f32; 4]);
+            gl.use_program(Some(program));
+            gl.uniform_1_i32(gl.get_uniform_location(program, "extent").as_ref(), SIZE);
+            gl.uniform_1_i32(gl.get_uniform_location(program, "labels").as_ref(), 0);
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(labels));
+            gl.enable(glow::BLEND);
+            gl.blend_equation(glow::MIN);
+            gl.enable(glow::PROGRAM_POINT_SIZE);
+            gl.draw_arrays(glow::POINTS, 0, SIZE * SIZE);
+            gl.disable(glow::PROGRAM_POINT_SIZE);
+            gl.disable(glow::BLEND);
+            gl.blend_equation(glow::FUNC_ADD);
+            gl.use_program(Some(self.node_shader.name));
+        }
+        Ok(dest)
     }
 
     fn mask_distance(

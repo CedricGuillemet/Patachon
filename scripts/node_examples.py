@@ -132,6 +132,10 @@ LIBRARY_EXAMPLES = {
     }),
     "height_blend": (None, {"softness": 0.22, "offset": 0.13}),
     "gradient_map": (("radial_gradient", {"radius": 0.68}), {"space": "OKLab", "midpoint": 0.59}),
+    "flood_fill": (("tile_pattern", {"pattern": "Disk", "columns": 5, "rows": 4, "size": 0.65}), {}),
+    "region_color": (None, {"mode": "Color", "seed": 71}),
+    "region_coordinates": (None, {"mode": "Gradient", "angle": 20, "variation": 160}),
+    "region_mapper": (None, {"scale": 0.9, "variation": 36, "seed": 19}),
 }
 
 
@@ -141,6 +145,16 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind in {"region_color", "region_coordinates", "region_mapper"}:
+        tiles = add("tile_pattern", {"columns": 6, "rows": 6, "split": 0.5, "size": 0.74}, [0, 20])
+        labels = add("flood_fill", {}, [236, 20])
+        target = add(kind, params, [472, 20])
+        connect(tiles, labels, "in")
+        connect(labels, target, "labels")
+        if kind == "region_mapper":
+            image = add("shape", {"shape": "Heart", "width": 0.9, "height": 0.85}, [236, 235])
+            connect(image, target, "pattern")
+        return target
     if kind == "auto_levels":
         gradient = add("radial_gradient", {"radius": 0.65}, [0, 20])
         compress = add(*upstream, [236, 20])

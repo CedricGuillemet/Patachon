@@ -710,8 +710,86 @@ vec4 gradient_map() {
     }
     return vec4(rgb,src.a);
 }
+bool earlier_label(vec2 candidate, vec2 current) {
+    return candidate.x>=0.0 &&
+        (candidate.y<current.y || (candidate.y==current.y && candidate.x<current.x));
+}
+vec4 flood_labels() {
+    ivec2 at=ivec2(gl_FragCoord.xy);
+    if (mode==0) {
+        float coverage=map_at(a,uv);
+        return vec4(coverage>0.0 && coverage>=p.x ? vec2(at) : vec2(-1),0,0);
+    }
+    vec2 label=texelFetch(a,at,0).rg;
+    if (mode==2) {
+        if (all(equal(label,texelFetch(b,at,0).rg))) discard;
+        return vec4(1);
+    }
+    if (mode==3) return label.x<0.0 ? vec4(0) : vec4((label+0.5)/vec2(textureSize(a,0)),0,1);
+    if (label.x>=0.0) {
+        ivec2 limit=textureSize(a,0);
+        for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+            if (x==0 && y==0) continue;
+            if (p.x<0.5 && x!=0 && y!=0) continue;
+            ivec2 tap=at+ivec2(x,y);
+            if (any(lessThan(tap,ivec2(0))) || any(greaterThanEqual(tap,limit))) continue;
+            vec2 candidate=texelFetch(a,tap,0).rg;
+            if (earlier_label(candidate,label)) label=candidate;
+        }
+        // Jump down the previous pass's links without crossing a region boundary.
+        for (int i=0;i<8;++i) {
+            vec2 parent=texelFetch(a,ivec2(label),0).rg;
+            if (!earlier_label(parent,label)) break;
+            label=parent;
+        }
+    }
+    return vec4(label,0,0);
+}
+bool decode_region(out vec2 seed) {
+    vec4 key=texture(a,uv);
+    seed=floor(key.rg*p.x);
+    return key.a>0.0 && all(greaterThanEqual(seed,vec2(0))) && all(lessThan(seed,vec2(p.x)));
+}
+vec4 region_color() {
+    vec2 seed;
+    if (!decode_region(seed)) return vec4(0);
+    vec3 ref=has_mask!=0 ? texture(b,(seed+0.5)/p.x).rgb+vec3(p.z-0.5) : vec3(p.z);
+    float g=random_at(seed);
+    vec3 random=mode==0 ? vec3(g) : vec3(g,random_at(seed+vec2(17,319)),random_at(seed+vec2(61,77)));
+    if (mode==0) ref=vec3(luminance(ref));
+    return vec4(clamp(ref+p.w*(2.0*random-1.0),0.0,1.0),1);
+}
+vec4 region_coordinates() {
+    vec2 seed;
+    if (!decode_region(seed)) return vec4(0);
+    vec4 stats=texelFetch(b,ivec2(seed),0);
+    vec2 first=stats.xy, last=-stats.zw;
+    vec2 size=last-first+1.0;
+    if (any(lessThanEqual(size,vec2(0)))) return vec4(0);
+    vec2 local=(gl_FragCoord.xy-first)/size;
+    if (mode==0) return vec4(local,0,1);
+    if (mode==1) return vec4(vec3(size.x/p.x),1);
+    if (mode==2) return vec4(vec3(size.y/p.x),1);
+    if (mode==3) return vec4(vec3(max(size.x,size.y)/p.x),1);
+    if (mode==4) return vec4((first+last+1.0)/(2.0*p.x),0,1);
+    float angle=p.z+p.w*(2.0*random_at(seed)-1.0);
+    if (mode==5) {
+        vec2 axis=vec2(cos(angle),sin(angle));
+        float level=0.5+dot(local-0.5,axis)/(abs(axis.x)+abs(axis.y));
+        return vec4(vec3(level),1);
+    }
+    vec2 pattern=rotate_to_axis(local-0.5,angle)/q.x+0.5;
+    if (any(lessThan(pattern,vec2(0))) || any(greaterThan(pattern,vec2(1)))) return vec4(0);
+    return texture(mask_tex,pattern);
+}
 void main() {
-    if (op==47) {
+    if (op==52) {
+        color=flood_labels();
+    } else if (op==53) {
+        color=region_color();
+    } else if (op==54) {
+        color=region_coordinates();
+    } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
         color=radial_blur();

@@ -683,6 +683,65 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "flood_fill",
+        title: "Flood Fill",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("threshold", "Threshold", N(0.5, 0.0, 1.0)),
+            (
+                "connectivity",
+                "Connectivity",
+                C(0, &["Edges", "Edges and corners"]),
+            ),
+        ],
+    },
+    NodeSpec {
+        kind: "region_color",
+        title: "Region Color",
+        category: "Filters",
+        inputs: &["labels", "reference"],
+        fields: &[
+            ("mode", "Mode", C(0, &["Grayscale", "Color"])),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("bias", "Bias", N(0.5, 0.0, 1.0)),
+            ("variation", "Variation", N(0.5, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "region_coordinates",
+        title: "Region Coordinates",
+        category: "Filters",
+        inputs: &["labels"],
+        fields: &[
+            (
+                "mode",
+                "Mode",
+                C(
+                    0,
+                    &[
+                        "Local UV", "Width", "Height", "Max size", "Center", "Gradient",
+                    ],
+                ),
+            ),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("angle", "Gradient angle", N(0.0, -180.0, 180.0)),
+            ("variation", "Angle variation", N(0.0, 0.0, 180.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "region_mapper",
+        title: "Region Mapper",
+        category: "Transforms",
+        inputs: &["labels", "pattern"],
+        fields: &[
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("scale", "Pattern scale", N(1.0, 0.02, 4.0)),
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+            ("variation", "Angle variation", N(0.0, 0.0, 180.0)),
+        ],
+    },
+    NodeSpec {
         kind: "shape_effect",
         title: "Shape Effect",
         category: "Filters",
@@ -1215,6 +1274,18 @@ impl NodeSpec {
             "normal_combine" => {
                 "Layer tangent-space OpenGL normal maps with reoriented normal mapping, or blend decoded directions. Unconnected or transparent inputs are treated as neutral."
             }
+            "flood_fill" => {
+                "Label connected regions of a mask on the GPU. R and G encode a stable anchor coordinate; alpha marks the foreground. Wire the result directly to a Region node."
+            }
+            "region_color" => {
+                "Assign each labeled region a stable color or grayscale value, optionally tinted from a reference texture at the region's anchor."
+            }
+            "region_coordinates" => {
+                "Extract local UVs, bounding dimensions, centers, or a gradient from Flood Fill regions."
+            }
+            "region_mapper" => {
+                "Project a copy of the pattern into every Flood Fill region's bounding rectangle."
+            }
             "shape_effect" => {
                 "Render a colored stroke, soft glow, or offset shadow from luminance or alpha, and composite it with the source in straight RGBA."
             }
@@ -1426,6 +1497,34 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("flood_fill", "threshold") => {
+                "Threshold for covered luminance. Zero coverage is always background."
+            }
+            ("flood_fill", "connectivity") => {
+                "Whether diagonally touching pixels count as connected."
+            }
+            ("region_color" | "region_coordinates" | "region_mapper", "seed") => {
+                "Integer seed for deterministic per-region variation."
+            }
+            ("region_color", "mode") => {
+                "Use one randomized grayscale value or independently vary RGB."
+            }
+            ("region_color", "bias") => {
+                "Base color without a reference. With a reference, values above or below 0.5 brighten or darken it."
+            }
+            ("region_color", "variation") => {
+                "Maximum positive or negative offset applied per channel."
+            }
+            ("region_coordinates", "mode") => {
+                "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("region_coordinates" | "region_mapper", "angle") => "Base direction in degrees.",
+            ("region_coordinates" | "region_mapper", "variation") => {
+                "Maximum seeded angle deviation per region in degrees."
+            }
+            ("region_mapper", "scale") => {
+                "Pattern size relative to each region, centered in its bounds."
+            }
             ("shape_effect", "mode") => {
                 "Choose a hard outline, softly fading glow, or translated glow behind the shape."
             }

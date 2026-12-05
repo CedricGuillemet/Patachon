@@ -394,6 +394,60 @@ def library_regression():
     graph.connect(warm, gradient_map, "ramp")
     near(gradient_map, pixel(warm))
 
+    winding = add("glsl", source=(
+        "vec4 material(vec2 uv){ivec2 p=ivec2(uv*256);"
+        "int y=p.y-8; int side=(y/8)%2==0?245:8;"
+        "bool line=y>=0&&y<=152&&y%8==0&&p.x>=8&&p.x<=245;"
+        "bool turn=y>=0&&y<152&&p.x==side;"
+        "bool dot=p==ivec2(225,220)||p==ivec2(226,221);"
+        "return vec4(vec3(float(line||turn||dot)),1);}"
+    ))
+    labels = add("flood_fill")
+    graph.connect(winding, labels, "in")
+    regions = render(labels)
+    for y in range(256):
+        py = 255-y
+        for x in range(256):
+            delta = py-8
+            if ((0 <= delta <= 152 and delta % 8 == 0 and 8 <= x <= 245)
+                    or (0 <= delta < 152 and x == (245 if delta//8 % 2 == 0 else 8))):
+                expected = (8, 8, 0, 255)
+            elif (x, py) in {(225, 220), (226, 221)}:
+                expected = (x, py, 0, 255)
+            else:
+                expected = (0, 0, 0, 0)
+            assert regions.getpixel((x, y)) == expected, (x, y, regions.getpixel((x, y)), expected)
+    graph.set_parameter(labels, "connectivity", "Edges and corners")
+    assert render(labels).getpixel((226, 255-221)) == (225, 220, 0, 255)
+
+    graph.connect(box, labels, "in")
+    coordinates = add("region_coordinates")
+    graph.connect(labels, coordinates, "labels")
+    near(coordinates, (33, 222, 0, 255))
+    graph.set_parameter(coordinates, "mode", "Max size")
+    near(coordinates, (128, 128, 128, 255))
+    graph.set_parameter(coordinates, "mode", "Center")
+    near(coordinates, (128, 128, 0, 255))
+    graph.set_parameter(coordinates, "mode", "Gradient")
+    graph.set_parameter(coordinates, "angle", 90)
+    near(coordinates, (222, 222, 222, 255))
+
+    colors = add("region_color", mode="Color", variation=0)
+    graph.connect(labels, colors, "labels")
+    graph.connect(warm, colors, "reference")
+    near(colors, (*pixel(warm)[:3], 255))
+    graph.set_parameter(colors, "variation", 0.3)
+    color = pixel(colors)
+    graph.set_parameter(colors, "seed", 7)
+    assert pixel(colors) != color
+    assert render(colors).getpixel((127, 127)) == pixel(colors)
+
+    mapped = add("region_mapper", scale=0.4)
+    graph.connect(labels, mapped, "labels")
+    graph.connect(warm, mapped, "pattern")
+    assert render(mapped).getpixel((128, 128)) == pixel(warm)
+    assert render(mapped).getpixel((68, 128)) == (0, 0, 0, 0)
+
     swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
     clamp = add("clamp", minimum=0.75, maximum=0.25)
     power = add("pow", exponent=2)
