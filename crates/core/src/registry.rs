@@ -1160,6 +1160,13 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "height_frequencies",
+        title: "Height Frequencies",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[("radius", "Separation radius (pixels)", N(16.0, 0.0, 64.0))],
+    },
+    NodeSpec {
         kind: "highpass",
         title: "Highpass",
         category: "Filters",
@@ -2247,6 +2254,7 @@ impl NodeSpec {
             "min_max" => &["min", "max"],
             "bevel" => &["height", "normal"],
             "height_blend" => &["height", "mask"],
+            "height_frequencies" => &["coarse", "detail"],
             "stamp_scatter" => &["out", "instances", "uv"],
             "curvature_smooth" => &["curvature", "convexity", "concavity"],
             "color_match" => &["out", "mask"],
@@ -2309,6 +2317,9 @@ impl NodeSpec {
             }
             "gradient_map" => {
                 "Use linear luminance to sample a horizontal ramp image or interpolate three editable color stops."
+            }
+            "height_frequencies" => {
+                "Separate a normalized height map into a smooth Gaussian base and a fine residual, both as grayscale textures. Detail is centered on midgray; reconstruct height as coarse + 2 × detail − 1. Both outputs retain the input alpha."
             }
             "highpass" => {
                 "Subtract a Gaussian low-frequency component in RGB or luminance. Cancel lighting retains chroma by applying only the luminance correction to RGB."
@@ -3117,6 +3128,9 @@ impl NodeSpec {
             ("bevel", "format") => "DirectX inverts the normal output's green channel.",
             ("highpass", "mode") => {
                 "Choose neutral-centered RGB or grayscale detail, or retain color while canceling low-frequency luminance."
+            }
+            ("height_frequencies", "radius") => {
+                "Gaussian support radius in pixels. Zero preserves the input height on coarse and yields neutral midgray detail."
             }
             ("highpass", "radius") => "Gaussian support radius in pixels.",
             ("highpass", "strength") => {

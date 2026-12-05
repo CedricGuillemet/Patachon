@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 100 | 16 | 5 | 124 |
+| Filters | 3 | 101 | 15 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **190** | **132** | **19** | **348** |
+| **Total** | **7** | **191** | **131** | **19** | **348** |
 
 ## Texture generators
 
@@ -231,7 +231,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Grayscale Conversion Advanced](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/grayscale-conversion-advanced) | Now (pass) | Grayscale offers HSL desaturation, Rec. 709 luma, average, maximum, and minimum while preserving alpha. |
 | [Hald CLUT](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/hald-clut) | Now (pass) | [Hald CLUT](nodes/hald_clut.md) reads 8- or 16-bit level 2–16 PNGs at native resolution and interpolates in linear or sRGB space, with optional LUT-alpha weighting. Uses a file path, not a graph texture port. |
 | [HDR Range Viewer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/hdr-range-viewer) | Now (pass) | HDR Range Viewer highlights negative and above-one channels before the output preview clamps them to 8-bit. |
-| [Height Map Frequencies Mapper](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/height-map-frequencies-mapper) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
+| [Height Map Frequencies Mapper](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/height-map-frequencies-mapper) | Now (pass) | [Height Frequencies](nodes/height_frequencies.md) separates normalized height into a Gaussian coarse map and a midgray-encoded fine residual on independent outputs. |
 | [Highpass](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/highpass) | Now (pass) | Highpass subtracts a separable Gaussian low-frequency component from RGB or luminance. |
 | [Histogram Range](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-range) | Now (pass) | Histogram Range compresses luminance into a movable interval. |
 | [Histogram Scan](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-scan) | Now (pass) | Histogram Scan grows or shrinks masks with adjustable contrast and inversion. |

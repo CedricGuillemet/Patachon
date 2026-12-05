@@ -1495,6 +1495,46 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def height_frequencies_regression():
+    graph = patachon.Graph()
+    height = graph.add_node("glsl")
+    graph.set_parameter(height, "source", (
+        "vec4 material(vec2 uv){float y=0.2+0.6*uv.y;"
+        "float detail=0.1*(2.0*mod(floor(uv.x*256.0),2.0)-1.0);"
+        "return vec4(vec3(y+detail),0.7);}"
+    ))
+    split = graph.add_node("height_frequencies")
+    graph.connect(height, split, "in")
+    fine = graph.add_node("glsl")
+    graph.set_parameter(fine, "source", "vec4 material(vec2 uv){return texture(input_a,uv);}")
+    graph.connect(split, fine, "in", "detail")
+    merged = graph.add_node("glsl")
+    graph.set_parameter(merged, "source", (
+        "vec4 material(vec2 uv){vec4 c=texture(input_a,uv);"
+        "return vec4(c.rgb+2.0*texture(input_b,uv).rgb-1.0,c.a);}"
+    ))
+    graph.connect(split, merged, "in", "coarse")
+    graph.connect(split, merged, "b", "detail")
+
+    def render(node):
+        return decoded(graph.node_png(node))
+
+    original = render(height)
+    coarse = render(split)
+    detail = render(fine)
+    reconstructed = render(merged)
+    for y in (40, 128, 215):
+        assert abs(coarse.getpixel((128, y))[0] - coarse.getpixel((129, y))[0]) <= 1
+        assert 113 <= detail.getpixel((128, y))[0] <= 117
+        assert 139 <= detail.getpixel((129, y))[0] <= 142
+        for x in (128, 129):
+            assert abs(original.getpixel((x, y))[0] - reconstructed.getpixel((x, y))[0]) <= 1
+            assert coarse.getpixel((x, y))[3] == detail.getpixel((x, y))[3] == original.getpixel((x, y))[3]
+    graph.set_parameter(split, "radius", 0)
+    assert max(abs(a - b) for a, b in zip(render(split).tobytes(), original.tobytes())) <= 1
+    assert render(fine).getextrema()[:3] == ((128, 128),) * 3
+
+
 def ao_cancellation_regression():
     graph = patachon.Graph()
     base = graph.add_node("solid")
@@ -1613,6 +1653,7 @@ def regression(work, store):
     library_regression()
     hald_regression(work)
     ao_cancellation_regression()
+    height_frequencies_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

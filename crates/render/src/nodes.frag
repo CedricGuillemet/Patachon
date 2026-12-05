@@ -1843,6 +1843,11 @@ void main() {
             mask=p.z>0.0 ? 1.0-smoothstep(0.0,p.z,-sd) : step(0.0,sd);
         }
         color=vec4(vec3(mask),1.0);
+    } else if (op==95) {
+        vec4 src=texture(a,uv);
+        float coarse=luminance(texture(b,uv).rgb);
+        float detail=0.5+0.5*(luminance(src.rgb)-coarse);
+        color=vec4(vec3(mode==0 ? coarse : detail),src.a);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -919,7 +919,7 @@ impl Pipeline {
                     pass.inputs.contains_key("ramp"),
                 )
             }
-            "highpass" => {
+            "height_frequencies" | "highpass" => {
                 let radius = n("radius");
                 let source = input("in");
                 let low = if radius >= 0.5 {
@@ -931,11 +931,16 @@ impl Pipeline {
                 } else {
                     source
                 };
+                let split = pass.kind == "height_frequencies";
                 draw(
                     dest,
-                    35,
-                    choice("mode"),
-                    [n("strength"), 0.0, 0.0, 0.0],
+                    if split { 95 } else { 35 },
+                    if split {
+                        i32::from(pass.output == "detail")
+                    } else {
+                        choice("mode")
+                    },
+                    [if split { 0.0 } else { n("strength") }, 0.0, 0.0, 0.0],
                     z,
                     [source, low, empty],
                     false,
