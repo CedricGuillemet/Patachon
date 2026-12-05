@@ -17,6 +17,7 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "ao_cancellation": (None, {"strength": 0.86, "max_gain": 4}),
     "hald_clut": (("checker", {
         "color_a": [0.11, 0.44, 0.76, 1], "color_b": [0.83, 0.43, 0.13, 1],
     }), {"path": "assets/hald-cinema.png", "amount": 0.9}),
@@ -291,6 +292,21 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "ao_cancellation":
+        ao = add("glsl", {"source": (
+            "vec4 material(vec2 uv){float ao=0.28+0.72*smoothstep(0.04,0.42,abs(uv.x-0.5));"
+            "return vec4(vec3(ao),1.0);}"
+        )}, [0, 315])
+        source = add("glsl", {"source": (
+            "vec4 material(vec2 uv){float grain=0.82+0.18*sin(uv.x*56.0)*sin(uv.y*72.0);"
+            "vec3 albedo=mix(vec3(.49,.14,.05),vec3(.08,.32,.52),smoothstep(.42,.58,uv.y));"
+            "return vec4(albedo*grain*texture(input_a,uv).r,1.0);}"
+        )}, [235, 20])
+        target = add(kind, params, [470, 20])
+        connect(ao, source, "in")
+        connect(ao, target, "ao")
+        connect(source, target, "base_color")
+        return target
     if kind == "material_blend":
         a = add("material_channels", {"base_color": [0.38, 0.18, 0.07, 1], "height": 0.46,
                                       "specular_roughness": 0.74}, [236, 20])

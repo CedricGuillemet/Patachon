@@ -1071,6 +1071,15 @@ impl Pipeline {
                     false,
                 )
             }
+            "ao_cancellation" => draw(
+                dest,
+                93,
+                0,
+                [n("strength"), n("max_gain"), n("saturation"), 0.0],
+                z,
+                [input("base_color"), input("ao"), empty],
+                pass.inputs.contains_key("ao"),
+            ),
             "color_match" => {
                 let image = input("in");
                 let (reference, mode) = match choice("source_mode") {

@@ -59,10 +59,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
 | Filters | 3 | 99 | 17 | 5 | 124 |
-| Material filters | 0 | 14 | 20 | 0 | 34 |
+| Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **188** | **134** | **19** | **348** |
+| **Total** | **7** | **189** | **133** | **19** | **348** |
 
 ## Texture generators
 
@@ -430,7 +430,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [AO Cancellation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/ao-cancellation) | Later | Apply an input AO correction with stable handling near zero and sensible color limits. |
+| [AO Cancellation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/ao-cancellation) | Now (pass) | [AO Cancellation](nodes/ao_cancellation.md) estimates unshaded linear base color from a separate AO map using bounded gain and optional saturation compensation. It cannot recover information lost in the source. |
 | [Atlas Scatter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/atlas-scatter) | Later | Build on region labeling, UV remapping and stable per-element outputs; Atlas Splitter also needs bounds. |
 | [Atlas Splitter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/atlas-splitter) | Later | Build on region labeling, UV remapping and stable per-element outputs; Atlas Splitter also needs bounds. |
 | [Clone Patch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/clone-patch) | Later | Add GPU region remapping with original aspect/border and patch-blending behavior. |

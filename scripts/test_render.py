@@ -1473,6 +1473,41 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def ao_cancellation_regression():
+    graph = patachon.Graph()
+    base = graph.add_node("solid")
+    ao = graph.add_node("solid")
+    correction = graph.add_node("ao_cancellation")
+    graph.set_parameter(base, "color", [0.12, 0.08, 0.04, 0.7])
+    graph.connect(base, correction, "base_color")
+
+    def pixel(expected, node=correction):
+        actual = decoded(graph.node_png(node)).getpixel((128, 128))
+        assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
+
+    pixel((31, 20, 10, 179))
+    graph.connect(ao, correction, "ao")
+    graph.set_parameter(ao, "color", [0.5, 0.5, 0.5, 1])
+    pixel((61, 41, 20, 179))
+    graph.set_parameter(correction, "saturation", -1)
+    pixel((52, 42, 32, 179))
+    graph.set_parameter(correction, "saturation", 0)
+    graph.set_parameter(correction, "strength", 0.5)
+    pixel((46, 31, 15, 179))
+    graph.set_parameter(correction, "strength", 1)
+    graph.set_parameter(ao, "color", [0, 0, 0, 1])
+    pixel((122, 82, 41, 179))
+    graph.set_parameter(ao, "color", [0, 0, 0, 0])
+    pixel((31, 20, 10, 179))
+
+    graph.set_parameter(base, "color", [0.7, 0.35, 0.1, 0.7])
+    graph.set_parameter(ao, "color", [0.5, 0.5, 0.5, 1])
+    exposure = graph.add_node("exposure")
+    graph.set_parameter(exposure, "stops", -1)
+    graph.connect(correction, exposure, "in")
+    pixel((179, 89, 26, 179), exposure)
+
+
 def hald_regression(work):
     graph = patachon.Graph()
     source = graph.add_node("solid")
@@ -1555,6 +1590,7 @@ def regression(work, store):
 
     library_regression()
     hald_regression(work)
+    ao_cancellation_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

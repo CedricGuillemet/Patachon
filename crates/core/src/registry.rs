@@ -764,6 +764,17 @@ pub const NODES: &[NodeSpec] = &[
         fields: &[("strength", "Strength", N(1.0, 0.0, 16.0))],
     },
     NodeSpec {
+        kind: "ao_cancellation",
+        title: "AO Cancellation",
+        category: "Material",
+        inputs: &["base_color", "ao"],
+        fields: &[
+            ("strength", "Cancellation", N(1.0, 0.0, 1.0)),
+            ("max_gain", "Maximum gain", N(4.0, 1.0, 16.0)),
+            ("saturation", "Saturation compensation", N(0.0, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "ambient_occlusion",
         title: "Ambient Occlusion",
         category: "Material",
@@ -2456,6 +2467,9 @@ impl NodeSpec {
             "white_balance" => {
                 "Apply Bradford chromatic adaptation between two blackbody white points, with optional green or magenta tint. Preserves alpha; linear mode retains HDR headroom."
             }
+            "ao_cancellation" => {
+                "Remove estimated ambient-occlusion shading from linear base color using a separate AO map (white means unoccluded). Gain is bounded in deep shadows; transparent or missing AO leaves the base color unchanged."
+            }
             "exposure" => {
                 "Multiply linear RGB by two raised to the exposure in stops. Keeps alpha and HDR values within the finite half-float graph range."
             }
@@ -2677,6 +2691,15 @@ impl NodeSpec {
             }
             ("white_balance", "space") => {
                 "Process linear RGB directly or decode, clamp to the display gamut, and re-encode sRGB."
+            }
+            ("ao_cancellation", "strength") => {
+                "Interpolate between the original color and the bounded inverse-AO correction."
+            }
+            ("ao_cancellation", "max_gain") => {
+                "Cap the correction multiplier so dark or black AO cannot cause division by zero or extreme highlights."
+            }
+            ("ao_cancellation", "saturation") => {
+                "Adjust chroma around linear luminance in proportion to the amount of AO cancelled. This does not recover clipped or fully black detail."
             }
             ("exposure", "stops") => {
                 "One stop doubles linear intensity; minus one halves it. Zero is a passthrough."

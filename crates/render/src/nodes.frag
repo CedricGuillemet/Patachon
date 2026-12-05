@@ -1823,6 +1823,18 @@ void main() {
         color=vec4(vec3(plasma()),1);
     } else if (op==92) {
         color=hald_clut();
+    } else if (op==93) {
+        vec4 base=texture(a,uv);
+        if (has_mask==0 || p.x<=0.0) { color=base; return; }
+        vec4 ao=texture(b,uv);
+        float visibility=mix(1.0,clamp(luminance(ao.rgb),0.0,1.0),clamp(ao.a,0.0,1.0));
+        float gain=1.0/max(visibility,1.0/p.y);
+        vec3 corrected=base.rgb*mix(1.0,gain,p.x);
+        if (p.z!=0.0 && gain>1.0) {
+            float gray=luminance(corrected);
+            corrected=max(vec3(0),mix(vec3(gray),corrected,1.0+p.x*p.z*(1.0-visibility)));
+        }
+        color=vec4(corrected,base.a);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

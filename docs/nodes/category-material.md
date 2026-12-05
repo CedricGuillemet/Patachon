@@ -2,6 +2,7 @@
 
 [All built-in nodes](index.md)
 
+- [AO Cancellation](ao_cancellation.md) — [example JSON](../examples/ao_cancellation.json) · [node](images/ao_cancellation.png) · [graph](images/ao_cancellation-graph.png) · [output](images/ao_cancellation-output.png)
 - [Ambient Occlusion](ambient_occlusion.md)
 - [Bevel](bevel.md) — [example JSON](../examples/bevel.json) · [node](images/bevel.png) · [graph](images/bevel-graph.png) · [output](images/bevel-output.png)
 - [Curvature](curvature.md) — [example JSON](../examples/curvature.json) · [node](images/curvature.png) · [graph](images/curvature-graph.png) · [output](images/curvature-output.png)
