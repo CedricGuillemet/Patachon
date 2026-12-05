@@ -99,6 +99,33 @@ def library_regression():
         actual = pixel(node)
         assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
 
+    for mode, level in (("Desaturation", 128), ("Average", 106), ("Max", 255), ("Min", 0)):
+        graph.set_parameter(gray, "mode", mode)
+        near(gray, (level, level, level, 128))
+
+    mask = add("color_mask", fade=0)
+    graph.connect(checker, mask, "in")
+    frame = render(mask)
+    assert frame.getpixel((40, 180)) == (128, 128, 128, 255)
+    assert frame.getpixel((180, 180)) == (0, 0, 0, 255)
+    graph.connect(checker, mask, "reference")
+    assert render(mask).getpixel((180, 180)) == (255, 255, 255, 255)
+    dark = add("solid", color=[0, 0, 0, 1])
+    graph.connect(dark, mask, "reference")
+    graph.set_parameter(mask, "distance", "Luminance")
+    graph.set_parameter(mask, "threshold", 0.1126)
+    graph.set_parameter(mask, "fade", 0.2)
+    assert render(mask).getpixel((40, 180)) == (64, 64, 64, 255)
+
+    normal = add("normal_sobel", strength=1)
+    diagonal = add("glsl", source="vec4 material(vec2 uv) { return vec4(vec3((uv.x+uv.y)*0.5),1); }")
+    graph.connect(diagonal, normal, "in")
+    near(normal, (75, 75, 232, 255))
+    graph.set_parameter(normal, "format", "DirectX")
+    near(normal, (75, 180, 232, 255))
+    graph.set_parameter(normal, "strength", 0)
+    near(normal, (128, 128, 255, 255))
+
     tone = add("solid", color=[0.25, 0.25, 0.25, 0.5])
     levels = add("levels", input_black=0.125, input_white=0.625, gamma=2,
                  output_black=0.2, output_white=0.8)
@@ -419,6 +446,22 @@ def library_regression():
             assert regions.getpixel((x, y)) == expected, (x, y, regions.getpixel((x, y)), expected)
     graph.set_parameter(labels, "connectivity", "Edges and corners")
     assert render(labels).getpixel((226, 255-221)) == (225, 220, 0, 255)
+    indices = add("region_index")
+    graph.connect(labels, indices, "labels")
+    frame = render(indices)
+    assert frame.getpixel((8, 255-8)) == (0, 0, 0, 255)
+    assert frame.getpixel((226, 255-221)) == (128, 128, 128, 255)
+    assert frame.getpixel((227, 255-221)) == (0, 0, 0, 0)
+
+    dots = add("glsl", source=(
+        "vec4 material(vec2 uv){ivec2 p=ivec2(uv*256);"
+        "return vec4(vec3(float(p.x%2==0&&p.y%2==0)),1);}"
+    ))
+    graph.connect(dots, labels, "in")
+    graph.set_parameter(indices, "mode", "Packed RG")
+    frame = render(indices)
+    for rank in (255, 256, 2049, 16383):
+        assert frame.getpixel((2*(rank%128), 255-2*(rank//128))) == (rank%256, rank//256, 0, 255)
 
     graph.connect(box, labels, "in")
     coordinates = add("region_coordinates")

@@ -562,7 +562,11 @@ pub const NODES: &[NodeSpec] = &[
         title: "Grayscale",
         category: "Filters",
         inputs: &["in"],
-        fields: &[],
+        fields: &[(
+            "mode",
+            "Mode",
+            C(0, &["Luma", "Desaturation", "Average", "Max", "Min"]),
+        )],
     },
     NodeSpec {
         kind: "edge_detect",
@@ -728,6 +732,13 @@ pub const NODES: &[NodeSpec] = &[
             ("angle", "Gradient angle", N(0.0, -180.0, 180.0)),
             ("variation", "Angle variation", N(0.0, 0.0, 180.0)),
         ],
+    },
+    NodeSpec {
+        kind: "region_index",
+        title: "Region Index",
+        category: "Filters",
+        inputs: &["labels"],
+        fields: &[("mode", "Encoding", C(0, &["Normalized", "Packed RG"]))],
     },
     NodeSpec {
         kind: "region_mapper",
@@ -1004,6 +1015,22 @@ pub const NODES: &[NodeSpec] = &[
         fields: &[("position", "Position", N(0.0, 0.0, 1.0))],
     },
     NodeSpec {
+        kind: "color_mask",
+        title: "Color to Mask",
+        category: "Filters",
+        inputs: &["in", "reference"],
+        fields: &[
+            ("color", "Reference color", Color3([1.0, 0.0, 0.0])),
+            (
+                "distance",
+                "Distance",
+                C(0, &["Linear RGB", "Luminance", "OKLab", "Normal angle"]),
+            ),
+            ("threshold", "Threshold", N(0.12, 0.0, 1.0)),
+            ("fade", "Fade", N(0.05, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "replace_color",
         title: "Replace Color",
         category: "Filters",
@@ -1036,6 +1063,16 @@ pub const NODES: &[NodeSpec] = &[
         category: "Compositing",
         inputs: &["in", "alpha"],
         fields: &[],
+    },
+    NodeSpec {
+        kind: "normal_sobel",
+        title: "Normal Sobel",
+        category: "Material",
+        inputs: &["in"],
+        fields: &[
+            ("strength", "Intensity", N(2.0, 0.0, 3.0)),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
     },
     NodeSpec {
         kind: "normal_adjust",
@@ -1283,6 +1320,9 @@ impl NodeSpec {
             "region_coordinates" => {
                 "Extract local UVs, bounding dimensions, centers, or a gradient from Flood Fill regions."
             }
+            "region_index" => {
+                "Assign consecutive zero-based indices to Flood Fill regions in bottom-left row order."
+            }
             "region_mapper" => {
                 "Project a copy of the pattern into every Flood Fill region's bounding rectangle."
             }
@@ -1415,7 +1455,13 @@ impl NodeSpec {
                 "Generate an opaque grayscale ramp by distance from a center or by angle around it."
             }
             "invert" => "Mix an input with its linear RGB inverse, preserving alpha.",
-            "grayscale" => "Convert linear RGB to Rec. 709 luminance, preserving alpha.",
+            "grayscale" => {
+                "Convert linear RGB using the selected grayscale algorithm, preserving alpha."
+            }
+            "color_mask" => {
+                "Extract a grayscale selection around a reference swatch or reference texture. Input alpha modulates the mask."
+            }
+            "normal_sobel" => "Convert height to tangent-space normals with a 3x3 Sobel filter.",
             "edge_detect" => {
                 "Find edges in alpha-weighted luminance with a Sobel filter, preserving alpha."
             }
@@ -1518,6 +1564,22 @@ impl NodeSpec {
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
             }
+            ("region_index", "mode") => {
+                "Normalized divides the index by the region count. Packed RG stores the low byte in red and the high byte in green."
+            }
+            ("grayscale", "mode") => {
+                "Rec. 709 luminance, HSL lightness, arithmetic mean, or the brightest/darkest channel."
+            }
+            ("color_mask", "color") => {
+                "Reference swatch used when the reference input is disconnected."
+            }
+            ("color_mask", "distance") => {
+                "Compare normalized RGB distance, Rec. 709 luminance, OKLab distance, or the angle between encoded normals."
+            }
+            ("color_mask", "threshold") => "Maximum distance for full selection.",
+            ("color_mask", "fade") => "Additional distance over which the selection fades to zero.",
+            ("normal_sobel", "strength") => "Scales the Sobel height gradient before normalizing.",
+            ("normal_sobel", "format") => "DirectX flips the green channel relative to OpenGL.",
             ("region_coordinates" | "region_mapper", "angle") => "Base direction in degrees.",
             ("region_coordinates" | "region_mapper", "variation") => {
                 "Maximum seeded angle deviation per region in degrees."

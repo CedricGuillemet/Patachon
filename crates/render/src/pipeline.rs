@@ -600,6 +600,46 @@ impl Pipeline {
                 [input("labels"), input("reference"), empty],
                 pass.inputs.contains_key("reference"),
             ),
+            "region_index" => {
+                if !pass.inputs.contains_key("labels") {
+                    return draw(dest, 2, 0, z, z, blank, false);
+                }
+                let source = input("labels");
+                draw(
+                    self.scratch[0].name,
+                    55,
+                    0,
+                    z,
+                    z,
+                    [source, empty, empty],
+                    false,
+                )?;
+                let mut current = 0;
+                let mut stride = 1;
+                while stride < SIZE * SIZE {
+                    let next = current ^ 1;
+                    draw(
+                        self.scratch[next].name,
+                        55,
+                        1,
+                        [stride as f32, 0.0, 0.0, 0.0],
+                        z,
+                        [self.scratch[current].name, empty, empty],
+                        false,
+                    )?;
+                    current = next;
+                    stride *= 2;
+                }
+                draw(
+                    dest,
+                    55,
+                    2 + choice("mode"),
+                    z,
+                    z,
+                    [source, self.scratch[current].name, empty],
+                    false,
+                )
+            }
             "region_coordinates" | "region_mapper" => {
                 if !pass.inputs.contains_key("labels") {
                     return draw(dest, 2, 0, z, z, blank, false);
@@ -1368,7 +1408,36 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
-            "grayscale" => draw(dest, 23, 0, z, z, [input("in"), empty, empty], false),
+            "grayscale" => draw(
+                dest,
+                23,
+                choice("mode"),
+                z,
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "color_mask" => {
+                let [r, g, b] = color(pass, "color", [1.0, 0.0, 0.0]);
+                draw(
+                    dest,
+                    56,
+                    choice("distance"),
+                    [r, g, b, 0.0],
+                    [n("threshold"), n("fade"), 0.0, 0.0],
+                    [input("in"), input("reference"), empty],
+                    pass.inputs.contains_key("reference"),
+                )
+            }
+            "normal_sobel" => draw(
+                dest,
+                57,
+                choice("format"),
+                [n("strength"), 0.0, 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
             "edge_detect" | "sharpen" => {
                 let edge = pass.kind == "edge_detect";
                 draw(

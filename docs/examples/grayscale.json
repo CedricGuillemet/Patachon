@@ -20,7 +20,9 @@
         "id": 2,
         "type": "grayscale",
         "type_version": 1,
-        "params": {},
+        "params": {
+          "mode": "Luma"
+        },
         "inputs": {
           "in": {
             "node": 1,

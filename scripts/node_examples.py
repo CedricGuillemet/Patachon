@@ -30,6 +30,10 @@ LIBRARY_EXAMPLES = {
         "vec4 material(vec2 uv) { return vec4(floor(uv.x * 4.0) / 3.0, "
         "floor(uv.y * 4.0) / 3.0, 0.5, 1.0); }"
     )}), {}),
+    "color_mask": (("checker", {
+        "columns": 5, "rows": 5, "color_a": [1, 0, 0, 1], "color_b": [0.05, 0.25, 0.75, 1]
+    }), {"distance": "OKLab"}),
+    "normal_sobel": (("brick", {"bevel": 0.21, "mortar": 0.18}), {"strength": 0.65}),
     "edge_detect": (("shape", {
         "shape": "Heart", "width": 0.79, "height": 0.78, "softness": 0.04,
     }), {"radius": 5, "strength": 2.2}),
@@ -134,6 +138,7 @@ LIBRARY_EXAMPLES = {
     "gradient_map": (("radial_gradient", {"radius": 0.68}), {"space": "OKLab", "midpoint": 0.59}),
     "flood_fill": (("tile_pattern", {"pattern": "Disk", "columns": 5, "rows": 4, "size": 0.65}), {}),
     "region_color": (None, {"mode": "Color", "seed": 71}),
+    "region_index": (None, {}),
     "region_coordinates": (None, {"mode": "Gradient", "angle": 20, "variation": 160}),
     "region_mapper": (None, {"scale": 0.9, "variation": 36, "seed": 19}),
 }
@@ -145,7 +150,7 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
-    if kind in {"region_color", "region_coordinates", "region_mapper"}:
+    if kind in {"region_color", "region_coordinates", "region_index", "region_mapper"}:
         tiles = add("tile_pattern", {"columns": 6, "rows": 6, "split": 0.5, "size": 0.74}, [0, 20])
         labels = add("flood_fill", {}, [236, 20])
         target = add(kind, params, [472, 20])

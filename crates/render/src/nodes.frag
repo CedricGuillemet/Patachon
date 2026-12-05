@@ -144,6 +144,14 @@ float covered_luminance(vec2 point) {
     vec4 src=texture(a,point);
     return luminance(src.rgb)*src.a;
 }
+vec2 sobel(vec2 t) {
+    vec2 x=vec2(t.x,0), y=vec2(0,t.y);
+    float bl=covered_luminance(uv-x-y), br=covered_luminance(uv+x-y);
+    float tl=covered_luminance(uv-x+y), tr=covered_luminance(uv+x+y);
+    return vec2(
+        (br+2.0*covered_luminance(uv+x)+tr)-(bl+2.0*covered_luminance(uv-x)+tl),
+        (tl+2.0*covered_luminance(uv+y)+tr)-(bl+2.0*covered_luminance(uv-y)+br));
+}
 float shape_distance(vec2 pos, vec2 extent) {
     if (mode==1) {
         float r=min(q.x,min(extent.x,extent.y));
@@ -747,8 +755,9 @@ vec4 flood_labels() {
 }
 bool decode_region(out vec2 seed) {
     vec4 key=texture(a,uv);
-    seed=floor(key.rg*p.x);
-    return key.a>0.0 && all(greaterThanEqual(seed,vec2(0))) && all(lessThan(seed,vec2(p.x)));
+    vec2 size=vec2(textureSize(a,0));
+    seed=floor(key.rg*size);
+    return key.a>0.0 && all(greaterThanEqual(seed,vec2(0))) && all(lessThan(seed,size));
 }
 vec4 region_color() {
     vec2 seed;
@@ -782,6 +791,44 @@ vec4 region_coordinates() {
     if (any(lessThan(pattern,vec2(0))) || any(greaterThan(pattern,vec2(1)))) return vec4(0);
     return texture(mask_tex,pattern);
 }
+int unpack_count(vec2 digits) {
+    return int(digits.x)+256*int(digits.y);
+}
+vec4 region_index() {
+    ivec2 size=textureSize(a,0), at=ivec2(gl_FragCoord.xy);
+    if (mode==0) {
+        vec2 anchor;
+        return vec4(float(decode_region(anchor) && all(equal(ivec2(anchor),at))),0,0,0);
+    }
+    if (mode==1) {
+        int count=unpack_count(texelFetch(a,at,0).rg);
+        int earlier=at.y*size.x+at.x-int(p.x);
+        if (earlier>=0) count+=unpack_count(texelFetch(a,ivec2(earlier%size.x,earlier/size.x),0).rg);
+        // Half floats store both integer digits exactly, even when the total exceeds 2048.
+        return vec4(count%256,count/256,0,0);
+    }
+    vec2 anchor;
+    if (!decode_region(anchor)) return vec4(0);
+    int rank=unpack_count(texelFetch(b,ivec2(anchor),0).rg)-1;
+    if (rank<0) return vec4(0);
+    if (mode==3) return vec4(float(rank%256)/255.0,float(rank/256)/255.0,0,1);
+    int total=unpack_count(texelFetch(b,size-1,0).rg);
+    return vec4(vec3(float(rank)/float(total)),1);
+}
+vec3 decoded_normal(vec3 color) {
+    vec3 v=2.0*color-1.0;
+    return dot(v,v)>1e-6 ? normalize(v) : vec3(0,0,1);
+}
+vec4 color_mask() {
+    vec4 src=texture(a,uv);
+    vec3 ref=has_mask!=0 ? texture(b,uv).rgb : p.rgb;
+    float d=length(src.rgb-ref)/sqrt(3.0);
+    if (mode==1) d=abs(luminance(src.rgb)-luminance(ref));
+    if (mode==2) d=distance(oklab(src.rgb),oklab(ref));
+    if (mode==3) d=acos(clamp(dot(decoded_normal(src.rgb),decoded_normal(ref)),-1.0,1.0))/3.14159265;
+    float weight=q.y>0.0 ? 1.0-smoothstep(q.x,q.x+q.y,d) : float(d<=q.x);
+    return vec4(vec3(src.a*weight),1);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -789,6 +836,16 @@ void main() {
         color=region_color();
     } else if (op==54) {
         color=region_coordinates();
+    } else if (op==55) {
+        color=region_index();
+    } else if (op==56) {
+        color=color_mask();
+    } else if (op==57) {
+        vec2 texel=1.0/vec2(textureSize(a,0));
+        vec2 g=sobel(texel)/(8.0*texel);
+        if (mode==1) g.y=-g.y;
+        vec3 normal=normalize(vec3(-p.x*g,1));
+        color=vec4(0.5+0.5*normal,texture(a,uv).a);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
@@ -996,15 +1053,16 @@ void main() {
         color=vec4(src.a>0.0 ? mix(src.rgb,1.0-src.rgb,p.x) : src.rgb,src.a);
     } else if (op==23) {
         vec4 src=texture(a,uv);
-        color=vec4(vec3(luminance(src.rgb)),src.a);
+        float lo=min(src.r,min(src.g,src.b)), hi=max(src.r,max(src.g,src.b));
+        float value=luminance(src.rgb);
+        if (mode==1) value=0.5*(lo+hi);
+        if (mode==2) value=(src.r+src.g+src.b)/3.0;
+        if (mode==3) value=hi;
+        if (mode==4) value=lo;
+        color=vec4(vec3(value),src.a);
     } else if (op==24) {
         vec2 t=p.x/vec2(textureSize(a,0));
-        vec2 x=vec2(t.x,0), y=vec2(0,t.y);
-        float bl=covered_luminance(uv-x-y), br=covered_luminance(uv+x-y);
-        float tl=covered_luminance(uv-x+y), tr=covered_luminance(uv+x+y);
-        float dx=(br+2.0*covered_luminance(uv+x)+tr)-(bl+2.0*covered_luminance(uv-x)+tl);
-        float dy=(tl+2.0*covered_luminance(uv+y)+tr)-(bl+2.0*covered_luminance(uv-y)+br);
-        float v=clamp(0.25*p.y*length(vec2(dx,dy)),0.0,1.0);
+        float v=clamp(0.25*p.y*length(sobel(t)),0.0,1.0);
         color=vec4(vec3(v),texture(a,uv).a);
     } else if (op==25) {
         vec2 t=p.x/vec2(textureSize(a,0));
