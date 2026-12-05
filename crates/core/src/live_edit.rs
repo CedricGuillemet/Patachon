@@ -171,6 +171,31 @@ fn rugs_round_trip_and_undo_without_becoming_nodes() {
     assert_eq!(doc.graph.rugs.len(), 1);
 }
 
+#[test]
+fn notes_preserve_legacy_rug_data() {
+    let legacy = r##"{
+        "format":"patachon.material","version":1,
+        "graph":{"nodes":{},"rugs":{"7":{
+            "position":[-24,18],"size":[260,150],"markdown":"# Legacy annotation"
+        }}}
+    }"##;
+    let (doc, _) = Material::from_json(legacy).unwrap();
+    assert_eq!(
+        doc.graph.rugs[&7],
+        Rug {
+            position: [-24.0, 18.0],
+            size: [260.0, 150.0],
+            markdown: "# Legacy annotation".into(),
+        }
+    );
+    let saved: serde_json::Value = serde_json::from_str(&doc.to_json().unwrap()).unwrap();
+    assert_eq!(
+        saved["graph"]["rugs"]["7"]["markdown"],
+        "# Legacy annotation"
+    );
+    assert_eq!(Material::from_json(&saved.to_string()).unwrap().0, doc);
+}
+
 fn set_params(node: &mut Node, params: Params) -> Result<(), String> {
     for (key, value) in &params {
         let field = spec(&node.kind)

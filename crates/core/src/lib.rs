@@ -198,10 +198,10 @@ impl Rug {
                 .zip(Self::MIN_SIZE)
                 .any(|(v, min)| !(min..=1_000_000.0).contains(v))
         {
-            return Err("Rug position or size is outside the canvas limits".into());
+            return Err("Note position or size is outside the canvas limits".into());
         }
         if self.markdown.contains('\0') || self.markdown.len() > 64 * 1024 {
-            return Err("Rug Markdown must be at most 64 KiB and contain no NUL bytes".into());
+            return Err("Note Markdown must be at most 64 KiB and contain no NUL bytes".into());
         }
         Ok(())
     }
@@ -579,7 +579,7 @@ type Boundary<'a> = (
 fn migrate(graph: &mut Graph, warnings: &mut Vec<String>) -> Result<(), String> {
     for (id, rug) in &graph.rugs {
         rug.validate()
-            .map_err(|error| format!("Rug {id}: {error}"))?;
+            .map_err(|error| format!("Note {id}: {error}"))?;
     }
     for (id, node) in &mut graph.nodes {
         let tag = format!("Node {id} ({})", node.kind);

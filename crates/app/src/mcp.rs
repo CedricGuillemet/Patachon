@@ -85,7 +85,7 @@ struct PublishedRevision {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-struct CreateRug {
+struct CreateNote {
     #[schemars(description = "Top-left [x, y] in graph coordinates")]
     position: [f32; 2],
     #[schemars(description = "Optional [width, height]; default [420, 260], minimum [120, 72]")]
@@ -208,7 +208,7 @@ fn tools() -> Vec<ToolEntry> {
         ),
         entry!(
             "get_graph",
-            "Read the live root material, including IDs, positions, parameters, links (each node's inputs), Markdown rugs, group bodies, published definitions, and material output.",
+            "Read the live root material, including IDs, positions, parameters, links (each node's inputs), Markdown notes (stored under the legacy `rugs` JSON key), group bodies, published definitions, and material output.",
             Empty,
             |_| Ok(GetGraph)
         ),
@@ -227,10 +227,10 @@ fn tools() -> Vec<ToolEntry> {
             decode: |patch| Ok(SetAppOptions(patch)),
         },
         entry!(
-            "create_rug",
-            "Add a movable Markdown annotation behind the root graph's nodes, in one undo step. Returns the rug ID, separate from node IDs.",
-            CreateRug,
-            |a: CreateRug| Ok(Edit(LiveEdit::CreateRug(patachon_core::Rug {
+            "create_note",
+            "Add a movable Markdown note behind the root graph's nodes in one undo step. Returns the note ID, separate from node IDs.",
+            CreateNote,
+            |a: CreateNote| Ok(Edit(LiveEdit::CreateRug(patachon_core::Rug {
                 position: a.position,
                 size: a.size.unwrap_or(patachon_core::Rug::DEFAULT_SIZE),
                 markdown: a.markdown
@@ -434,6 +434,13 @@ impl ServerHandler for Server {
     }
 }
 
+fn canonical_tool_name(name: &str) -> &str {
+    match name {
+        "create_rug" => "create_note",
+        _ => name,
+    }
+}
+
 impl Server {
     async fn dispatch(&self, request: CallToolRequestParams) -> Result<Reply, String> {
         let _permit = self
@@ -445,7 +452,7 @@ impl Server {
             let tool = self
                 .tools
                 .iter()
-                .find(|e| e.tool.name == name)
+                .find(|e| e.tool.name == canonical_tool_name(name))
                 .ok_or_else(|| format!("Unknown tool {name}"))?;
             (tool.decode)(Value::Object(request.arguments.unwrap_or_default()))
         };

@@ -49,7 +49,7 @@ impl PaletteEntry {
         match self {
             Self::Builtin(kind) => spec(kind).expect("Known palette type").category,
             Self::Published(_) => "Published",
-            Self::Rug => "Annotations",
+            Self::Rug => "Notes",
         }
     }
 }
@@ -1019,7 +1019,7 @@ impl Editor {
                                 {
                                     continue;
                                 }
-                                format!("Rug {id}.md###rug{address:?}")
+                                format!("Note {id}.md###rug{address:?}")
                             }
                         };
                         let mut keep = true;
@@ -1342,7 +1342,7 @@ impl Editor {
             Action::DeleteRug(id) => {
                 self.transact(|doc| {
                     let (graph, _) = doc.edit_scope(&path).ok_or("Graph is read-only")?;
-                    graph.rugs.remove(&id).ok_or("Rug no longer exists")?;
+                    graph.rugs.remove(&id).ok_or("Note no longer exists")?;
                     Ok(())
                 });
                 let mut address = path;
@@ -1417,7 +1417,7 @@ impl Editor {
         });
         let mut entries: Vec<_> = builtins
             .chain(published)
-            .chain(std::iter::once(("Rug".into(), PaletteEntry::Rug)))
+            .chain(std::iter::once(("Note".into(), PaletteEntry::Rug)))
             .filter(|(name, entry)| {
                 name.to_lowercase().contains(&query)
                     || entry.category().to_lowercase().contains(&query)
@@ -1452,7 +1452,7 @@ impl Editor {
                 graph.add_rug(patachon_core::Rug {
                     position,
                     size: patachon_core::Rug::DEFAULT_SIZE,
-                    markdown: "# Rug\n\nDouble-click to edit Markdown.".into(),
+                    markdown: "# Note\n\nDouble-click to edit Markdown.".into(),
                 })?;
                 Ok(())
             });
@@ -1600,7 +1600,7 @@ impl Editor {
                     }
                     PaletteEntry::Published(_) => label.into(),
                     PaletteEntry::Rug => {
-                        "Rug\nA Markdown annotation behind the graph nodes.".into()
+                        "Note\nA Markdown annotation behind the graph nodes.".into()
                     }
                 };
                 ui.set_tooltip(help);

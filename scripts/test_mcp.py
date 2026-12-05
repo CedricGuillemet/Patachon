@@ -137,14 +137,17 @@ def smoke(url, options_file=None):
     check_app_options(client, options_file)
     assert client.call("undo")["changed"] and material()["graph"] == previous
     assert client.call("redo")["changed"] and not material()["graph"]["nodes"]
-    assert "create_rug" in tools
+    assert "create_note" in tools and "create_rug" not in tools
     position = [-30, -90]
     markdown = "# Example\n\nA live graph built through MCP."
-    client.call("create_rug", {"position": position, "size": [5, 10]}, "canvas limits")
-    rug = client.call("create_rug", {"position": position, "markdown": markdown})["id"]
-    assert material()["graph"]["rugs"][str(rug)]["markdown"] == markdown
+    client.call("create_note", {"position": position, "size": [5, 10]}, "canvas limits")
+    note = client.call("create_note", {"position": position, "markdown": markdown})["id"]
+    assert material()["graph"]["rugs"][str(note)]["markdown"] == markdown
     assert client.call("undo")["changed"] and "rugs" not in material()["graph"]
-    assert client.call("redo")["changed"] and str(rug) in material()["graph"]["rugs"]
+    assert client.call("redo")["changed"] and str(note) in material()["graph"]["rugs"]
+    legacy = client.call("create_rug", {"position": [0, 0], "markdown": "Legacy call"})["id"]
+    assert material()["graph"]["rugs"][str(legacy)]["markdown"] == "Legacy call"
+    assert client.call("undo")["changed"] and str(legacy) not in material()["graph"]["rugs"]
     client.call("create_node", {"type": "does_not_exist"}, "Unknown built-in node type")
     shape = client.call("create_node", {"type": "shape", "params": {"shape": "Heart"}})["id"]
     noise = client.call("create_node", {"type": "noise"})["id"]
@@ -180,7 +183,7 @@ def smoke(url, options_file=None):
         client.call("new_graph")
         client.call("load", {"path": path})
         assert material()["graph"]["nodes"] == nodes
-        assert material()["graph"]["rugs"][str(rug)]["position"] == position
+        assert material()["graph"]["rugs"][str(note)]["position"] == position
         assert client.call("undo")["changed"] and not material()["graph"]["nodes"]
         assert client.call("redo")["changed"] and material()["graph"]["nodes"] == nodes
 
