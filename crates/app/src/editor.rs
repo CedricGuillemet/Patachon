@@ -73,6 +73,7 @@ impl ScriptTab {
 
 pub struct Editor {
     pub options: crate::options::Options,
+    options_category: crate::options::Category,
     doc: Material,
     file: Option<PathBuf>,
     saved: Material,
@@ -208,6 +209,7 @@ impl Editor {
             anchor: None,
             scripts: Vec::new(),
             options: Default::default(),
+            options_category: Default::default(),
             active_script: None,
             retry_shader: None,
             next_script: 1,
@@ -268,6 +270,7 @@ impl Editor {
             yaw: self.yaw,
             pitch: self.pitch,
             grid: self.grid,
+            grid_color: self.options.preview_3d.grid_color,
             zoom: self.zoom,
         }
     }
@@ -815,8 +818,8 @@ impl Editor {
             let mut open = true;
             ui.window("Options")
                 .opened(&mut open)
-                .size([430.0, 230.0], Condition::FirstUseEver)
-                .build(|| self.options.colors.draw(ui));
+                .size([560.0, 265.0], Condition::FirstUseEver)
+                .build(|| self.options.draw(ui, &mut self.options_category));
             self.options.windows.options = open;
         }
         if std::mem::take(&mut self.discard_popup) {

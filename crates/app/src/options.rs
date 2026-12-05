@@ -96,6 +96,7 @@ impl Colors {
             ("Text", &mut self.text),
             ("Buttons", &mut self.button),
         ] {
+            ui.set_next_item_width((ui.content_region_avail()[0] - 176.0).max(100.0));
             ui.color_edit4(name, value);
         }
         if ui.button("Reset colors") {
@@ -130,9 +131,79 @@ impl Colors {
 pub struct Options {
     pub windows: Visibility,
     pub colors: Colors,
+    pub preview_3d: Preview3d,
+}
+
+#[derive(Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Preview3d {
+    pub grid_color: [f32; 3],
+}
+
+impl Default for Preview3d {
+    fn default() -> Self {
+        Self {
+            grid_color: patachon_render::DEFAULT_GRID_COLOR,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+pub enum Category {
+    #[default]
+    Colors,
+    Preview3d,
 }
 
 impl Options {
+    pub fn draw(&mut self, ui: &Ui, category: &mut Category) {
+        ui.child_window("Categories")
+            .size([122.0, 0.0])
+            .border(true)
+            .build(ui, || {
+                for (label, page) in [
+                    ("Colors", Category::Colors),
+                    ("3D Preview", Category::Preview3d),
+                ] {
+                    if ui
+                        .selectable_config(label)
+                        .selected(*category == page)
+                        .build()
+                    {
+                        *category = page;
+                    }
+                }
+            });
+        ui.same_line();
+        ui.child_window("Category options")
+            .size([0.0, 0.0])
+            .build(ui, || match category {
+                Category::Colors => self.colors.draw(ui),
+                Category::Preview3d => {
+                    ui.color_edit3("Grid color", &mut self.preview_3d.grid_color);
+                    if ui.button("Reset grid color") {
+                        self.preview_3d = Preview3d::default();
+                    }
+                }
+            });
+    }
+
+    fn validate(&self) -> io::Result<()> {
+        self.colors.validate()?;
+        if self
+            .preview_3d
+            .grid_color
+            .iter()
+            .any(|v| !(0.0..=1.0).contains(v))
+        {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Grid color channels must be between 0 and 1",
+            ));
+        }
+        Ok(())
+    }
+
     pub fn path() -> io::Result<PathBuf> {
         let directory = if let Some(path) = std::env::var_os("PATACHON_CONFIG_DIR") {
             PathBuf::from(path)
@@ -164,12 +235,12 @@ impl Options {
             other => other?,
         };
         let value: Self = serde_json::from_slice(&data)?;
-        value.colors.validate()?;
+        value.validate()?;
         Ok(value)
     }
 
     pub fn save(&self, path: &Path) -> io::Result<()> {
-        self.colors.validate()?;
+        self.validate()?;
         let directory = path
             .parent()
             .ok_or_else(|| io::Error::other("Missing options directory"))?;
@@ -189,18 +260,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn saves_and_reloads_window_visibility_and_style() {
+    fn saves_and_reloads_window_visibility_style_and_grid_color() {
         let dir = std::env::temp_dir().join(format!("patachon-options-{}", std::process::id()));
         let path = dir.join("options.json");
         let mut options = Options::load(&path).unwrap();
         options.windows.palette = false;
         options.windows.script = true;
         options.colors.active_title = [0.1, 0.3, 0.4, 1.0];
+        options.preview_3d.grid_color = [0.1, 0.3, 0.8];
         options.save(&path).unwrap();
         options.windows.logger = false;
         options.save(&path).unwrap();
         assert!(Options::load(&path).unwrap() == options);
         fs::remove_file(path).unwrap();
         fs::remove_dir(dir).unwrap();
+    }
+
+    #[test]
+    fn older_configs_default_to_gray_and_out_of_range_grid_colors_are_rejected() {
+        let old: Options = serde_json::from_str(r#"{"windows":{"palette":false}}"#).unwrap();
+        assert_eq!(old.preview_3d.grid_color, [0.52; 3]);
+        assert!(!old.windows.palette);
+        let invalid: Options =
+            serde_json::from_str(r#"{"preview_3d":{"grid_color":[0,2,0]}}"#).unwrap();
+        assert_eq!(
+            invalid.validate().unwrap_err().kind(),
+            io::ErrorKind::InvalidData
+        );
     }
 }

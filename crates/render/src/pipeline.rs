@@ -10,6 +10,7 @@ use std::{
 };
 
 pub const IMAGE_SIZE: u32 = 256;
+pub const DEFAULT_GRID_COLOR: [f32; 3] = [0.52; 3];
 const SIZE: i32 = IMAGE_SIZE as i32;
 const VIEW: i32 = 768;
 
@@ -19,6 +20,7 @@ pub struct Preview {
     pub yaw: f32,
     pub pitch: f32,
     pub grid: bool,
+    pub grid_color: [f32; 3],
     pub zoom: f32,
 }
 
@@ -978,6 +980,8 @@ impl Pipeline {
                 gl.use_program(Some(self.backdrop.name));
                 let loc = gl.get_uniform_location(self.backdrop.name, "mvp");
                 gl.uniform_matrix_4_f32_slice(loc.as_ref(), false, &mvp.to_cols_array());
+                let color = gl.get_uniform_location(self.backdrop.name, "grid_color");
+                gl.uniform_3_f32_slice(color.as_ref(), &preview.grid_color);
                 gl.bind_vertex_array(Some(self.backdrop_mesh.vao));
                 gl.enable(glow::CULL_FACE);
                 gl.front_face(glow::CCW);
