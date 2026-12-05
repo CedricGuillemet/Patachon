@@ -1512,6 +1512,45 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def geometric_tiles_regression():
+    graph = patachon.Graph()
+
+    def add(kind, **params):
+        node = graph.add_node(kind)
+        for key, value in params.items():
+            graph.set_parameter(node, key, value)
+        return node
+
+    def draw(node):
+        return decoded(graph.node_png(node)).getchannel("R")
+
+    hexes = add("hex_cells", columns=4, row_pairs=2, gap=0.2, relief=0)
+    domes = draw(hexes)
+    assert domes.getpixel((64, 127)) == domes.getpixel((96, 63)) == 255
+    assert domes.getpixel((64, 63)) == domes.getpixel((96, 127)) == 0
+    graph.set_parameter(hexes, "profile", "Hexagons")
+    facets = draw(hexes)
+    assert facets.tobytes() != domes.tobytes()
+    assert sum(facets.getdata()) > sum(domes.getdata())
+    graph.set_parameter(hexes, "gap", 0)
+    assert draw(hexes).getextrema() == (255, 255)
+    graph.set_parameter(hexes, "relief", 1)
+    assert draw(hexes).getextrema()[0] < 15
+
+    arcs = add("arc_pavement", columns=2, rows=4, bricks=5, curvature=0, gap=0.22, variation=0)
+    straight = draw(arcs)
+    assert straight.getpixel((64, 191)) == 0 and straight.getpixel((64, 155)) == 255
+    graph.set_parameter(arcs, "curvature", 0.8)
+    curved = draw(arcs)
+    assert curved.getpixel((64, 191)) == 255 and curved.getpixel((64, 155)) == 0
+    assert curved.crop((0, 0, 128, 64)).tobytes() == curved.crop((128, 64, 256, 128)).tobytes()
+    graph.set_parameter(arcs, "variation", 0.8)
+    heights = draw(arcs)
+    assert heights.getpixel((64, 191)) != heights.getpixel((192, 127))
+    graph.set_parameter(arcs, "seed", 37)
+    assert draw(arcs).tobytes() != heights.tobytes()
+
+
 def fiber_strands_regression():
     graph = patachon.Graph()
     strands = graph.add_node("fiber_strands")
@@ -1871,6 +1910,7 @@ def regression(work, store):
     height_shadows_regression()
     height_visibility_regression()
     fiber_strands_regression()
+    geometric_tiles_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

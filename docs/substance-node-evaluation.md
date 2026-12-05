@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 68 | 64 | 1 | 137 |
+| Texture generators | 4 | 70 | 62 | 1 | 137 |
 | Filters | 3 | 107 | 9 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **205** | **117** | **19** | **348** |
+| **Total** | **7** | **207** | **115** | **19** | **348** |
 
 ## Texture generators
 
@@ -166,8 +166,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | --- | --- |
 | [3D Linear Gradient](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/3d-linear-gradient) | Now (pass) | 3D Linear Gradient projects XYZ coordinates onto a segment, with a planar slice when Position is not wired. |
 | [3D Volume Mask](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/3d-volume-mask) | Now (pass) | 3D Volume Mask evaluates feathered spheres, boxes and cylinders with independent dimensions and rotation. |
-| [Alveolus](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/alveolus) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
-| [Arc Pavement](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/arc-pavement) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
+| [Alveolus](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/alveolus) | Now (pass) | [Hexagonal Cells](nodes/hex_cells.md) generates a staggered lattice of rounded domes or sharp hexagon tiles, with adjustable relief and joints. |
+| [Arc Pavement](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/arc-pavement) | Now (pass) | [Arc Pavement](nodes/arc_pavement.md) produces arched brick courses with arc-length spacing and seeded relief. Uses a fixed brick footprint and count rather than Adobe’s stamp library and per-arch count variation. |
 | [Brick 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/brick-1) | Now (pass) | Covered as a family by `Brick` layout and edge controls, not separate or exact Adobe presets. |
 | [Brick 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/brick-2) | Now (pass) | Covered as a family by `Brick` layout and edge controls, not separate or exact Adobe presets. |
 | [Brick Generator](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/brick-generator) | Now (pass) | `Brick` provides repeated rows/columns, mortar, bevel and stacked/staggered layouts; an original subset. |

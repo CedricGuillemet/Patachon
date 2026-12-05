@@ -329,6 +329,34 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "hex_cells",
+        title: "Hexagonal Cells",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("profile", "Profile", C(0, &["Domes", "Hexagons"])),
+            ("columns", "Columns", N(8.0, 1.0, 48.0)),
+            ("row_pairs", "Staggered row pairs", N(5.0, 1.0, 32.0)),
+            ("gap", "Joint width", N(0.08, 0.0, 0.9)),
+            ("relief", "Relief", N(0.8, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "arc_pavement",
+        title: "Arc Pavement",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Arch columns", N(3.0, 1.0, 16.0)),
+            ("rows", "Courses", N(9.0, 1.0, 24.0)),
+            ("bricks", "Bricks per arch", N(7.0, 2.0, 24.0)),
+            ("curvature", "Arch rise", N(0.55, 0.0, 1.0)),
+            ("gap", "Joint width", N(0.09, 0.0, 0.45)),
+            ("variation", "Height variation", N(0.35, 0.0, 1.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+        ],
+    },
+    NodeSpec {
         kind: "fiber_strands",
         title: "Fiber Strands",
         category: "Generators",
@@ -2489,6 +2517,12 @@ impl NodeSpec {
             "stripes" => {
                 "Generate evenly spaced antialiased stripes with adjustable direction, width, and phase."
             }
+            "hex_cells" => {
+                "Tile a staggered honeycomb lattice with spherical domes or sharp hexagonal cells. Outputs grayscale mask or height."
+            }
+            "arc_pavement" => {
+                "Lay out repeating arched courses of cobblestones with joints and individually seeded heights. Outputs grayscale height; the brick footprint is built in."
+            }
             "fiber_strands" => {
                 "Generate seamless grayscale strands for fur, fabric, or rope height detail. Straight and Wavy are continuous strand profiles; Bristle fans out tapered tufts; Loose produces broken, uneven fibers."
             }
@@ -3279,6 +3313,22 @@ impl NodeSpec {
             ("height_frequencies", "radius") => {
                 "Gaussian support radius in pixels. Zero preserves the input height on coarse and yields neutral midgray detail."
             }
+            ("hex_cells", "profile") => {
+                "Round domes or contiguous hexagon footprints with sharp edges."
+            }
+            ("hex_cells", "columns") => "Number of centers in one horizontal row.",
+            ("hex_cells", "row_pairs") => "Number of alternating row pairs in a tile.",
+            ("hex_cells", "gap") => "Fraction of spacing left empty around each cell.",
+            ("hex_cells", "relief") => "Blend flat cell tops into a dome or a hexagonal slope.",
+            ("arc_pavement", "columns") => "Number of complete arches across the tile.",
+            ("arc_pavement", "rows") => "Number of curved courses stacked vertically per tile.",
+            ("arc_pavement", "bricks") => "Number of individual bricks along each arch.",
+            ("arc_pavement", "curvature") => {
+                "Peak rise relative to one course height. Zero lays straight courses."
+            }
+            ("arc_pavement", "gap") => "Width of the dark joints as a fraction of a brick.",
+            ("arc_pavement", "variation") => "Strength of the per-brick height variation.",
+            ("arc_pavement", "seed") => "Seed for repeatable, seamless brick heights.",
             ("fiber_strands", "profile") => {
                 "Choose straight ridges, sinusoidally bent ridges, spreading tapered tufts, or sparse broken fibers."
             }

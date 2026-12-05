@@ -1835,6 +1835,40 @@ float fiber_strands() {
     }
     return sum;
 }
+float hex_cells() {
+    const vec2 lattice=vec2(1.0,1.732050808);
+    vec2 point=uv*p.xy*lattice;
+    vec2 a0=mod(point,lattice)-0.5*lattice;
+    vec2 b0=mod(point+0.5*lattice,lattice)-0.5*lattice;
+    vec2 cell=abs(dot(a0,a0)<dot(b0,b0) ? a0 : b0);
+    float radius=0.5*(1.0-p.z);
+    float dist=mode==0 ? length(cell) : max(cell.x,dot(cell,vec2(0.5,0.866025404)));
+    float aa=0.5*max(fwidth(point.x),fwidth(point.y));
+    float t=clamp(dist/radius,0.0,1.0);
+    float shape=mode==0 ? sqrt(1.0-t*t) : 1.0-t;
+    float mask=mode==1 && p.z==0.0 ? 1.0 : 1.0-smoothstep(radius-aa,radius+aa,dist);
+    return mask*mix(1.0,shape,p.w);
+}
+float arc_pavement() {
+    vec2 tile=uv*p.xy;
+    float arch=floor(tile.x);
+    float x=fract(tile.x)-0.5;
+    const float radius=0.64;
+    float radial=sqrt(radius*radius-x*x);
+    float rise=radial-sqrt(radius*radius-0.25);
+    float sweep=2.0*asin(0.5/radius);
+    float u=0.5+asin(x/radius)/sweep;
+    vec2 brick=vec2(u*p.z,tile.y-3.0*p.w*rise);
+    vec2 id=floor(brick);
+    vec2 cell=abs(fract(brick)-0.5);
+    vec2 footprint=fwidth(tile);
+    vec2 aa=clamp(0.5*vec2(footprint.x*p.z/(radial*sweep),
+        footprint.y+footprint.x*3.0*p.w*abs(x)/radial),vec2(0.00001),vec2(0.25));
+    float edge=0.5*(1.0-q.x);
+    vec2 mask=q.x>0.0 ? 1.0-smoothstep(vec2(edge)-aa,vec2(edge)+aa,cell) : vec2(1);
+    vec2 key=vec2(mod(id.x,p.z)+arch*p.z,mod(id.y,p.y))+q.z*vec2(1,7);
+    return mask.x*mask.y*(1.0-0.65*q.y*random_at(key));
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1982,6 +2016,10 @@ void main() {
         color=height_ambient_visibility();
     } else if (op==100) {
         color=vec4(vec3(fiber_strands()),1.0);
+    } else if (op==101) {
+        color=vec4(vec3(hex_cells()),1.0);
+    } else if (op==102) {
+        color=vec4(vec3(arc_pavement()),1.0);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

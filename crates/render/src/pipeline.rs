@@ -1495,6 +1495,34 @@ impl Pipeline {
                     false,
                 )
             }
+            "hex_cells" => draw(
+                dest,
+                101,
+                choice("profile"),
+                [
+                    n("columns").round(),
+                    n("row_pairs").round(),
+                    n("gap"),
+                    n("relief"),
+                ],
+                z,
+                blank,
+                false,
+            ),
+            "arc_pavement" => draw(
+                dest,
+                102,
+                0,
+                [
+                    n("columns").round(),
+                    n("rows").round(),
+                    n("bricks").round(),
+                    n("curvature"),
+                ],
+                [n("gap"), n("variation"), n("seed").round(), 0.0],
+                blank,
+                false,
+            ),
             "fiber_strands" => draw(
                 dest,
                 100,
