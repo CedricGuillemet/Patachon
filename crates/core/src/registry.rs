@@ -329,6 +329,20 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "mesh_blocks",
+        title: "Mesh Blocks",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Column pairs", N(6.0, 1.0, 48.0)),
+            ("rows", "Row pairs", N(6.0, 1.0, 48.0)),
+            ("width", "Block width", N(0.3, 0.05, 1.0)),
+            ("length", "Block length", N(0.9, 0.05, 1.0)),
+            ("bevel", "Bevel width", N(0.11, 0.0, 0.5)),
+            ("diagonal", "Rotate 45 degrees", Boolean(false)),
+        ],
+    },
+    NodeSpec {
         kind: "hex_cells",
         title: "Hexagonal Cells",
         category: "Generators",
@@ -2517,6 +2531,9 @@ impl NodeSpec {
             "stripes" => {
                 "Generate evenly spaced antialiased stripes with adjustable direction, width, and phase."
             }
+            "mesh_blocks" => {
+                "Tile alternating horizontal and vertical rectangular blocks for mesh relief. Adjust block proportions or rotate the lattice diagonally without losing seamlessness."
+            }
             "hex_cells" => {
                 "Tile a staggered honeycomb lattice with spherical domes or sharp hexagonal cells. Outputs grayscale mask or height."
             }
@@ -3312,6 +3329,13 @@ impl NodeSpec {
             }
             ("height_frequencies", "radius") => {
                 "Gaussian support radius in pixels. Zero preserves the input height on coarse and yields neutral midgray detail."
+            }
+            ("mesh_blocks", "columns" | "rows") => "Number of alternating block pairs per axis.",
+            ("mesh_blocks", "width") => "Extent across a block, relative to its lattice cell.",
+            ("mesh_blocks", "length") => "Extent along a block, relative to its lattice cell.",
+            ("mesh_blocks", "bevel") => "Width of the inward height ramp at each block edge.",
+            ("mesh_blocks", "diagonal") => {
+                "Rotate the lattice 45 degrees with seamless tile boundaries."
             }
             ("hex_cells", "profile") => {
                 "Round domes or contiguous hexagon footprints with sharp edges."

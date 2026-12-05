@@ -1524,6 +1524,19 @@ def geometric_tiles_regression():
     def draw(node):
         return decoded(graph.node_png(node)).getchannel("R")
 
+    mesh = add("mesh_blocks", columns=2, rows=2, width=0.2, length=0.9, bevel=0)
+    thin = draw(mesh)
+    assert thin.getpixel((52, 223)) == thin.getpixel((96, 211)) == 255
+    assert thin.getpixel((32, 211)) == thin.getpixel((116, 223)) == 0
+    graph.set_parameter(mesh, "bevel", 0.08)
+    assert draw(mesh).getpixel((32, 217)) < thin.getpixel((32, 217))
+    graph.set_parameter(mesh, "width", 0.65)
+    assert draw(mesh).getpixel((32, 211)) == 255
+    graph.set_parameter(mesh, "diagonal", True)
+    tilted = draw(mesh)
+    assert tilted.tobytes() != thin.tobytes()
+    assert tilted.crop((0, 0, 128, 128)).tobytes() == tilted.crop((128, 128, 256, 256)).tobytes()
+
     hexes = add("hex_cells", columns=4, row_pairs=2, gap=0.2, relief=0)
     domes = draw(hexes)
     assert domes.getpixel((64, 127)) == domes.getpixel((96, 63)) == 255

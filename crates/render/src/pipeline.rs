@@ -1495,6 +1495,20 @@ impl Pipeline {
                     false,
                 )
             }
+            "mesh_blocks" => draw(
+                dest,
+                103,
+                i32::from(value(pass, "diagonal").and_then(|v| v.as_bool()) == Some(true)),
+                [
+                    2.0 * n("columns").round(),
+                    2.0 * n("rows").round(),
+                    n("length"),
+                    n("width"),
+                ],
+                [n("bevel"), 0.0, 0.0, 0.0],
+                blank,
+                false,
+            ),
             "hex_cells" => draw(
                 dest,
                 101,

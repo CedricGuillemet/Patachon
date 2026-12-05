@@ -24,6 +24,7 @@
 - [Gaussian Pattern](gaussian_pattern.md) — [example JSON](../examples/gaussian_pattern.json) · [node](images/gaussian_pattern.png) · [graph](images/gaussian_pattern-graph.png) · [output](images/gaussian_pattern-output.png)
 - [Hexagonal Cells](hex_cells.md) — [example JSON](../examples/hex_cells.json) · [node](images/hex_cells.png) · [graph](images/hex_cells-graph.png) · [output](images/hex_cells-output.png)
 - [Linear Gradient](linear_gradient.md) — [example JSON](../examples/linear_gradient.json) · [node](images/linear_gradient.png) · [graph](images/linear_gradient-graph.png) · [output](images/linear_gradient-output.png)
+- [Mesh Blocks](mesh_blocks.md) — [example JSON](../examples/mesh_blocks.json) · [node](images/mesh_blocks.png) · [graph](images/mesh_blocks-graph.png) · [output](images/mesh_blocks-output.png)
 - [Noise](noise.md)
 - [Plasma](plasma.md) — [example JSON](../examples/plasma.json) · [node](images/plasma.png) · [graph](images/plasma-graph.png) · [output](images/plasma-output.png)
 - [Polygon Slices](polygon_slices.md) — [example JSON](../examples/polygon_slices.json) · [node](images/polygon_slices.png) · [graph](images/polygon_slices-graph.png) · [output](images/polygon_slices-output.png)

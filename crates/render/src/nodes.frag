@@ -1835,6 +1835,20 @@ float fiber_strands() {
     }
     return sum;
 }
+vec2 diagonal_lattice(vec2 point) {
+    return vec2(point.x+point.y,point.y-point.x);
+}
+float mesh_blocks() {
+    vec2 point=(mode==1 ? diagonal_lattice(uv) : uv)*p.xy;
+    vec2 box_size=0.5*p.zw;
+    vec2 cell=abs(fract(point)-0.5);
+    if (mod(floor(point.x)+floor(point.y),2.0)>0.5) box_size=box_size.yx;
+    vec2 inside=box_size-cell;
+    vec2 aa=max(0.5*fwidth(point),vec2(1e-6));
+    vec2 coverage=smoothstep(-aa,aa,inside);
+    float bevel=q.x>0.0 ? smoothstep(0.0,q.x,min(inside.x,inside.y)) : 1.0;
+    return coverage.x*coverage.y*bevel;
+}
 float hex_cells() {
     const vec2 lattice=vec2(1.0,1.732050808);
     vec2 point=uv*p.xy*lattice;
@@ -2020,6 +2034,8 @@ void main() {
         color=vec4(vec3(hex_cells()),1.0);
     } else if (op==102) {
         color=vec4(vec3(arc_pavement()),1.0);
+    } else if (op==103) {
+        color=vec4(vec3(mesh_blocks()),1.0);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
@@ -2139,7 +2155,7 @@ void main() {
             float aa=max(0.5*fwidth(phase),0.000001);
             v=p.w<=0.0 ? 0.0 : (p.w>=1.0 ? 1.0 : 1.0-smoothstep(0.5*p.w-aa,0.5*p.w+aa,dist));
         } else if (mode==1) {
-            vec2 weave_uv=q.x>0.5 ? vec2(uv.x+uv.y,uv.y-uv.x) : uv;
+            vec2 weave_uv=q.x>0.5 ? diagonal_lattice(uv) : uv;
             vec2 point=weave_uv*p.xy;
             if (q.y>0.0) {
                 vec2 seed=4.0*vec2(random_at(vec2(q.z,21)),random_at(vec2(q.z,57)));

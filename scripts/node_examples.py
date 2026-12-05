@@ -17,6 +17,7 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "mesh_blocks": (None, {"columns": 5, "rows": 5, "width": 0.36, "diagonal": True}),
     "hex_cells": (None, {"profile": "Hexagons", "columns": 7, "row_pairs": 4, "gap": 0.11}),
     "arc_pavement": (None, {"columns": 3, "rows": 8, "bricks": 6, "curvature": 0.83, "seed": 19}),
     "fiber_strands": (None, {"profile": "Wavy", "count": 17, "repeats": 3, "disorder": 0.6}),

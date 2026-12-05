@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 70 | 62 | 1 | 137 |
+| Texture generators | 4 | 72 | 60 | 1 | 137 |
 | Filters | 3 | 107 | 9 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **207** | **115** | **19** | **348** |
+| **Total** | **7** | **209** | **113** | **19** | **348** |
 
 ## Texture generators
 
@@ -186,8 +186,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Gradient Linear 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-linear-3) | Now (pass) | Axial Gradient's Reflected profile repeats straight ascending and descending slopes with a movable peak. |
 | [Gradient Radial](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-radial) | Now (pass) | `Radial Gradient` supplies a distance-based ramp, not the full Adobe profile/point UI. |
 | [Height Extrude](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/height-extrude) | Later | Use analytic intersection or bounded ray marching to produce a 2D depth map, with camera controls and sampling tests. |
-| [Mesh 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/mesh-1) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
-| [Mesh 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/mesh-2) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
+| [Mesh 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/mesh-1) | Now (pass) | [Mesh Blocks](nodes/mesh_blocks.md) produces an alternating thin-block lattice with tileable diagonal rotation. |
+| [Mesh 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/mesh-2) | Now (pass) | [Mesh Blocks](nodes/mesh_blocks.md) uses wider blocks for the coarser pattern. Does not compensate for non-square dimensions. |
 | [Panorama Shape](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/panorama-shape) | N/A | An HDR studio-light authoring tool, not a UV-material mask despite sharing 2D shape primitives. |
 | [Polygon 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/polygon-1) | Now (pass) | Polygon Slices supports 3–32 sides, separated or shrunken triangles, rotation, tile repetition, and optional slice gradients on the square graph target. |
 | [Polygon 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/polygon-2) | Now (pass) | Polygon Slices generates a shaped polygon gradient with curve, amount, and direction controls; it does not implement non-square expansion. |
