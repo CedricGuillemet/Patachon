@@ -1,3 +1,4 @@
+pub mod live_edit;
 mod registry;
 pub use registry::*;
 mod layout;

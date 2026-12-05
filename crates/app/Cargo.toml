@@ -18,4 +18,10 @@ winit = "0.30.13"
 rfd = "0.17"
 raw-window-handle = "0.6"
 serde_json.workspace = true
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+base64 = "0.22"
+image.workspace = true
+rmcp = { version = "3.12", default-features = false, features = ["server", "transport-streamable-http-server"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }
+tokio-util = "0.7"
 serde.workspace = true

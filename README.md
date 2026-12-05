@@ -27,6 +27,16 @@ For File sizing, **Stretch** fills the output, **Expand** preserves aspect ratio
 
 OpenPBR Surface uses the [OpenPBR Surface](https://academysoftwarefoundation.github.io/OpenPBR/) parameter schema, but outputs an RGBA swatch, not a physically complete surface closure. Node previews and graph screenshots shade a UV-mapped sphere; graph output and downstream inputs continue to use the original flat swatch. The main highlight's roughness is called **Specular roughness**; a map connected to the corresponding input overrides the slider. Diffuse, coat, and fuzz have separate roughness controls. Transmission depth, scattering and dispersion, subsurface radius and scattering anisotropy, and thin-walled behavior are preserved in JSON but do not change the preview.
 
+## Build materials from Copilot Chat
+
+Start Patachon on the same computer as the GitHub Copilot desktop app. Patachon starts its MCP server automatically; the **MCP: On** menu shows the URL and lets you stop or restart the server. In Copilot, open **Customize → Installed → MCP servers**, add a server named `patachon`, select **HTTP** (Streamable HTTP), and enter **`http://127.0.0.1:7878/mcp`**. Save it and enable the Patachon tools in chat. For a different port, launch with `patachon --mcp-port 7879` or set `PATACHON_MCP_PORT=7879`, and update the URL.
+
+Example prompt: “In Patachon, start a blank material, connect a Worley noise node through a threshold and a blend, set the material output, and show me a 256×256 preview.”
+
+Tools work on the open editor document, not a separate copy. Graph edits, including New and Load, use the same undo history as manual edits; saving writes to disk and is not undoable. Relative Save/Load paths resolve from the open material directory (or the app's working directory for an untitled document). The Logger shows the endpoint, initialized clients, and tool calls. The server only listens on loopback and rejects browser-originated requests, but it has no authentication for local processes. Enable it only on a trusted machine and do not expose it through a proxy or tunnel.
+
+To verify the endpoint without Copilot, start a separate editor instance on a test port, then run `python scripts/test_mcp.py --url http://127.0.0.1:7879/mcp`. The script replaces the live document in that instance; use `--preview` to write its returned PNG.
+
 ## C, Python, and Lua API
 
 The [C header](bindings/include/patachon.h) defines a thread-affine API for JSON, node metadata, graph editing, bounds, and PNG rendering. Rendering uses the same OpenGL evaluator as the editor; it requires a working graphics driver and window-system access even with its hidden window. Use it from the main thread on macOS. PNGs contain top-down, straight RGBA8 pixels with linear RGB. `pata_graph_screenshot_png_ex` can hide input labels; in Python use `screenshot_png(show_input_names=False)`, and in Lua use `screenshot_png(false)` or pass the flag after the four clip coordinates.

@@ -1,0 +1,547 @@
+use base64::{Engine, engine::general_purpose::STANDARD};
+use patachon_core::{Field, Id, NODES, Params, Port, Revision, live_edit::LiveEdit};
+use rmcp::{
+    ErrorData, RoleServer, ServerHandler,
+    model::{
+        CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, ListToolsResult,
+        PaginatedRequestParams, ServerCapabilities, ServerConfig, Tool,
+    },
+    schemars::{self, JsonSchema},
+    service::{NotificationContext, RequestContext},
+    transport::streamable_http_server::{
+        StreamableHttpServerConfig, StreamableHttpService, session::local::LocalSessionManager,
+    },
+};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{num::NonZeroU16, path::PathBuf, sync::Arc, time::Duration};
+use tokio::sync::{Semaphore, oneshot};
+use tokio_util::sync::CancellationToken;
+use winit::event_loop::EventLoopProxy;
+
+use crate::Event;
+
+pub enum Command {
+    ListNodeTypes,
+    GetGraph,
+    Edit(LiveEdit),
+    New,
+    Save(PathBuf),
+    Load(PathBuf),
+    Undo { redo: bool },
+    Render { node: Option<Id>, size: u32 },
+}
+
+pub enum Reply {
+    Json(Value),
+    Image(Vec<u8>),
+}
+
+pub struct Request {
+    pub name: String,
+    pub command: Command,
+    pub reply: oneshot::Sender<Result<Reply, String>>,
+    pub shutdown: CancellationToken,
+}
+
+pub enum Status {
+    Listening,
+    ClientConnected,
+    Failed(String),
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Empty {}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Create {
+    #[serde(rename = "type")]
+    #[schemars(description = "Exact built-in type from list_node_types, or published")]
+    kind: String,
+    #[schemars(
+        description = "Published revision from get_graph; required only for type published"
+    )]
+    revision: Option<PublishedRevision>,
+    #[schemars(
+        description = "[x, y] in graph coordinates; omit to arrange the graph automatically"
+    )]
+    position: Option<[f32; 2]>,
+    #[serde(default)]
+    #[schemars(description = "Initial parameter overrides keyed by the exact registry names")]
+    params: Params,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct PublishedRevision {
+    id: Id,
+    revision: u32,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct NodeId {
+    #[schemars(description = "Numeric node ID in the root graph")]
+    id: Id,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct SetParams {
+    id: Id,
+    #[schemars(
+        description = "Parameter names and JSON values to set atomically; see list_node_types"
+    )]
+    params: Params,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Socket {
+    node: Id,
+    #[schemars(description = "Exact port name from list_node_types or get_graph")]
+    port: String,
+}
+
+impl From<Socket> for Port {
+    fn from(socket: Socket) -> Self {
+        Self::new(socket.node, socket.port)
+    }
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Link {
+    source: Socket,
+    destination: Socket,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Group {
+    ids: std::collections::BTreeSet<Id>,
+    name: Option<String>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct Publish {
+    name: String,
+    #[serde(default)]
+    #[schemars(
+        description = "Nested group IDs from the root to a group. Omit to publish the root material."
+    )]
+    group_path: Vec<Id>,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct FilePath {
+    #[schemars(
+        description = "Local material JSON path; relative paths resolve from the current material directory"
+    )]
+    path: PathBuf,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct RenderArgs {
+    #[schemars(description = "Root node ID. Omit to render the designated material output.")]
+    node: Option<Id>,
+    #[schemars(
+        range(min = 16, max = 1024),
+        description = "Square PNG side in pixels; default 256"
+    )]
+    size: Option<u32>,
+}
+
+type Decode = fn(Value) -> Result<Command, String>;
+
+struct ToolEntry {
+    tool: Tool,
+    decode: Decode,
+}
+
+macro_rules! entry {
+    ($name:literal, $description:literal, $args:ty, $decode:expr) => {{
+        let schema = schemars::schema_for!($args).to_value();
+        ToolEntry {
+            tool: Tool::new(
+                $name,
+                $description,
+                Arc::new(schema.as_object().unwrap().clone()),
+            ),
+            decode: |args| {
+                let args =
+                    serde_json::from_value::<$args>(args).map_err(|error| error.to_string())?;
+                ($decode)(args)
+            },
+        }
+    }};
+}
+
+fn tools() -> Vec<ToolEntry> {
+    use Command::*;
+    vec![
+        entry!(
+            "list_node_types",
+            "Discover built-in node types, port names, parameter types, defaults, ranges and enum values before editing.",
+            Empty,
+            |_| Ok(ListNodeTypes)
+        ),
+        entry!(
+            "get_graph",
+            "Read the live root material, including IDs, positions, parameters, links (each node's inputs), group bodies, published definitions, and material output.",
+            Empty,
+            |_| Ok(GetGraph)
+        ),
+        entry!(
+            "create_node",
+            "Add a built-in or published node to the root graph and return its ID. Defaults fill omitted parameters. Omitting position also lays out and frames the graph in the editor.",
+            Create,
+            |a: Create| Ok(Edit(LiveEdit::Create {
+                kind: a.kind,
+                position: a.position,
+                params: a.params,
+                revision: a.revision.map(|r| Revision {
+                    id: r.id,
+                    revision: r.revision
+                })
+            }))
+        ),
+        entry!(
+            "delete_node",
+            "Delete a root node and its links. Clears the material output if it pointed to that node.",
+            NodeId,
+            |a: NodeId| Ok(Edit(LiveEdit::Delete(a.id)))
+        ),
+        entry!(
+            "set_params",
+            "Set one or more parameters on a root node in one undo step.",
+            SetParams,
+            |a: SetParams| Ok(Edit(LiveEdit::SetParams(a.id, a.params)))
+        ),
+        entry!(
+            "connect",
+            "Connect a source output (usually out) to a destination input. Replaces an existing link at that input; cycles are rejected.",
+            Link,
+            |a: Link| Ok(Edit(LiveEdit::Connect {
+                source: a.source.into(),
+                destination: a.destination.into()
+            }))
+        ),
+        entry!(
+            "disconnect",
+            "Remove the link feeding the specified destination input.",
+            Socket,
+            |a: Socket| Ok(Edit(LiveEdit::Disconnect(a.into())))
+        ),
+        entry!(
+            "group",
+            "Group root nodes by ID, preserving connections to unselected nodes, and return the new group ID.",
+            Group,
+            |a: Group| Ok(Edit(LiveEdit::Group(a.ids, a.name)))
+        ),
+        entry!(
+            "ungroup",
+            "Expand a root group into its constituent nodes, returning their new IDs.",
+            NodeId,
+            |a: NodeId| Ok(Edit(LiveEdit::Ungroup(a.id)))
+        ),
+        entry!(
+            "publish",
+            "Publish the root material or a group as a reusable node definition. Returns a revision usable with create_node (type published). The root must have an output.",
+            Publish,
+            |a: Publish| Ok(Edit(LiveEdit::Publish(a.group_path, a.name)))
+        ),
+        entry!(
+            "set_output",
+            "Set the material output to this node output socket. For ordinary nodes use port out.",
+            Socket,
+            |a: Socket| Ok(Edit(LiveEdit::SetOutput(a.into())))
+        ),
+        entry!(
+            "auto_layout",
+            "Arrange the root graph in dependency columns and frame it in the editor. Inputs appear to the left of their consumers.",
+            Empty,
+            |_| Ok(Edit(LiveEdit::AutoLayout))
+        ),
+        entry!(
+            "new_graph",
+            "Replace the current document with a blank material. The previous document can be restored with undo; it is not saved automatically.",
+            Empty,
+            |_| Ok(New)
+        ),
+        entry!(
+            "save",
+            "Save the live material to a local JSON file. Changes the current document path and marks it saved; the disk write is not undoable.",
+            FilePath,
+            |a: FilePath| Ok(Save(a.path))
+        ),
+        entry!(
+            "load",
+            "Load a local Patachon JSON material into the editor. Returns migration warnings; use undo to restore the previous document.",
+            FilePath,
+            |a: FilePath| Ok(Load(a.path))
+        ),
+        entry!(
+            "undo",
+            "Undo the last graph edit in the live editor, whether made manually or through MCP.",
+            Empty,
+            |_| Ok(Undo { redo: false })
+        ),
+        entry!(
+            "redo",
+            "Redo the last undone edit in the live editor.",
+            Empty,
+            |_| Ok(Undo { redo: true })
+        ),
+        entry!(
+            "render_preview",
+            "Read the latest node preview or flat material output as a PNG image. Does not change the graph.",
+            RenderArgs,
+            |a: RenderArgs| {
+                let size = a.size.unwrap_or(256);
+                if !(16..=1024).contains(&size) {
+                    return Err("size must be between 16 and 1024 pixels".into());
+                }
+                Ok(Command::Render { node: a.node, size })
+            }
+        ),
+    ]
+}
+
+pub fn node_types() -> Value {
+    json!({"node_types": NODES.iter().map(|node| {
+        let mut params = serde_json::Map::new();
+        for &(key, title, field) in node.fields {
+            let mut schema = match field {
+                Field::Number(_, min, max) => json!({"type":"number", "minimum":min, "maximum":max}),
+                Field::Choice(_, values) => json!({"type":"string", "enum":values}),
+                Field::Color(_) => vector(4, 0),
+                Field::Color3(_) => vector(3, 0),
+                Field::Vector3(_) => vector(3, -1),
+                Field::Text(_) => json!({"type":"string"}),
+                Field::Boolean(_) => json!({"type":"boolean"}),
+            };
+            schema["default"] = field.default_value();
+            schema["title"] = json!(title);
+            schema["description"] = json!(node.parameter_help(key));
+            params.insert(key.into(), schema);
+        }
+        let mut inputs = json!(node.inputs);
+        if node.kind == "layers" {
+            inputs = json!(["layer_1"]);
+            params.insert("opacity_N".into(), json!({"type":"number", "minimum":0, "maximum":1, "default":1, "description":"Replace N with an available layer number, e.g. opacity_1."}));
+        }
+        json!({"type":node.kind, "title":node.title, "description":node.help(),
+            "inputs":inputs, "outputs":["out"], "params":params,
+            "input_rule":(node.kind == "layers").then_some("Connect layer_1 first. The spare input is always one more than the highest connected layer number.")})
+    }).collect::<Vec<_>>()})
+}
+
+fn vector(length: u8, min: i8) -> Value {
+    json!({"type":"array", "minItems":length, "maxItems":length,
+        "items":{"type":"number", "minimum":min, "maximum":1}})
+}
+
+#[derive(Clone)]
+struct Server {
+    events: EventLoopProxy<Event>,
+    generation: u64,
+    tools: Arc<Vec<ToolEntry>>,
+    in_flight: Arc<Semaphore>,
+    shutdown: CancellationToken,
+}
+
+impl ServerHandler for Server {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+            .with_instructions("Controls the live Patachon material editor. Inspect list_node_types and get_graph first. Mutations operate on the root material and are individually undoable. Render the output after connecting nodes.")
+    }
+
+    async fn on_initialized(&self, _: NotificationContext<RoleServer>) {
+        let _ = self
+            .events
+            .send_event(Event::McpStatus(self.generation, Status::ClientConnected));
+    }
+
+    async fn list_tools(
+        &self,
+        _: Option<PaginatedRequestParams>,
+        _: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, ErrorData> {
+        Ok(ListToolsResult::with_all_items(
+            self.tools.iter().map(|e| e.tool.clone()).collect(),
+        ))
+    }
+
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        _: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let result = match self.dispatch(request).await {
+            Ok(Reply::Json(value)) => CallToolResult::structured(value),
+            Ok(Reply::Image(png)) => CallToolResult::success(vec![ContentBlock::image(
+                STANDARD.encode(png),
+                "image/png",
+            )]),
+            Err(error) => CallToolResult::error(vec![ContentBlock::text(error)]),
+        };
+        Ok(result.into())
+    }
+}
+
+impl Server {
+    async fn dispatch(&self, request: CallToolRequestParams) -> Result<Reply, String> {
+        let _permit = self
+            .in_flight
+            .try_acquire()
+            .map_err(|_| "Too many concurrent Patachon calls; retry later")?;
+        let name = request.name.as_ref();
+        let validate = || {
+            let tool = self
+                .tools
+                .iter()
+                .find(|e| e.tool.name == name)
+                .ok_or_else(|| format!("Unknown tool {name}"))?;
+            (tool.decode)(Value::Object(request.arguments.unwrap_or_default()))
+        };
+        let command = match validate() {
+            Ok(command) => command,
+            Err(error) => {
+                let _ = self
+                    .events
+                    .send_event(Event::McpLog(format!("[MCP] {name}: {error}")));
+                return Err(error);
+            }
+        };
+        let (reply, receive) = oneshot::channel();
+        self.events
+            .send_event(Event::McpRequest(Request {
+                name: name.into(),
+                command,
+                reply,
+                shutdown: self.shutdown.clone(),
+            }))
+            .map_err(|_| "Editor is closed")?;
+        tokio::select! {
+            _ = self.shutdown.cancelled() => Err("MCP server is stopped".into()),
+            response = tokio::time::timeout(Duration::from_secs(30), receive) =>
+                response.map_err(|_| "Editor did not respond within 30 seconds")?
+                    .map_err(|_| "Editor closed before replying")?,
+        }
+    }
+}
+
+pub struct Listener(CancellationToken);
+
+impl Listener {
+    pub fn start(
+        port: NonZeroU16,
+        events: EventLoopProxy<Event>,
+        generation: u64,
+    ) -> std::io::Result<Self> {
+        let shutdown = CancellationToken::new();
+        let server = Server {
+            events: events.clone(),
+            generation,
+            tools: Arc::new(tools()),
+            in_flight: Arc::new(Semaphore::new(32)),
+            shutdown: shutdown.clone(),
+        };
+        std::thread::Builder::new()
+            .name("patachon-mcp".into())
+            .spawn(move || {
+                let result = tokio::runtime::Builder::new_current_thread()
+                    .enable_all()
+                    .build()
+                    .and_then(|rt| rt.block_on(serve(server, port)));
+                if let Err(error) = result {
+                    let _ = events.send_event(Event::McpStatus(
+                        generation,
+                        Status::Failed(error.to_string()),
+                    ));
+                }
+            })?;
+        Ok(Self(shutdown))
+    }
+}
+
+impl Drop for Listener {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+
+async fn serve(server: Server, port: NonZeroU16) -> std::io::Result<()> {
+    let listener =
+        tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port.get())).await?;
+    let token = server.shutdown.clone();
+    let config = StreamableHttpServerConfig::default()
+        .with_allowed_hosts([format!("127.0.0.1:{port}"), format!("localhost:{port}")])
+        .enforce_origin_validation()
+        .with_max_request_body_bytes(1024 * 1024)
+        .with_cancellation_token(token.clone());
+    let _ = server
+        .events
+        .send_event(Event::McpStatus(server.generation, Status::Listening));
+    let service = StreamableHttpService::new(
+        move || Ok(server.clone()),
+        Arc::new(LocalSessionManager::default()),
+        config,
+    );
+    let router = axum::Router::new().route_service("/mcp", service);
+    tokio::select! {
+        result = axum::serve(listener, router) => result,
+        _ = token.cancelled() => Ok(()),
+    }
+}
+
+pub fn url(port: NonZeroU16) -> String {
+    format!("http://127.0.0.1:{port}/mcp")
+}
+
+pub fn port() -> Result<NonZeroU16, String> {
+    let mut args = std::env::args_os().skip(1);
+    let mut port = None;
+    while let Some(arg) = args.next() {
+        if arg != "--mcp-port" || port.is_some() {
+            return Err(format!(
+                "Unexpected argument {arg:?}; usage: patachon [--mcp-port PORT]"
+            ));
+        }
+        port = Some(args.next().ok_or("Missing value for --mcp-port")?);
+    }
+    let value = port
+        .or_else(|| std::env::var_os("PATACHON_MCP_PORT"))
+        .unwrap_or_else(|| "7878".into());
+    value
+        .to_str()
+        .and_then(|value| value.parse().ok())
+        .ok_or_else(|| format!("Invalid MCP port {value:?}; expected 1–65535"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tool_mapping_uses_schema_names_and_rejects_bad_arguments() {
+        let tools = tools();
+        let decode = |name| tools.iter().find(|e| e.tool.name == name).unwrap().decode;
+        assert!(matches!(
+            decode("create_node")(json!({"type":"solid","position":[1,2]})).unwrap(),
+            Command::Edit(LiveEdit::Create {
+                position: Some([1.0, 2.0]),
+                ..
+            })
+        ));
+        assert!(decode("create_node")(json!({"kind":"solid"})).is_err());
+        assert!(decode("connect")(json!({"source":{"node": 1,"port":"out"}})).is_err());
+        assert!(decode("render_preview")(json!({"size": 1025})).is_err());
+    }
+}

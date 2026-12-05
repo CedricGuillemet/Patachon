@@ -20,7 +20,7 @@ pub fn run(
     python: bool,
     source: String,
     directory: std::path::PathBuf,
-    proxy: winit::event_loop::EventLoopProxy<Event>,
+    proxy: winit::event_loop::EventLoopProxy<crate::Event>,
 ) {
     use std::{
         io::{BufRead, BufReader, Write},
@@ -68,7 +68,9 @@ pub fn run(
                         let text = String::from_utf8_lossy(&bytes);
                         let text = text.trim_end_matches(['\r', '\n']);
                         if proxy
-                            .send_event(Event::Output(format!("[{label}] {text}")))
+                            .send_event(crate::Event::Script(Event::Output(format!(
+                                "[{label}] {text}"
+                            ))))
                             .is_err()
                         {
                             break;
@@ -105,9 +107,9 @@ pub fn run(
             )),
         };
         if let Some(message) = message {
-            let _ = proxy.send_event(Event::Output(message));
+            let _ = proxy.send_event(crate::Event::Script(Event::Output(message)));
         }
-        let _ = proxy.send_event(Event::Finished);
+        let _ = proxy.send_event(crate::Event::Script(Event::Finished));
     });
 }
 

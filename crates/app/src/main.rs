@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod editor;
+mod mcp;
 mod options;
 mod script;
 
@@ -17,12 +18,13 @@ use glutin::{
     display::{GetGlDisplay, GlDisplay},
     surface::{GlSurface, Surface, SurfaceAttributesBuilder, SwapInterval, WindowSurface},
 };
+use image::ImageEncoder;
 use patachon_render::{Pipeline, Preview};
 use raw_window_handle::HasWindowHandle;
 use std::{
     collections::{BTreeMap, BTreeSet},
     error::Error,
-    num::NonZeroU32,
+    num::{NonZeroU16, NonZeroU32},
     sync::Arc,
     time::Instant,
 };
@@ -35,6 +37,80 @@ use winit::{
 };
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+enum Event {
+    Script(script::Event),
+    McpRequest(mcp::Request),
+    McpStatus(u64, mcp::Status),
+    McpLog(String),
+}
+
+struct McpControl {
+    port: NonZeroU16,
+    events: EventLoopProxy<Event>,
+    listener: Option<mcp::Listener>,
+    generation: u64,
+    listening: bool,
+}
+
+impl McpControl {
+    fn port(&self) -> NonZeroU16 {
+        self.port
+    }
+
+    fn enabled(&self) -> bool {
+        self.listener.is_some()
+    }
+
+    fn menu_label(&self) -> &'static str {
+        if self.listening {
+            "MCP: On"
+        } else if self.enabled() {
+            "MCP: Starting"
+        } else {
+            "MCP: Off"
+        }
+    }
+
+    fn set_enabled(&mut self, enabled: bool, editor: &mut editor::Editor) {
+        self.generation += 1;
+        self.listening = false;
+        self.listener = None;
+        if enabled {
+            match mcp::Listener::start(self.port, self.events.clone(), self.generation) {
+                Ok(listener) => self.listener = Some(listener),
+                Err(error) => self.status(
+                    self.generation,
+                    mcp::Status::Failed(error.to_string()),
+                    editor,
+                ),
+            }
+        } else {
+            editor.message("[MCP] Server stopped");
+        }
+    }
+
+    fn status(&mut self, generation: u64, status: mcp::Status, editor: &mut editor::Editor) {
+        if generation != self.generation {
+            return;
+        }
+        match status {
+            mcp::Status::Listening => {
+                self.listening = true;
+                editor.message(format!("[MCP] Listening at {}", mcp::url(self.port)));
+            }
+            mcp::Status::ClientConnected => editor.message("[MCP] Client initialized"),
+            mcp::Status::Failed(error) => {
+                self.listener = None;
+                self.listening = false;
+                editor.message(format!(
+                    "[MCP] Could not serve {}: {error}",
+                    mcp::url(self.port)
+                ));
+            }
+        }
+    }
+}
 
 struct Desktop {
     pipeline: Pipeline,
@@ -52,11 +128,16 @@ struct Desktop {
     title: String,
     options_path: Option<std::path::PathBuf>,
     applied_options: options::Options,
+    mcp: McpControl,
 }
 
 impl Desktop {
-    fn new(loop_: &ActiveEventLoop, script_events: EventLoopProxy<script::Event>) -> Result<Self> {
-        let mut editor = editor::Editor::new(script_events);
+    fn new(
+        loop_: &ActiveEventLoop,
+        events: EventLoopProxy<Event>,
+        mcp_port: NonZeroU16,
+    ) -> Result<Self> {
+        let mut editor = editor::Editor::new(events.clone());
         let options_path = match options::Options::path() {
             Ok(path) => {
                 match options::Options::load(&path) {
@@ -157,6 +238,14 @@ impl Desktop {
                 renderer.register_external_texture(texture)?.texture_id(),
             );
         }
+        let mut mcp = McpControl {
+            port: mcp_port,
+            events,
+            listener: None,
+            generation: 0,
+            listening: false,
+        };
+        mcp.set_enabled(true, &mut editor);
         Ok(Self {
             pipeline,
             renderer,
@@ -173,7 +262,60 @@ impl Desktop {
             title,
             options_path,
             applied_options,
+            mcp,
         })
+    }
+
+    fn mcp_request(&mut self, request: mcp::Request) {
+        if request.reply.is_closed() || request.shutdown.is_cancelled() {
+            return;
+        }
+        let result = match request.command {
+            mcp::Command::Render { node, size } => self.mcp_render(node, size),
+            command => self.editor.mcp_command(command),
+        };
+        let status = result.as_ref().err().map_or("ok", String::as_str);
+        self.editor
+            .message(format!("[MCP] {}: {status}", request.name));
+        let _ = request.reply.send(result);
+    }
+
+    fn mcp_render(
+        &mut self,
+        node: Option<patachon_core::Id>,
+        size: u32,
+    ) -> std::result::Result<mcp::Reply, String> {
+        self.update_pipeline()?;
+        let plan = &self.editor.evaluation;
+        let image = if let Some(node) = node {
+            let key = plan
+                .previews
+                .get(&vec![node])
+                .ok_or_else(|| format!("No evaluable preview for root node {node}"))?;
+            self.pipeline.read_preview_image(key)?
+        } else {
+            if let Some(error) = self.pipeline.diagnostics().iter().find(|d| d.blocked) {
+                return Err(format!(
+                    "Material evaluation is blocked at node {:?}",
+                    error.node
+                ));
+            }
+            let key = plan
+                .output
+                .as_ref()
+                .ok_or("No valid material output; call set_output first")?;
+            self.pipeline.read_image(key)?
+        };
+        let image = if image.width() == size {
+            image
+        } else {
+            image::imageops::resize(&image, size, size, image::imageops::FilterType::Triangle)
+        };
+        let mut png = Vec::new();
+        image::codecs::png::PngEncoder::new(&mut png)
+            .write_image(image.as_raw(), size, size, image::ExtendedColorType::Rgba8)
+            .map_err(|error| error.to_string())?;
+        Ok(mcp::Reply::Image(png))
     }
 
     fn draw(&mut self) -> Result<()> {
@@ -203,24 +345,8 @@ impl Desktop {
             }
             self.editor.mesh_imported(&path, result);
         }
-        let changed = self.editor.prepare();
-        if self.editor.take_renderer_reset() {
-            self.pipeline.reset_document();
-        }
-        let retry = self.editor.take_shader_retry();
+        self.update_pipeline()?;
         let plan = &self.editor.evaluation;
-        let recompile = retry
-            .as_ref()
-            .and_then(|address| plan.previews.get(address));
-        if let Some(key) = recompile {
-            self.pipeline.retry_shader(key.clone());
-        }
-        let preview = self.editor.preview();
-        if changed || recompile.is_some() || self.last_preview != Some(preview) {
-            self.pipeline
-                .update(plan, preview, self.editor.document_directory())?;
-            self.last_preview = Some(preview);
-        }
         let view = self.pipeline.view_texture();
         let desired: BTreeSet<_> = plan
             .previews
@@ -262,6 +388,7 @@ impl Desktop {
             &previews,
             self.texture_ids[&view].texture_id(),
             &self.thumbnails,
+            &mut self.mcp,
         )?;
         let title = self.editor.title();
         if title != self.title {
@@ -282,6 +409,29 @@ impl Desktop {
         Ok(())
     }
 
+    fn update_pipeline(&mut self) -> std::result::Result<(), String> {
+        let changed = self.editor.prepare();
+        if self.editor.take_renderer_reset() {
+            self.pipeline.reset_document();
+            self.last_preview = None;
+        }
+        let retry = self.editor.take_shader_retry();
+        let plan = &self.editor.evaluation;
+        let recompile = retry
+            .as_ref()
+            .and_then(|address| plan.previews.get(address));
+        if let Some(key) = recompile {
+            self.pipeline.retry_shader(key.clone());
+        }
+        let preview = self.editor.preview();
+        if changed || recompile.is_some() || self.last_preview != Some(preview) {
+            self.last_preview = None;
+            self.pipeline
+                .update(plan, preview, self.editor.document_directory())?;
+            self.last_preview = Some(preview);
+        }
+        Ok(())
+    }
 }
 
 impl Drop for Desktop {
@@ -296,19 +446,20 @@ impl Drop for Desktop {
 }
 
 struct App {
-    script_events: EventLoopProxy<script::Event>,
+    events: EventLoopProxy<Event>,
+    mcp_port: NonZeroU16,
     desktop: Option<Desktop>,
     error: Option<String>,
     settle_frames: u8,
     occluded: bool,
 }
 
-impl ApplicationHandler<script::Event> for App {
+impl ApplicationHandler<Event> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.desktop.is_some() {
             return;
         }
-        match Desktop::new(event_loop, self.script_events.clone()) {
+        match Desktop::new(event_loop, self.events.clone(), self.mcp_port) {
             Ok(desktop) => {
                 self.settle_frames = 2;
                 desktop.window.request_redraw();
@@ -321,9 +472,16 @@ impl ApplicationHandler<script::Event> for App {
         }
     }
 
-    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: script::Event) {
+    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: Event) {
         if let Some(desktop) = &mut self.desktop {
-            desktop.editor.script_event(event);
+            match event {
+                Event::Script(event) => desktop.editor.script_event(event),
+                Event::McpRequest(request) => desktop.mcp_request(request),
+                Event::McpStatus(generation, status) => {
+                    desktop.mcp.status(generation, status, &mut desktop.editor)
+                }
+                Event::McpLog(message) => desktop.editor.message(message),
+            }
             if !self.occluded {
                 desktop.window.request_redraw();
             }
@@ -387,9 +545,11 @@ impl ApplicationHandler<script::Event> for App {
 }
 
 fn run() -> Result<()> {
-    let events = EventLoop::<script::Event>::with_user_event().build()?;
+    let mcp_port = mcp::port()?;
+    let events = EventLoop::<Event>::with_user_event().build()?;
     let mut app = App {
-        script_events: events.create_proxy(),
+        events: events.create_proxy(),
+        mcp_port,
         desktop: None,
         error: None,
         settle_frames: 0,

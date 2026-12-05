@@ -1,3 +1,4 @@
+use crate::mcp::{Command as McpCommand, Reply as McpReply};
 use dear_imgui_rs::{
     Condition, DockLayout, DockLayoutApply, DockSplit, Key, TextureId, Ui, WindowKey,
 };
@@ -75,7 +76,7 @@ pub struct Editor {
     doc: Material,
     file: Option<PathBuf>,
     saved: Material,
-    history: History,
+    history: History<DocumentLocation>,
     views: BTreeMap<Address, GraphEditor>,
     path: Address,
     layout: Option<DockLayout>,
@@ -103,7 +104,7 @@ pub struct Editor {
     retry_shader: Option<Address>,
     next_script: u64,
     script_running: bool,
-    script_events: winit::event_loop::EventLoopProxy<crate::script::Event>,
+    script_events: winit::event_loop::EventLoopProxy<crate::Event>,
     focus_script: bool,
     pub evaluation: Evaluation,
     changed: bool,
@@ -111,8 +112,13 @@ pub struct Editor {
     errors: Vec<Diagnostic>,
 }
 
+struct DocumentLocation {
+    file: Option<PathBuf>,
+    saved: Material,
+}
+
 impl Editor {
-    pub fn new(script_events: winit::event_loop::EventLoopProxy<crate::script::Event>) -> Self {
+    pub fn new(script_events: winit::event_loop::EventLoopProxy<crate::Event>) -> Self {
         let mut doc = Material::default();
         let base = doc.graph.add("solid", [8.0, 38.0]);
         let noise = doc.graph.add("noise", [8.0, 250.0]);
@@ -368,15 +374,23 @@ impl Editor {
         self.changed = true;
     }
 
-    fn undo(&mut self, redo: bool) {
-        self.changed |= if redo {
-            self.history.redo(&mut self.doc)
-        } else {
-            self.history.undo(&mut self.doc)
-        };
+    fn undo(&mut self, redo: bool) -> bool {
+        let mut replaced = false;
+        let changed = self.history.step(&mut self.doc, redo, |location| {
+            replaced = true;
+            DocumentLocation {
+                file: std::mem::replace(&mut self.file, location.file),
+                saved: std::mem::replace(&mut self.saved, location.saved),
+            }
+        });
+        self.changed |= changed;
+        if replaced {
+            self.reset_document_views();
+        }
         while self.doc.scope(&self.path).is_none() {
             self.path.pop();
         }
+        changed
     }
 
     fn reset(&mut self, doc: Material, file: Option<PathBuf>) {
@@ -384,6 +398,10 @@ impl Editor {
         self.saved = self.doc.clone();
         self.file = file;
         self.history = History::default();
+        self.reset_document_views();
+    }
+
+    fn reset_document_views(&mut self) {
         self.views.clear();
         self.path.clear();
         self.scripts
@@ -391,6 +409,100 @@ impl Editor {
         self.anchor = None;
         self.changed = true;
         self.reset_renderer = true;
+    }
+
+    pub fn mcp_command(&mut self, command: McpCommand) -> Result<McpReply, String> {
+        use McpCommand::*;
+        if self.discard.is_some() && !matches!(command, ListNodeTypes | GetGraph) {
+            return Err("Resolve the editor's pending file dialog first".into());
+        }
+        let value = match command {
+            ListNodeTypes => crate::mcp::node_types(),
+            GetGraph => {
+                let mut graph = serde_json::to_value(&self.doc).map_err(|e| e.to_string())?;
+                graph["root_ports"] = json!(
+                    self.doc
+                        .graph
+                        .nodes
+                        .values()
+                        .map(|node| {
+                            (
+                                node.id.to_string(),
+                                json!({"inputs": node.input_names(&self.doc.definitions),
+                        "outputs": node.output_names(&self.doc.definitions)}),
+                            )
+                        })
+                        .collect::<BTreeMap<_, _>>()
+                );
+                graph
+            }
+            Edit(edit) => {
+                use patachon_core::live_edit::LiveEdit;
+                let frame = matches!(
+                    edit,
+                    LiveEdit::AutoLayout | LiveEdit::Create { position: None, .. }
+                );
+                let (doc, reply) = edit.apply(&self.doc)?;
+                self.transact(|current| {
+                    *current = doc;
+                    Ok(())
+                });
+                self.path.clear();
+                if frame {
+                    self.view().frame_requested = true;
+                }
+                reply
+            }
+            New => {
+                self.mcp_replace(Material::default(), None);
+                json!({"created": true})
+            }
+            Save(path) => {
+                let path = self.mcp_file(path)?;
+                self.save_path(path.clone())?;
+                json!({"path": path})
+            }
+            Load(path) => {
+                let path = self.mcp_file(path)?;
+                let (doc, warnings) = fs::read_to_string(&path)
+                    .map_err(|error| format!("{}: {error}", path.display()))
+                    .and_then(|text| Material::from_json(&text))?;
+                self.mcp_replace(doc, Some(path.clone()));
+                for warning in &warnings {
+                    self.message(format!("Warning: {warning}"));
+                }
+                json!({"path": path, "warnings": warnings})
+            }
+            Undo { redo } => json!({"changed": self.undo(redo)}),
+            Render { .. } => return Err("Preview requests must be handled by the renderer".into()),
+        };
+        Ok(McpReply::Json(value))
+    }
+
+    fn mcp_file(&self, path: PathBuf) -> Result<PathBuf, String> {
+        if path.as_os_str().is_empty() {
+            return Err("Path must not be empty".into());
+        }
+        let path = std::path::absolute(self.document_directory().join(path))
+            .map_err(|error| error.to_string())?;
+        if !path
+            .extension()
+            .and_then(|s| s.to_str())
+            .is_some_and(|s| s.eq_ignore_ascii_case("json"))
+        {
+            return Err("Specify a .json material file".into());
+        }
+        Ok(path)
+    }
+
+    fn mcp_replace(&mut self, doc: Material, file: Option<PathBuf>) {
+        let location = DocumentLocation {
+            saved: std::mem::replace(&mut self.saved, doc.clone()),
+            file: std::mem::replace(&mut self.file, file),
+        };
+        self.history.replace(&mut self.doc, doc, location);
+        self.reset_document_views();
+        self.view().frame_requested = true;
     }
 
     fn open(&mut self) {
@@ -430,23 +542,22 @@ impl Editor {
         } else {
             path
         };
-        match self
-            .doc
-            .to_json()
-            .map_err(|e| e.to_string())
-            .and_then(|json| fs::write(&path, json).map_err(|e| e.to_string()))
-        {
-            Ok(()) => {
-                if self.file.as_ref() != Some(&path) {
-                    self.changed = true;
-                }
-                self.saved = self.doc.clone();
-                self.message(format!("Saved {}", path.display()));
-                self.file = Some(path);
-            }
-
-            Err(e) => self.message(format!("Could not save {}: {e}", path.display())),
+        if let Err(error) = self.save_path(path) {
+            self.message(error);
         }
+    }
+
+    fn save_path(&mut self, path: PathBuf) -> Result<(), String> {
+        let json = self.doc.to_json().map_err(|error| error.to_string())?;
+        fs::write(&path, json)
+            .map_err(|error| format!("Could not save {}: {error}", path.display()))?;
+        if self.file.as_ref() != Some(&path) {
+            self.changed = true;
+        }
+        self.saved = self.doc.clone();
+        self.message(format!("Saved {}", path.display()));
+        self.file = Some(path);
+        Ok(())
     }
 
     fn import_published(&mut self) {
@@ -507,6 +618,7 @@ impl Editor {
         previews: &BTreeMap<Address, TextureId>,
         view: TextureId,
         thumbnails: &BTreeMap<&'static str, TextureId>,
+        mcp: &mut crate::McpControl,
     ) -> Result<(), String> {
         ui.main_menu_bar(|| {
             ui.menu("File", || {
@@ -569,6 +681,13 @@ impl Editor {
                 if ui.menu_item_with_shortcut("Frame Graph", "F") {
                     self.view().frame_requested = true;
                 }
+            });
+            ui.menu(mcp.menu_label(), || {
+                let mut enabled = mcp.enabled();
+                if ui.menu_item_toggle_no_shortcut("Enable local server", &mut enabled, true) {
+                    mcp.set_enabled(enabled, self);
+                }
+                ui.text(crate::mcp::url(mcp.port()));
             });
         });
         if self.discard.is_none()
