@@ -4,8 +4,10 @@
 
 - [3D Planar Projection](planar_projection.md) — [example JSON](../examples/planar_projection.json) · [node](images/planar_projection.png) · [graph](images/planar_projection-graph.png) · [output](images/planar_projection-output.png)
 - [Auto Crop](auto_crop.md) — [example JSON](../examples/auto_crop.json) · [node](images/auto_crop.png) · [graph](images/auto_crop-graph.png) · [output](images/auto_crop-output.png)
+- [Clone Image](clone_image.md) — [example JSON](../examples/clone_image.json) · [node](images/clone_image.png) · [graph](images/clone_image-graph.png) · [output](images/clone_image-output.png)
 - [Directional Warp](directional_warp.md) — [example JSON](../examples/directional_warp.json) · [node](images/directional_warp.png) · [graph](images/directional_warp-graph.png) · [output](images/directional_warp-output.png)
 - [Extend Shape](extend_shape.md) — [example JSON](../examples/extend_shape.json) · [node](images/extend_shape.png) · [graph](images/extend_shape-graph.png) · [output](images/extend_shape-output.png)
+- [Mapped Rotation](mapped_rotation.md) — [example JSON](../examples/mapped_rotation.json) · [node](images/mapped_rotation.png) · [graph](images/mapped_rotation-graph.png) · [output](images/mapped_rotation-output.png)
 - [Mirror](mirror.md) — [example JSON](../examples/mirror.json) · [node](images/mirror.png) · [graph](images/mirror-graph.png) · [output](images/mirror-output.png)
 - [Multi Directional Warp](multi_directional_warp.md) — [example JSON](../examples/multi_directional_warp.json) · [node](images/multi_directional_warp.png) · [graph](images/multi_directional_warp-graph.png) · [output](images/multi_directional_warp-output.png)
 - [Perturb](perturb.md)
@@ -16,6 +18,7 @@
 - [Skew](skew.md) — [example JSON](../examples/skew.json) · [node](images/skew.png) · [graph](images/skew-graph.png) · [output](images/skew-output.png)
 - [Swirl](swirl.md) — [example JSON](../examples/swirl.json) · [node](images/swirl.png) · [graph](images/swirl-graph.png) · [output](images/swirl-output.png)
 - [Symmetry](symmetry.md) — [example JSON](../examples/symmetry.json) · [node](images/symmetry.png) · [graph](images/symmetry-graph.png) · [output](images/symmetry-output.png)
+- [Tile-Safe Transform](tile_safe_transform.md) — [example JSON](../examples/tile_safe_transform.json) · [node](images/tile_safe_transform.png) · [graph](images/tile_safe_transform-graph.png) · [output](images/tile_safe_transform-output.png)
 - [Transform](transform.md)
 - [Trapezoid Transform](trapezoid_transform.md) — [example JSON](../examples/trapezoid_transform.json) · [node](images/trapezoid_transform.png) · [graph](images/trapezoid_transform-graph.png) · [output](images/trapezoid_transform-output.png)
 - [Triplanar Projection](triplanar.md) — [example JSON](../examples/triplanar.json) · [node](images/triplanar.png) · [graph](images/triplanar-graph.png) · [output](images/triplanar-output.png)

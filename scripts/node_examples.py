@@ -73,6 +73,18 @@ LIBRARY_EXAMPLES = {
     "symmetry": (("shape", {
         "shape": "Heart", "width": 0.27, "height": 0.28, "x": 0.15, "y": 0.30,
     }), {"geometry": "Octant"}),
+    "tile_safe_transform": (("shape", {
+        "shape": "Heart", "width": 0.6, "height": 0.65,
+    }), {"tiles": 3, "angle": "90", "x": 0.13, "y": 0.09}),
+    "mapped_rotation": (("checker", {
+        "columns": 9, "rows": 9, "color_a": [0.1, 0.21, 0.53, 1],
+        "color_b": [0.85, 0.64, 0.2, 1],
+    }), {"turns": 0.75}),
+    "clone_image": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { float r=length((uv-vec2(.32,.35))*vec2(1.0,1.3)); "
+        "return vec4(mix(vec3(.05,.28,.74),vec3(.94,.46,.1),uv.x),"
+        "1.0-smoothstep(.19,.2,r)); }"
+    )}), {"x": 0.32, "y": 0.23, "opacity": 0.72}),
     "triplanar": (HEMISPHERE_POSITION, {"tiling": 2.5, "sharpness": 8}),
     "planar_projection": (HEMISPHERE_POSITION, {
         "origin": "Sample position map", "u": 0.6, "width": 0.78, "height": 0.72,
@@ -302,6 +314,8 @@ def library_example(kind, add, connect):
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
+    elif kind == "mapped_rotation":
+        inputs.append(("rotation", "radial_gradient", {"radius": 0.71}))
     elif kind == "triplanar":
         inputs.extend([
             ("normal", *HEMISPHERE_NORMAL),

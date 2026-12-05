@@ -1322,6 +1322,54 @@ float directional_noise() {
     }
     return 1.0-exp(-1.4*total);
 }
+vec4 mapped_transform() {
+    ivec2 size=textureSize(a,0);
+    if (mode==0) {
+        vec2 extent=vec2(size);
+        vec2 point=floor(uv*extent)+0.5-round(p.yz*extent)-0.5*extent;
+        int angle=int(p.w), mirror=int(q.x);
+        if (angle==1) point=vec2(point.y,-point.x);
+        if (angle==2) point=-point;
+        if (angle==3) point=vec2(-point.y,point.x);
+        if ((mirror&1)!=0) point.x=-point.x;
+        if ((mirror&2)!=0) point.y=-point.y;
+        return texelFetch(a,ivec2(mod(floor(point*p.x+0.5*extent),extent)),0);
+    }
+    if (mode==1) {
+        vec4 pivot=texture(mask_tex,uv), rotation=texture(b,uv);
+        vec2 center=pivot.a>0.0 ? pivot.rg : p.zw;
+        float angle=p.x*luminance(rotation.rgb)*rotation.a+p.y;
+        if (angle==0.0) return texture(a,uv);
+        vec2 point=center+rotate_to_axis(uv-center,-angle);
+        if (q.x==0.0) {
+            if (q.y==0.0) return sample_repeat(point,true);
+            point=fract(point);
+        } else if (any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))) {
+            return surface[0];
+        }
+        return q.y>0.0 ? texelFetch(a,min(ivec2(point*vec2(size)),size-1),0) : texture(a,point);
+    }
+    vec4 src=texture(a,uv);
+    vec2 point=uv-p.xy;
+    if (p.z==0.0 || any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))) return src;
+    float mask=1.0;
+    if (has_mask!=0) {
+        mask=map_at(b,uv);
+        if (p.w>0.0) {
+            vec2 radius=p.w/vec2(textureSize(b,0));
+            float sum=4.0*mask;
+            for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+                if (x==0 && y==0) continue;
+                float weight=(x==0 || y==0) ? 2.0 : 1.0;
+                sum+=weight*map_at(b,uv+vec2(x,y)*radius);
+            }
+            mask=sum/16.0;
+        }
+    }
+    vec4 top=texture(a,point);
+    top.a*=mask*p.z;
+    return top.a<=0.0 ? src : straight_average(premultiplied(top)+(1.0-top.a)*premultiplied(src),1.0);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1398,6 +1446,8 @@ void main() {
         color=project_baked_maps();
     } else if (op==76) {
         color=vec4(vec3(directional_noise()),1);
+    } else if (op==77) {
+        color=mapped_transform();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

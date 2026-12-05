@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 45 | 87 | 1 | 137 |
-| Filters | 3 | 94 | 22 | 5 | 124 |
+| Filters | 3 | 97 | 19 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 2 | 34 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **142** | **180** | **19** | **348** |
+| **Total** | **7** | **145** | **177** | **19** | **348** |
 
 ## Texture generators
 
@@ -365,14 +365,14 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Auto Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/auto-crop) | Now (pass) | Auto Crop finds covered RGB or alpha bounds on the GPU and centers, fits, or fills the fixed square output; it does not change texture dimensions. |
 | [Cartesian To Polar](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/cartesian-to-polar) | Now (pass) | Polar Transform unwraps a disk to angle and radius and exposes the seam angle. |
 | [Polar to Cartesian](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/polar-to-cartesian) | Now (pass) | Polar Transform wraps angle and radius into the output disk, bilinearly filtering across the angular seam. |
-| [Clone (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/clone-filter-node) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
+| [Clone (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/clone-filter-node) | Now (pass) | [Clone Image](nodes/clone_image.md) offsets one alpha-composited copy with optional softened destination masking. Its unconnected mask enables the clone. |
 | [Mirror (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/mirror-filter-node) | Now (pass) | Mirror reflects a chosen half about the UV midpoint. |
 | [Noise Upscale 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/noise-upscale-1) | Later | Add controlled upsampling with detail synthesis, not just texture-coordinate scaling. |
 | [Noise Upscale 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/noise-upscale-2) | Later | Add controlled upsampling with detail synthesis, not just texture-coordinate scaling. |
 | [Noise Upscale 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/noise-upscale-3) | Later | Add controlled upsampling with detail synthesis, not just texture-coordinate scaling. |
-| [Safe Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/safe-transform) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
-| [Non-Square Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-square-transform) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
-| [Non-Uniform Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-uniform-rotation) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
+| [Safe Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/safe-transform) | Now (pass) | [Tile-Safe Transform](nodes/tile_safe_transform.md) applies integer repeats, quadrant rotation, axis reflection, and texel-snapped shifts. It does not generate or select mipmaps. |
+| [Non-Square Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-square-transform) | Later | Needs independently sized width and height at graph and node level. The square evaluator resamples File inputs before this node could compensate for their original aspect. |
+| [Non-Uniform Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-uniform-rotation) | Now (pass) | [Mapped Rotation](nodes/mapped_rotation.md) uses signed luminance for turns and optional RG pivots, with repeat/background and nearest/bilinear sampling. |
 | [Skew](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/skew) | Now (pass) | Skew shears along either axis about the center or a corner, with transparent, repeat, or clamp boundaries. |
 | [Symmetry](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry) | Now (pass) | [Symmetry](nodes/symmetry.md) folds axes, diagonals, corners, or an octant and offers seven transfer operations. Arithmetic transfers affect the folded side only. |
 | [Symmetry Slice](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry-slice) | Now (pass) | [Symmetry](nodes/symmetry.md) also offers reversed vertical mirroring, independent source-side flips for corner folds, and an amount to mix back the original image. |

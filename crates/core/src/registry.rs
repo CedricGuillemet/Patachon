@@ -548,6 +548,46 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "tile_safe_transform",
+        title: "Tile-Safe Transform",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("tiles", "Tiles", N(1.0, 1.0, 16.0)),
+            ("x", "Offset U", N(0.0, -1.0, 1.0)),
+            ("y", "Offset V", N(0.0, -1.0, 1.0)),
+            ("angle", "Rotation", C(0, &["0", "90", "180", "270"])),
+            ("mirror", "Mirror", C(0, &["None", "X", "Y", "Both"])),
+        ],
+    },
+    NodeSpec {
+        kind: "mapped_rotation",
+        title: "Mapped Rotation",
+        category: "Transforms",
+        inputs: &["in", "rotation", "pivot"],
+        fields: &[
+            ("turns", "Rotation turns", N(1.0, -4.0, 4.0)),
+            ("angle", "Rotation offset", N(0.0, -180.0, 180.0)),
+            ("x", "Pivot U", N(0.5, 0.0, 1.0)),
+            ("y", "Pivot V", N(0.5, 0.0, 1.0)),
+            ("boundary", "Boundary", C(0, &["Repeat", "Background"])),
+            ("filter", "Filter", C(0, &["Bilinear", "Nearest"])),
+            ("background", "Background", Field::Color([0.0; 4])),
+        ],
+    },
+    NodeSpec {
+        kind: "clone_image",
+        title: "Clone Image",
+        category: "Transforms",
+        inputs: &["in", "mask"],
+        fields: &[
+            ("x", "Offset U", N(0.2, -1.0, 1.0)),
+            ("y", "Offset V", N(0.2, -1.0, 1.0)),
+            ("opacity", "Opacity", N(1.0, 0.0, 1.0)),
+            ("blur", "Mask blur (texels)", N(0.0, 0.0, 12.0)),
+        ],
+    },
+    NodeSpec {
         kind: "sine",
         title: "Sine",
         category: "Generators",
@@ -1935,6 +1975,15 @@ impl NodeSpec {
             "transform" => {
                 "Translate, rotate, and scale an input about its UV center. Areas outside the input become transparent."
             }
+            "tile_safe_transform" => {
+                "Repeat, rotate, reflect, and shift an image on the graph's texel grid. Integer repeats, quadrant rotations, and nearest sampling preserve periodic boundaries without interpolation."
+            }
+            "mapped_rotation" => {
+                "Rotate source UVs per pixel using a signed rotation map and optional RG pivot map. UVs repeat seamlessly or use a background outside the image."
+            }
+            "clone_image" => {
+                "Offset a copy of the source and composite it back over the original. The optional destination mask limits the copy; unconnected means fully enabled."
+            }
             "sine" => "Generate an opaque sine wave remapped from -1..1 to 0..1.",
             "checker" => "Tile two alternating linear RGBA colors in an antialiased grid.",
             "brick" => "Generate an opaque grayscale brick height map with recessed mortar.",
@@ -2702,6 +2751,40 @@ impl NodeSpec {
             }
             ("mirror", "source") => {
                 "Choose which half remains unchanged; the opposite half is reflected from it."
+            }
+            ("tile_safe_transform", "tiles") => {
+                "Number of repeats on both axes, rounded to an integer."
+            }
+            ("tile_safe_transform" | "clone_image", "x" | "y") => {
+                "Move the result right or up in UV units. Tile-Safe Transform rounds the shift to whole graph texels."
+            }
+            ("tile_safe_transform", "angle") => "Counterclockwise rotation of the tile in degrees.",
+            ("tile_safe_transform", "mirror") => {
+                "Reverse source coordinates on the selected axes, before display rotation."
+            }
+            ("mapped_rotation", "turns") => {
+                "Clockwise turns per unit of signed linear luminance in the rotation map, weighted by its alpha."
+            }
+            ("mapped_rotation", "angle") => {
+                "Additional clockwise rotation, in degrees, applied even when no map is connected."
+            }
+            ("mapped_rotation", "x" | "y") => {
+                "Fallback pivot when no pivot map is connected or its sample is transparent."
+            }
+            ("mapped_rotation", "boundary") => {
+                "Wrap on both axes or use the background when rotated UVs fall outside the image."
+            }
+            ("mapped_rotation", "filter") => {
+                "Use nearest texels or bilinear sampling, including across repeated edges."
+            }
+            ("mapped_rotation", "background") => {
+                "RGBA outside the source domain when Background is selected."
+            }
+            ("clone_image", "opacity") => {
+                "Scale the clone alpha before compositing it over the original."
+            }
+            ("clone_image", "blur") => {
+                "Radius of the nine-tap softening filter on the destination mask."
             }
             ("symmetry", "geometry") => {
                 "Vertical keeps the left half, Horizontal the bottom half. Diagonals keep the side below the line. Vertical reversed also flips V on the folded side."

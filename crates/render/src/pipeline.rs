@@ -1798,6 +1798,42 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "tile_safe_transform" => draw(
+                dest,
+                77,
+                0,
+                [n("tiles").round(), n("x"), n("y"), choice("angle") as f32],
+                [choice("mirror") as f32, 0.0, 0.0, 0.0],
+                [input("in"), empty, empty],
+                false,
+            ),
+            "mapped_rotation" => {
+                let background = color(pass, "background", [0.0; 4]);
+                surface_params(&[background]);
+                draw(
+                    dest,
+                    77,
+                    1,
+                    [
+                        n("turns") * std::f32::consts::TAU,
+                        n("angle").to_radians(),
+                        n("x"),
+                        n("y"),
+                    ],
+                    [choice("boundary") as f32, choice("filter") as f32, 0.0, 0.0],
+                    [input("in"), input("rotation"), input("pivot")],
+                    false,
+                )
+            }
+            "clone_image" => draw(
+                dest,
+                77,
+                2,
+                [n("x"), n("y"), n("opacity"), n("blur")],
+                z,
+                [input("in"), input("mask"), empty],
+                pass.inputs.contains_key("mask"),
+            ),
             "triplanar" => {
                 let source = input("x");
                 let axis_source = |port| {
