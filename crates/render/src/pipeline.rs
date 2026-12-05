@@ -549,6 +549,88 @@ impl Pipeline {
         let z = [0.0; 4];
         let blank = [empty; 3];
         match pass.kind.as_str() {
+            "levels" => draw(
+                dest,
+                34,
+                0,
+                [
+                    n("input_black"),
+                    n("input_white"),
+                    n("gamma"),
+                    n("output_black"),
+                ],
+                [n("output_white"), 0.0, 0.0, 0.0],
+                [input("in"), empty, empty],
+                false,
+            ),
+            "hsl" => draw(
+                dest,
+                34,
+                1,
+                [n("hue") / 360.0, n("saturation"), n("lightness"), 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "replace_color" => {
+                let [r, g, b] = color(pass, "source", [1.0, 0.0, 0.0]);
+                let [tr, tg, tb] = color(pass, "target", [0.0, 1.0, 0.0]);
+                draw(
+                    dest,
+                    34,
+                    2,
+                    [r, g, b, 0.0],
+                    [tr, tg, tb, 0.0],
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
+            "histogram_range" => draw(
+                dest,
+                34,
+                3,
+                [n("position"), n("range"), 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "histogram_scan" => draw(
+                dest,
+                34,
+                4,
+                [
+                    n("position"),
+                    n("contrast"),
+                    f32::from(value(pass, "invert").and_then(|v| v.as_bool()) == Some(true)),
+                    0.0,
+                ],
+                [
+                    f32::from(pass.inputs.contains_key("position_map")),
+                    f32::from(pass.inputs.contains_key("contrast_map")),
+                    0.0,
+                    0.0,
+                ],
+                [input("in"), input("position_map"), input("contrast_map")],
+                false,
+            ),
+            "histogram_select" => draw(
+                dest,
+                34,
+                5,
+                [n("position"), n("range"), n("contrast"), 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "histogram_shift" => draw(
+                dest,
+                34,
+                6,
+                [n("position"), 0.0, 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
             "rgba_split" | "alpha_split" => {
                 let mode = match pass.output {
                     "r" => 0,

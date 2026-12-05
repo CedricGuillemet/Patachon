@@ -48,17 +48,18 @@ $entries | Sort-Object Url -Unique | Measure-Object
 - The library links **Grayscale Conversion Advanced**, not “Greyscale Conversion.” Adobe links the basic [Grayscale conversion][gray] and [Sharpen][sharpen] from the Atomic catalog only. Patachon's current `Grayscale` and `Sharpen` are basic GPU equivalents, recorded here but **not counted** among the 348 rows. Fixed luma is only one of Advanced's conversion modes, so Advanced stays **Later**.
 - The index's **RT Shadow**, **Perlin Noise**, and **White Noise** are transcribed as written, even though their destination headings use “RT Shadows,” “Perlin noise,” and “White noise.”
 - `Clamp`, `Power`, and `Quantize` work per RGB channel. `Color Space` covers both transfer directions, and `Alpha Association` covers both association directions. These five nodes cover seven linked entries.
+- `Levels` and `Hue / Saturation / Lightness` add atomic-style tonal controls but are not counted among the linked library entries. The Histogram filters operate on individual pixels; they do not require image-wide statistics.
 
 ## Totals and per-entry evaluation
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 18 | 114 | 1 | 137 |
-| Filters | 3 | 27 | 89 | 5 | 124 |
+| Filters | 3 | 33 | 83 | 5 | 124 |
 | Material filters | 0 | 0 | 34 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **45** | **277** | **19** | **348** |
+| **Total** | **7** | **51** | **271** | **19** | **348** |
 
 ## Texture generators
 
@@ -229,11 +230,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [HDR Range Viewer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/hdr-range-viewer) | Later | Add exposure-aware false-color inspection of float textures; choose how it integrates with preview and exports. |
 | [Height Map Frequencies Mapper](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/height-map-frequencies-mapper) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
 | [Highpass](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/highpass) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
-| [Histogram Range](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-range) | Later | Add level-window and tonal-remapping curves, including a spatially varying control where needed; names do not imply GPU histograms. |
-| [Histogram Scan](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-scan) | Later | Add level-window and tonal-remapping curves, including a spatially varying control where needed; names do not imply GPU histograms. |
-| [Histogram Scan Non-Uniform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-scan-non-uniform) | Later | Add level-window and tonal-remapping curves, including a spatially varying control where needed; names do not imply GPU histograms. |
-| [Histogram Select](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-select) | Later | Add level-window and tonal-remapping curves, including a spatially varying control where needed; names do not imply GPU histograms. |
-| [Histogram Shift](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-shift) | Later | Add level-window and tonal-remapping curves, including a spatially varying control where needed; names do not imply GPU histograms. |
+| [Histogram Range](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-range) | Now (pass) | Histogram Range compresses luminance into a movable interval. |
+| [Histogram Scan](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-scan) | Now (pass) | Histogram Scan grows or shrinks masks with adjustable contrast and inversion. |
+| [Histogram Scan Non-Uniform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-scan-non-uniform) | Now (pass) | Histogram Scan accepts per-pixel position and contrast maps that override its uniform controls when wired. |
+| [Histogram Select](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-select) | Now (pass) | Histogram Select isolates a luminance band with adjustable falloff. |
+| [Histogram Shift](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-shift) | Now (pass) | Histogram Shift cyclically offsets the luminance range. |
 | [Invert](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/invert) | Now (pass) | `Invert` is an original GPU color inversion filter; not a preset/parameter clone. |
 | [Lighting Cancel High Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-high-frequencies) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
 | [Lighting Cancel Low Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-low-frequencies) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
@@ -241,7 +242,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Min Max](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/min-max) | Later | Add image-wide GPU min/max reduction and a way for downstream passes to consume its statistics. |
 | [Pow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/pow) | Now (pass) | Power raises the nonnegative RGB channels to an exponent and preserves alpha. |
 | [Quantize](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/quantize) | Now (pass) | Quantize rounds RGB to an evenly spaced set of levels and preserves alpha. |
-| [Replace Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color) | Later | Use pointwise kernels with defined color space, masks/clamping and straight-alpha behavior. |
+| [Replace Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color) | Now (pass) | Replace Color rotates image hues using two reference colors; it is not an isolated color-range replacement. |
 | [Replace Color Range](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color-range) | Later | Use pointwise kernels with defined color space, masks/clamping and straight-alpha behavior. |
 | [Threshold](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/threshold) | Now (existing) | `Threshold` supplies hard or softened luminance cutoff; exact variants/defaults are not implied. |
 

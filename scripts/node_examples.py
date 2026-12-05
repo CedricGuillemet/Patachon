@@ -62,6 +62,21 @@ LIBRARY_EXAMPLES = {
     )}), {"red": [0, 0, 1], "green": [0.5, -0.25, 0.5], "blue": [0, 1, 0]}),
     "multi_switch": (None, {"source": "C"}),
     "normal_combine": (None, {"strength": 0.75}),
+    "levels": (("linear_gradient", {"angle": 35}), {
+        "input_black": 0.18, "input_white": 0.85, "gamma": 2.1, "output_black": 0.06,
+    }),
+    "hsl": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(uv, 0.28, 1); }"
+    )}), {"hue": 80, "saturation": 1.5, "lightness": 0.08}),
+    "histogram_range": (("radial_gradient", {"radius": 0.63}), {"position": 0.65, "range": 0.4}),
+    "histogram_scan": (("radial_gradient", {"radius": 0.72}), {"contrast": 0.91}),
+    "histogram_select": (("radial_gradient", {"radius": 0.65}), {
+        "position": 0.55, "range": 0.35, "contrast": 0.84,
+    }),
+    "histogram_shift": (("linear_gradient", {"angle": 23}), {"position": 0.48}),
+    "replace_color": (("checker", {
+        "color_a": [0.9, 0.06, 0.1, 1], "color_b": [0.55, 0.08, 0.16, 1],
+    }), {"source": [1, 0, 0], "target": [0, 0.55, 1]}),
 }
 
 
@@ -104,6 +119,8 @@ def library_example(kind, add, connect):
                 "return vec4(0.5+0.5*n,1); }"
             )}),
         ])
+    elif kind == "histogram_scan":
+        inputs.append(("position_map", "linear_gradient", {"angle": 30}))
     sources = [(port, add(source, settings, [0, 20 + 215 * i]))
                for i, (port, source, settings) in enumerate(inputs)]
     target = add(kind, params, [236 if sources else 0, 20])

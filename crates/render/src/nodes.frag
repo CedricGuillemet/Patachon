@@ -172,8 +172,63 @@ float shape_distance(vec2 pos, vec2 extent) {
     }
     return (abs(p.x)+abs(p.y)-1.0)*unit*0.70710678;
 }
+vec3 rgb_hsl(vec3 rgb) {
+    float lo=min(rgb.r,min(rgb.g,rgb.b)), hi=max(rgb.r,max(rgb.g,rgb.b));
+    float chroma=hi-lo, lightness=(hi+lo)*0.5;
+    if (chroma<=0.000001) return vec3(0,0,lightness);
+    float hue=hi==rgb.r ? (rgb.g-rgb.b)/chroma
+        : (hi==rgb.g ? 2.0+(rgb.b-rgb.r)/chroma : 4.0+(rgb.r-rgb.g)/chroma);
+    return vec3(fract(hue/6.0),chroma/max(0.000001,1.0-abs(2.0*lightness-1.0)),lightness);
+}
+vec3 hsl_rgb(vec3 hsl) {
+    vec3 hue=clamp(abs(fract(hsl.x+vec3(0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0);
+    float chroma=(1.0-abs(2.0*hsl.z-1.0))*hsl.y;
+    return vec3(hsl.z)+chroma*(hue-0.5);
+}
+vec4 tonal_adjust() {
+    vec4 src=texture(a,uv);
+    if (mode==0) {
+        float span=p.y-p.x;
+        vec3 t=abs(span)<0.000001 ? step(vec3(p.x),src.rgb) : clamp((src.rgb-p.x)/span,0.0,1.0);
+        return vec4(mix(vec3(p.w),vec3(q.x),pow(t,vec3(1.0/p.z))),src.a);
+    }
+    if (mode==1 || mode==2) {
+        vec3 hsl=rgb_hsl(clamp(src.rgb,0.0,1.0));
+        if (mode==1) {
+            hsl.x+=p.x;
+            hsl.y=clamp(hsl.y*p.y,0.0,1.0);
+            hsl.z=clamp(hsl.z+p.z,0.0,1.0);
+        } else {
+            vec3 from=rgb_hsl(p.rgb), to=rgb_hsl(q.rgb);
+            if (from.y<=0.000001 || to.y<=0.000001) return src;
+            hsl.x+=to.x-from.x;
+        }
+        return vec4(hsl_rgb(hsl),src.a);
+    }
+    float lum=clamp(dot(src.rgb,vec3(0.2126,0.7152,0.0722)),0.0,1.0);
+    float result=lum;
+    if (mode==3) result=lum*p.y+(1.0-p.y)*p.x;
+    else if (mode==4) {
+        float pos=q.x>0.5 ? scalar_sample(b) : p.x;
+        float contrast=q.y>0.5 ? scalar_sample(mask_tex) : p.y;
+        float width=1.0-contrast;
+        float lower=1.0-pos*(1.0+width);
+        if (pos<=0.0) result=0.0;
+        else if (pos>=1.0) result=1.0;
+        else result=width<0.000001 ? step(lower,lum) : clamp((lum-lower)/width,0.0,1.0);
+        if (p.z>0.5) result=1.0-result;
+    } else if (mode==5) {
+        float distance=abs(lum-p.x), outer=p.y*0.5;
+        float feather=outer*(1.0-p.z);
+        result=feather<0.000001 ? float(distance<=outer)
+            : 1.0-smoothstep(outer-feather,outer,distance);
+    } else if (p.x>0.0 && p.x<1.0) result=fract(lum+p.x);
+    return vec4(vec3(result),src.a);
+}
 void main() {
-    if (op==32) {
+    if (op==34) {
+        color=tonal_adjust();
+    } else if (op==32) {
         if (mode==5) {
             float alpha=has_mask!=0 ? scalar_sample(opacity_tex) : 1.0;
             color=vec4(scalar_sample(a),scalar_sample(b),scalar_sample(mask_tex),alpha);

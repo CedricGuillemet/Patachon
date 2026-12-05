@@ -520,6 +520,79 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "levels",
+        title: "Levels",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("input_black", "Input black", N(0.0, 0.0, 1.0)),
+            ("input_white", "Input white", N(1.0, 0.0, 1.0)),
+            ("gamma", "Gamma", N(1.0, 0.1, 10.0)),
+            ("output_black", "Output black", N(0.0, 0.0, 1.0)),
+            ("output_white", "Output white", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "hsl",
+        title: "Hue / Saturation / Lightness",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("hue", "Hue rotation", N(0.0, -180.0, 180.0)),
+            ("saturation", "Saturation", N(1.0, 0.0, 2.0)),
+            ("lightness", "Lightness offset", N(0.0, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "histogram_range",
+        title: "Histogram Range",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("position", "Position", N(0.5, 0.0, 1.0)),
+            ("range", "Range", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "histogram_scan",
+        title: "Histogram Scan",
+        category: "Filters",
+        inputs: &["in", "position_map", "contrast_map"],
+        fields: &[
+            ("position", "Position", N(0.5, 0.0, 1.0)),
+            ("contrast", "Contrast", N(0.5, 0.0, 1.0)),
+            ("invert", "Invert", Boolean(false)),
+        ],
+    },
+    NodeSpec {
+        kind: "histogram_select",
+        title: "Histogram Select",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("position", "Position", N(0.5, 0.0, 1.0)),
+            ("range", "Range", N(0.5, 0.0, 1.0)),
+            ("contrast", "Contrast", N(0.5, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "histogram_shift",
+        title: "Histogram Shift",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[("position", "Position", N(0.0, 0.0, 1.0))],
+    },
+    NodeSpec {
+        kind: "replace_color",
+        title: "Replace Color",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("source", "Source color", Color3([1.0, 0.0, 0.0])),
+            ("target", "Target color", Color3([0.0, 1.0, 0.0])),
+        ],
+    },
+    NodeSpec {
         kind: "contrast_luminosity",
         title: "Contrast / Luminosity",
         category: "Filters",
@@ -777,6 +850,23 @@ impl NodeSpec {
             "normal_combine" => {
                 "Layer tangent-space OpenGL normal maps with reoriented normal mapping, or blend decoded directions. Unconnected or transparent inputs are treated as neutral."
             }
+            "levels" => {
+                "Remap each linear RGB channel through input endpoints, gamma, and output endpoints. Preserves alpha."
+            }
+            "hsl" => {
+                "Adjust hue, saturation, and lightness in the HSL representation of clamped linear RGB. Preserves alpha."
+            }
+            "histogram_range" => "Compress linear luminance into a movable grayscale interval.",
+            "histogram_scan" => {
+                "Grow or shrink a luminance mask with an adjustable transition. Connected maps replace the position and contrast controls per pixel."
+            }
+            "histogram_select" => "Select a band of luminance with adjustable edge softness.",
+            "histogram_shift" => {
+                "Wrap linear luminance around the unit interval without changing alpha."
+            }
+            "replace_color" => {
+                "Rotate all pixel hues by the difference between two reference hues, preserving saturation, lightness, and alpha. Gray reference colors do not rotate hues."
+            }
             "fractal_noise" => {
                 "Generate a seamless grayscale octave stack using sum, cloud, or ridged profiles."
             }
@@ -893,6 +983,37 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("levels", "input_black") => "Input channel value mapped to the bottom of the curve.",
+            ("levels", "input_white") => "Input channel value mapped to the top of the curve.",
+            ("levels", "gamma") => {
+                "Values above one lighten the midtones; values below one darken them."
+            }
+            ("levels", "output_black") => "Output channel value at the bottom of the curve.",
+            ("levels", "output_white") => "Output channel value at the top of the curve.",
+            ("hsl", "hue") => "Rotate hue in degrees.",
+            ("hsl", "saturation") => "Scale saturation; zero removes chroma.",
+            ("hsl", "lightness") => "Offset the HSL lightness before converting back to RGB.",
+            ("histogram_range", "position") => {
+                "Place the compressed interval between black and white."
+            }
+            ("histogram_range", "range") => {
+                "Width of the output interval; one leaves the full range."
+            }
+            ("histogram_scan", "position") => {
+                "Grow the white region; a wired position map overrides this value."
+            }
+            ("histogram_scan", "contrast") => {
+                "Narrow the transition; a wired contrast map overrides this value."
+            }
+            ("histogram_scan", "invert") => "Invert the resulting grayscale mask.",
+            ("histogram_select", "position") => "Center of the selected luminance band.",
+            ("histogram_select", "range") => "Full width of the selected luminance band.",
+            ("histogram_select", "contrast") => "Sharpen the boundaries of the selected band.",
+            ("histogram_shift", "position") => {
+                "Cyclic offset; a full rotation leaves the input luminance unchanged."
+            }
+            ("replace_color", "source") => "Reference hue to rotate from.",
+            ("replace_color", "target") => "Reference hue to rotate toward.",
             ("channel_mixer", "red" | "green" | "blue") => {
                 "Weights for input red, green and blue, in that order. The output channel is clamped to [0, 1]."
             }
