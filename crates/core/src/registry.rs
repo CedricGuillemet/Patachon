@@ -1605,6 +1605,7 @@ pub const NODES: &[NodeSpec] = &[
             ("level", "Center level", N(0.5, 0.0, 1.0)),
             ("width", "Transition width", N(0.75, 0.0, 2.0)),
             ("strength", "Variation strength", N(0.18, 0.0, 1.0)),
+            ("amount", "Mask amount", N(1.0, 0.0, 1.0)),
             (
                 "direction",
                 "Direction",
@@ -3246,6 +3247,7 @@ impl NodeSpec {
                 "Scale a signed displacement from the variation input's midpoint."
             }
             ("position_falloff", "direction") => "Choose which side of the transition is white.",
+            ("position_falloff", "amount") => "Maximum strength of the height mask.",
             ("curvature_mask", "convex") => "Maximum mask strength above neutral gray.",
             ("curvature_mask", "concave") => "Maximum mask strength below neutral gray.",
             ("curvature_mask", "convex_threshold" | "concave_threshold") => {

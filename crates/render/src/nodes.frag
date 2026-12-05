@@ -1428,7 +1428,7 @@ float baked_mask() {
         float height=source[int(p.w)]+(q.x>0.5 ? (2.0*luminance(variation.rgb)-1.0)*variation.a*p.z : 0.0);
         float amount=p.y>0.0 ? smoothstep(p.x-0.5*p.y,p.x+0.5*p.y,height) : step(p.x,height);
         if (q.y<0.5) amount=1.0-amount;
-        return amount*source.a*(has_mask!=0 ? map_at(mask_tex,uv) : 1.0);
+        return amount*source.a*q.z*(has_mask!=0 ? map_at(mask_tex,uv) : 1.0);
     }
     vec3 normal=normal_or(2.0*source.rgb-1.0,vec3(0));
     return pow(clamp(dot(normal,p.xyz),0.0,1.0),p.w)*source.a*q.x;

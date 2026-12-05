@@ -2335,7 +2335,7 @@ impl Pipeline {
                 [
                     f32::from(pass.inputs.contains_key("variation")),
                     choice("direction") as f32,
-                    0.0,
+                    n("amount"),
                     0.0,
                 ],
                 [input("position"), input("variation"), input("mask")],

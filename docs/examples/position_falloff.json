@@ -39,6 +39,7 @@
         "type": "position_falloff",
         "type_version": 1,
         "params": {
+          "amount": 1.0,
           "axis": "Y",
           "direction": "White below",
           "level": 0.62,

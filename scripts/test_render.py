@@ -1116,6 +1116,11 @@ def library_regression():
     graph.set_parameter(falloff, "direction", "White above")
     graph.connect(gray_base, falloff, "mask")
     near(falloff, (128, 128, 128, 255))
+    graph.set_parameter(falloff, "amount", 0.4)
+    near(falloff, (51, 51, 51, 255))
+    graph.set_parameter(falloff, "direction", "White below")
+    near(falloff, (51, 51, 51, 255), (128, 240))
+    near(falloff, (0, 0, 0, 255))
 
     light = add("normal_light", azimuth=0, elevation=0, focus=2, level=0.8)
     graph.connect(world_normal, light, "normal")

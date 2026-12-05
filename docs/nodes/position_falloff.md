@@ -14,6 +14,7 @@ Make a bottom-to-top mask from a baked XYZ position map, with optional variation
 | `level` | number | `0.5` | Position-map value at the middle of the transition. |
 | `width` | number | `0.75` | Width in position-map units; zero makes a hard cutoff. |
 | `strength` | number | `0.18000000715255737` | Scale a signed displacement from the variation input's midpoint. |
+| `amount` | number | `1.0` | Maximum strength of the height mask. |
 | `direction` | choice | `"White below"` | Choose which side of the transition is white. Choices: `White below`, `White above`. |
 
 ## Example
