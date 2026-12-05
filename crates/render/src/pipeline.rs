@@ -1724,14 +1724,20 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
-            "transform" => {
+            "transform" | "normal_transform" => {
+                let normal = pass.kind == "normal_transform";
                 let (s, c) = n("angle").to_radians().sin_cos();
                 draw(
                     dest,
                     13,
-                    0,
+                    i32::from(normal),
                     [n("x"), n("y"), n("scale_x"), n("scale_y")],
-                    [s, c, 0.0, 0.0],
+                    [
+                        s,
+                        c,
+                        if normal { choice("format") as f32 } else { 0.0 },
+                        0.0,
+                    ],
                     [input("in"), empty, empty],
                     false,
                 )
@@ -1740,6 +1746,39 @@ impl Pipeline {
                 let (s, c) = n("orientation").to_radians().sin_cos();
                 draw(dest, 14, 0, [n("frequency"), c, s, 0.0], z, blank, false)
             }
+            "normal_facing" => draw(dest, 69, 0, z, z, [input("normal"), empty, empty], false),
+            "normal_rotate" => draw(
+                dest,
+                69,
+                1,
+                [n("angle").to_radians(), choice("format") as f32, 0.0, 0.0],
+                z,
+                [input("normal"), input("rotation_map"), empty],
+                pass.inputs.contains_key("rotation_map"),
+            ),
+            "normal_world" => draw(
+                dest,
+                69,
+                2,
+                [
+                    n("depth") / n("width"),
+                    n("depth") / n("height"),
+                    choice("format") as f32,
+                    choice("sampling") as f32,
+                ],
+                z,
+                [input("height"), empty, empty],
+                false,
+            ),
+            "height_normal_blend" => draw(
+                dest,
+                69,
+                3,
+                [n("strength"), choice("format") as f32, 0.0, 0.0],
+                z,
+                [input("height"), input("normal"), empty],
+                false,
+            ),
             "normalize" => draw(
                 dest,
                 15,

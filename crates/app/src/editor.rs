@@ -2002,7 +2002,12 @@ impl Editor {
         if !editable
             || !matches!(
                 node.kind.as_str(),
-                "shape" | "transform" | "rectangle" | "sphere" | "quad_transform"
+                "shape"
+                    | "transform"
+                    | "normal_transform"
+                    | "rectangle"
+                    | "sphere"
+                    | "quad_transform"
             )
         {
             return;
@@ -2018,7 +2023,7 @@ impl Editor {
                 .and_then(Value::as_f64)
                 .map_or(default, |v| v as f32)
         };
-        let transform = node.kind == "transform";
+        let transform = matches!(node.kind.as_str(), "transform" | "normal_transform");
         let quad = node.kind == "quad_transform";
         let origin = if transform { 0.5 } else { 0.0 };
         let (x, y) = if quad {
@@ -2127,15 +2132,15 @@ impl Editor {
                                 .params
                                 .insert("y".into(), json!(v.clamp(0.0, 1.0) - origin));
                         }
-                        (1, "transform") => {
+                        (1, "transform" | "normal_transform") => {
                             let scale = ((c * (u - x) + s * (v - y)) / 0.22).clamp(0.05, 4.0);
                             target.params.insert("scale_x".into(), json!(scale));
                         }
-                        (2, "transform") => {
+                        (2, "transform" | "normal_transform") => {
                             let scale = ((-s * (u - x) + c * (v - y)) / 0.22).clamp(0.05, 4.0);
                             target.params.insert("scale_y".into(), json!(scale));
                         }
-                        (3, "transform") => {
+                        (3, "transform" | "normal_transform") => {
                             let angle = ((v - y).atan2(u - x).to_degrees() + 135.0)
                                 .rem_euclid(360.0)
                                 - 180.0;

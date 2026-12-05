@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
-| Filters | 3 | 76 | 40 | 5 | 124 |
+| Filters | 3 | 81 | 35 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **117** | **205** | **19** | **348** |
+| **Total** | **7** | **122** | **200** | **19** | **348** |
 
 ## Texture generators
 
@@ -336,9 +336,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Facing Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/facing-normal) | Later | Add decoded normal-vector operations with defined tangent-space/Y convention; `Normalize` currently converts height rather than renormalizing a normal. |
-| [Height Normal Blender](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/height-normal-blender) | Later | Add normal-aware compositing and renormalization with documented behavior for height inputs and optional masks. |
-| [Height to Normal World Units](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/height-to-normal-world-units) | Later | Extend height-to-normal with physical size/depth, kernel choice and Y-convention control. |
+| [Facing Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/facing-normal) | Now (pass) | Facing Normal extracts clamped tangent-space Z from the normalized input. |
+| [Height Normal Blender](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/height-normal-blender) | Now (pass) | Height Normal Blend converts height to a detail normal and reorients it to the base normal. |
+| [Height to Normal World Units](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/height-to-normal-world-units) | Now (pass) | Height to Normal (World Units) uses a physical width, height and depth, with central or Sobel derivatives and selectable Y convention. |
 | [Normal Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-blend) | Now (pass) | Normal Combine has a normalized interpolation mode and accepts a mask. |
 | [Normal Combine](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-combine) | Now (pass) | Normal Combine rotates tangent-space detail into the base orientation with controllable detail strength. |
 | [Normal Invert](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-invert) | Now (pass) | Normal Adjust can flip either signed tangent-space axis or both. |
@@ -346,8 +346,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Normal Sobel](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-sobel) | Now (pass) | Normal Sobel converts height to tangent-space normals with a 3x3 Sobel kernel and OpenGL or DirectX convention. |
 | [Normal to Height](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height) | Later | Integrate gradients with an iterative GPU Poisson/multiresolution solve and boundary conditions. |
 | [Normal To Height HQ](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height-hq) | Later | Integrate gradients with an iterative GPU Poisson/multiresolution solve and boundary conditions. |
-| [Normal Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-transform) | Later | Rotate or remap vector components in a consistent tangent basis; ordinary color-image transforms cannot do this. |
-| [Normal Vector Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-vector-rotation) | Later | Rotate or remap vector components in a consistent tangent basis; ordinary color-image transforms cannot do this. |
+| [Normal Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-transform) | Now (pass) | Normal Transform moves the texture and uses the inverse transpose to update tangents for rotation and anisotropic scale. It does not expose arbitrary shear. |
+| [Normal Vector Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-vector-rotation) | Now (pass) | Normal Vector Rotation rotates decoded XY without moving texels, optionally modulated by a map. |
 | [Bent Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/bent-normal) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 
 ### Tiling (2)

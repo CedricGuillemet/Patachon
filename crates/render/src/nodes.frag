@@ -140,6 +140,11 @@ vec3 tangent_map(sampler2D tex) {
     vec4 s=texture(tex,uv);
     return normal_or(mix(vec3(0,0,1),s.rgb*2.0-1.0,s.a),vec3(0,0,1));
 }
+vec3 reorient_normal(vec3 base, vec3 detail) {
+    vec3 t=base+vec3(0,0,1), u=detail*vec3(-1,-1,1);
+    // A base exactly at -Z has no unique shortest-arc rotation.
+    return t.z>0.000001 ? normal_or(t*(dot(t,u)/t.z)-u,base) : detail*vec3(1,-1,-1);
+}
 float covered_luminance(vec2 point) {
     vec4 src=texture(a,point);
     return luminance(src.rgb)*src.a;
@@ -816,8 +821,7 @@ vec4 region_index() {
     return vec4(vec3(float(rank)/float(total)),1);
 }
 vec3 decoded_normal(vec3 color) {
-    vec3 v=2.0*color-1.0;
-    return dot(v,v)>1e-6 ? normalize(v) : vec3(0,0,1);
+    return normal_or(2.0*color-1.0,vec3(0,0,1));
 }
 vec4 color_mask() {
     vec4 src=texture(a,uv);
@@ -991,6 +995,34 @@ vec4 curvature_smooth() {
     float value=mode==0 ? 0.5+0.5*signed_curvature : (mode==1 ? signed_curvature : -signed_curvature);
     return vec4(vec3(clamp(value,0.0,1.0)),1);
 }
+vec2 height_gradient(bool smooth_kernel) {
+    vec2 t=1.0/vec2(textureSize(a,0));
+    if (smooth_kernel) return sobel(t)/(8.0*t);
+    vec2 dx=vec2(t.x,0), dy=vec2(0,t.y);
+    return vec2(covered_luminance(uv+dx)-covered_luminance(uv-dx),
+        covered_luminance(uv+dy)-covered_luminance(uv-dy))/(2.0*t);
+}
+vec3 normal_convention(float flag) {
+    return vec3(1,flag>0.5 ? -1.0 : 1.0,1);
+}
+vec4 normal_tool() {
+    vec4 src=texture(a,uv);
+    if (mode==0) return vec4(vec3(max(decoded_normal(src.rgb).z,0.0)),src.a);
+    if (mode==1) {
+        float theta=p.x*(has_mask!=0 ? map_at(b,uv) : 1.0);
+        vec3 flip=normal_convention(p.y), n=decoded_normal(src.rgb)*flip;
+        n.xy=rotate_to_axis(n.xy,-theta);
+        return vec4(0.5+0.5*n*flip,src.a);
+    }
+    if (mode==2) {
+        vec3 n=normalize(vec3(-p.xy*height_gradient(p.w>0.5),1));
+        return vec4(0.5+0.5*n*normal_convention(p.z),src.a);
+    }
+    vec3 flip=normal_convention(p.y);
+    vec3 detail=normalize(vec3(-p.x*height_gradient(false),1));
+    vec3 blended=reorient_normal(tangent_map(b)*flip,detail);
+    return vec4(0.5+0.5*blended*flip,max(src.a,texture(b,uv).a));
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1003,8 +1035,7 @@ void main() {
     } else if (op==56) {
         color=color_mask();
     } else if (op==57) {
-        vec2 texel=1.0/vec2(textureSize(a,0));
-        vec2 g=sobel(texel)/(8.0*texel);
+        vec2 g=height_gradient(true);
         if (mode==1) g.y=-g.y;
         vec3 normal=normalize(vec3(-p.x*g,1));
         color=vec4(0.5+0.5*normal,texture(a,uv).a);
@@ -1052,6 +1083,8 @@ void main() {
         color=extend_shape();
     } else if (op==68) {
         color=curvature_smooth();
+    } else if (op==69) {
+        color=normal_tool();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
@@ -1116,9 +1149,7 @@ void main() {
         if (mode==1) result=normal_or(mix(base,detail,strength),z);
         else {
             detail=normal_or(mix(z,detail,strength),z);
-            vec3 t=base+z, u=detail*vec3(-1,-1,1);
-            // A base exactly at -Z has no unique shortest-arc rotation.
-            result=t.z>0.000001 ? normal_or(t*(dot(t,u)/t.z)-u,base) : detail*vec3(1,-1,-1);
+            result=reorient_normal(base,detail);
         }
         color=vec4(result*0.5+0.5,1);
     } else if (op==29) {
@@ -1207,6 +1238,11 @@ void main() {
             color=vec4(0);
         } else {
             color=texture(a,sample_uv);
+            if (mode==1) {
+                vec3 flip=normal_convention(q.z), n=decoded_normal(color.rgb)*flip;
+                n.xy=mat2(q.y,q.x,-q.x,q.y)*(n.xy/p.zw);
+                color.rgb=0.5+0.5*normalize(n)*flip;
+            }
         }
     } else if (op==0) {
         vec2 half_size=p.xy*0.5;

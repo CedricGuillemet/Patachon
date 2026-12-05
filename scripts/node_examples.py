@@ -34,6 +34,13 @@ LIBRARY_EXAMPLES = {
         "columns": 5, "rows": 5, "color_a": [1, 0, 0, 1], "color_b": [0.05, 0.25, 0.75, 1]
     }), {"distance": "OKLab"}),
     "normal_sobel": (("brick", {"bevel": 0.21, "mortar": 0.18}), {"strength": 0.65}),
+    "normal_facing": (None, {}),
+    "normal_rotate": (None, {"angle": 60}),
+    "normal_transform": (None, {"angle": 22, "scale_x": 0.75, "scale_y": 1.14}),
+    "normal_world": (("brick", {"mortar": 0.16, "bevel": 0.16}), {
+        "depth": 0.35, "width": 28, "height": 16, "sampling": "Sobel",
+    }),
+    "height_normal_blend": (None, {"strength": 0.035}),
     "edge_detect": (("shape", {
         "shape": "Heart", "width": 0.79, "height": 0.78, "softness": 0.04,
     }), {"radius": 5, "strength": 2.2}),
@@ -174,6 +181,16 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind in {"normal_facing", "normal_rotate", "normal_transform", "height_normal_blend"}:
+        height = add("brick", {"bevel": 0.21}, [0, 20])
+        normals = add("normal_world", {"depth": 0.42, "width": 28, "height": 22}, [236, 20])
+        target = add(kind, params, [472, 20])
+        connect(height, normals, "height")
+        connect(normals, target, "in" if kind == "normal_transform" else "normal")
+        if kind == "height_normal_blend":
+            detail = add("fractal_noise", {"profile": "Clouds", "scale": 16}, [236, 232])
+            connect(detail, target, "height")
+        return target
     if kind in {"stamp_scatter", "scatter_mask"}:
         a = add("glsl", {"source": (
             "vec4 material(vec2 uv){vec2 t=uv-.5; float r=length(vec2(t.x,1.4*t.y));"
@@ -235,7 +252,8 @@ def library_example(kind, add, connect):
         connect(height, normal, "in")
         connect(normal, target, "normal")
         return target
-    upstream_port = {"tile_pattern": "pattern", "volume_noise": "position", "volume_cells": "position",
+    upstream_port = {"tile_pattern": "pattern", "normal_world": "height",
+                     "volume_noise": "position", "volume_cells": "position",
                      "volume_gradient": "position", "volume_mask": "position"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":

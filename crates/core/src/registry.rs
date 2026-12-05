@@ -1174,6 +1174,60 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "normal_facing",
+        title: "Facing Normal",
+        category: "Material",
+        inputs: &["normal"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "normal_rotate",
+        title: "Normal Vector Rotation",
+        category: "Material",
+        inputs: &["normal", "rotation_map"],
+        fields: &[
+            ("angle", "Rotation", N(90.0, -360.0, 360.0)),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
+    },
+    NodeSpec {
+        kind: "normal_transform",
+        title: "Normal Transform",
+        category: "Material",
+        inputs: &["in"],
+        fields: &[
+            ("x", "Offset X", N(0.0, -0.5, 0.5)),
+            ("y", "Offset Y", N(0.0, -0.5, 0.5)),
+            ("angle", "Rotation", N(0.0, -180.0, 180.0)),
+            ("scale_x", "Scale X", N(1.0, 0.05, 4.0)),
+            ("scale_y", "Scale Y", N(1.0, 0.05, 4.0)),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
+    },
+    NodeSpec {
+        kind: "normal_world",
+        title: "Height to Normal (World Units)",
+        category: "Material",
+        inputs: &["height"],
+        fields: &[
+            ("width", "Surface width (cm)", N(25.0, 0.01, 1000.0)),
+            ("height", "Surface height (cm)", N(25.0, 0.01, 1000.0)),
+            ("depth", "Relief depth (cm)", N(2.5, 0.0, 100.0)),
+            ("sampling", "Sampling", C(0, &["Central", "Sobel"])),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
+    },
+    NodeSpec {
+        kind: "height_normal_blend",
+        title: "Height Normal Blend",
+        category: "Material",
+        inputs: &["normal", "height"],
+        fields: &[
+            ("strength", "Normal intensity", N(1.0, 0.0, 16.0)),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
+    },
+    NodeSpec {
         kind: "normal_sobel",
         title: "Normal Sobel",
         category: "Material",
@@ -1674,6 +1728,21 @@ impl NodeSpec {
                 "Extract a grayscale selection around a reference swatch or reference texture. Input alpha modulates the mask."
             }
             "normal_sobel" => "Convert height to tangent-space normals with a 3x3 Sobel filter.",
+            "normal_facing" => {
+                "Measure how directly the normalized tangent-space direction faces +Z."
+            }
+            "normal_rotate" => {
+                "Rotate normal vectors in tangent space without moving their texels."
+            }
+            "normal_transform" => {
+                "Translate, rotate, and rescale a normal texture. Transform the vectors by the inverse transpose so relief slopes remain correct."
+            }
+            "normal_world" => {
+                "Use physical surface dimensions and relief depth to derive the normals of a height field."
+            }
+            "height_normal_blend" => {
+                "Convert the height input to detail normals and reorient them to the input normal map."
+            }
             "edge_detect" => {
                 "Find edges in alpha-weighted luminance with a Sobel filter, preserving alpha."
             }
@@ -1806,6 +1875,30 @@ impl NodeSpec {
             }
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("normal_rotate", "angle") => {
+                "Counterclockwise angle; the optional rotation map modulates it by covered luminance."
+            }
+            (
+                "normal_rotate" | "normal_transform" | "normal_world" | "height_normal_blend",
+                "format",
+            ) => "DirectX stores the opposite sign in green relative to OpenGL.",
+            ("normal_transform", "x" | "y") => "Translation in UV units.",
+            ("normal_transform", "angle") => {
+                "Counterclockwise rotation of both the image and the normals."
+            }
+            ("normal_transform", "scale_x" | "scale_y") => {
+                "Image scale; stretching an axis makes relief slopes shallower along it."
+            }
+            ("normal_world", "width" | "height") => {
+                "Physical extent of the texture along that axis in centimeters."
+            }
+            ("normal_world", "depth") => "Centimeters between height values zero and one.",
+            ("normal_world", "sampling") => {
+                "Central uses four neighbors; Sobel adds diagonal taps to smooth the derivative."
+            }
+            ("height_normal_blend", "strength") => {
+                "Scales the slope derived from the height input before reorientation."
             }
             ("hdr_viewer", "low") => {
                 "Negative value at which the cyan highlight reaches full intensity."
