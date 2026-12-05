@@ -2001,8 +2001,14 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
-            "transform" | "normal_transform" => {
-                let normal = pass.kind == "normal_transform";
+            "transform" | "normal_transform" | "material_transform" => {
+                let material = pass.kind == "material_transform";
+                let normal =
+                    pass.kind == "normal_transform" || (material && pass.output == "normal");
+                let port = if material { pass.output } else { "in" };
+                if material && !pass.inputs.contains_key(port) {
+                    return draw(dest, 80, 0, default_material_channel(port), z, blank, false);
+                }
                 let (s, c) = n("angle").to_radians().sin_cos();
                 draw(
                     dest,
@@ -2013,9 +2019,13 @@ impl Pipeline {
                         s,
                         c,
                         if normal { choice("format") as f32 } else { 0.0 },
-                        0.0,
+                        if material {
+                            choice("boundary") as f32
+                        } else {
+                            0.0
+                        },
                     ],
-                    [input("in"), empty, empty],
+                    [input(port), empty, empty],
                     false,
                 )
             }
@@ -2045,6 +2055,42 @@ impl Pipeline {
                     false,
                 )
             }
+            "dielectric_f0" => {
+                let ior = match choice("preset") {
+                    1 => 1.333,
+                    2 => 1.31,
+                    3 => 1.52,
+                    4 => 1.49,
+                    _ => n("ior"),
+                };
+                draw(
+                    dest,
+                    81,
+                    0,
+                    [ior, n("incident"), 0.0, 0.0],
+                    z,
+                    [input("ior_map"), empty, empty],
+                    pass.inputs.contains_key("ior_map"),
+                )
+            }
+            "albedo_check" => draw(
+                dest,
+                81,
+                match pass.output {
+                    "diagnostic" => 2,
+                    "invalid" => 3,
+                    _ => 1,
+                },
+                [
+                    n("dielectric_min"),
+                    n("dielectric_max"),
+                    n("metal_min"),
+                    n("tolerance"),
+                ],
+                [n("strength"), 0.0, 0.0, 0.0],
+                [input("base_color"), input("base_metalness"), empty],
+                pass.inputs.contains_key("base_metalness"),
+            ),
             "material_channels" => {
                 let channel = pass.output;
                 let fallback = match field(pass, channel) {

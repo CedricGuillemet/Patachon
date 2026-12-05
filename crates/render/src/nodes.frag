@@ -1455,6 +1455,31 @@ vec4 material_maps() {
     if (sum.a<=0.0) return vec4(0);
     return vec4(0.5+0.5*normal_or(2.0*sum.rgb/sum.a-1.0,vec3(0,0,1)),sum.a);
 }
+vec4 material_calibration() {
+    if (mode==0) {
+        vec4 ior=texture(a,uv);
+        float dst=has_mask!=0 && ior.a>0.0 ? 1.0+4.0*clamp(luminance(ior.rgb),0.0,1.0) : p.x;
+        float ratio=(dst-p.y)/(dst+p.y);
+        return vec4(vec3(ratio*ratio),1);
+    }
+    vec4 src=texture(a,uv);
+    if (src.a<=0.0) return mode==3 ? vec4(0,0,0,1) : src;
+    bool metallic=has_mask!=0 && map_at(b,uv)>=0.5;
+    vec3 bounded=clamp(src.rgb,0.0,1.0);
+    float peak=max(bounded.r,max(bounded.g,bounded.b));
+    float score=metallic ? peak : luminance(bounded);
+    float lo=metallic ? p.z : min(p.x,p.y), hi=metallic ? 1.0 : max(p.x,p.y);
+    bool too_dark=score<lo-p.w || any(lessThan(src.rgb,vec3(-p.w)));
+    bool too_bright=score>hi+p.w || any(greaterThan(src.rgb,vec3(1.0+p.w)));
+    bool invalid=too_dark || too_bright;
+    if (mode==2) return vec4(too_bright ? vec3(1,0,0) : (too_dark ? vec3(0,0,1) : vec3(0,1,0)),src.a);
+    if (mode==3) return vec4(vec3(float(invalid)*src.a),1);
+    if (!invalid || q.x==0.0) return src;
+    vec3 corrected=bounded;
+    if (score<lo) corrected=mix(bounded,vec3(1),(lo-score)/(1.0-score));
+    else if (score>hi) corrected=bounded*hi/score;
+    return vec4(mix(src.rgb,corrected,q.x),src.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1539,6 +1564,8 @@ void main() {
         color=vec4(vec3(baked_mask()),1);
     } else if (op==80) {
         color=material_maps();
+    } else if (op==81) {
+        color=material_calibration();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
@@ -1688,10 +1715,11 @@ void main() {
     } else if (op==13) {
         vec2 point=uv-0.5-p.xy;
         vec2 sample_uv=mat2(q.y,-q.x,q.x,q.y)*point/p.zw+0.5;
-        if (any(lessThan(sample_uv,vec2(0))) || any(greaterThan(sample_uv,vec2(1)))) {
+        bool repeat_map=q.w>0.5;
+        if (!repeat_map && (any(lessThan(sample_uv,vec2(0))) || any(greaterThan(sample_uv,vec2(1))))) {
             color=vec4(0);
         } else {
-            color=texture(a,sample_uv);
+            color=repeat_map ? sample_repeat(sample_uv,true) : texture(a,sample_uv);
             if (mode==1) {
                 vec3 flip=normal_convention(q.z), n=decoded_normal(color.rgb)*flip;
                 n.xy=mat2(q.y,q.x,-q.x,q.y)*(n.xy/p.zw);

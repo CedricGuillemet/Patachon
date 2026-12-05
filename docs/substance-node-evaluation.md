@@ -59,10 +59,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 45 | 87 | 1 | 137 |
 | Filters | 3 | 97 | 19 | 5 | 124 |
-| Material filters | 0 | 5 | 29 | 0 | 34 |
+| Material filters | 0 | 9 | 25 | 0 | 34 |
 | Mesh based generators | 0 | 5 | 31 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **155** | **167** | **19** | **348** |
+| **Total** | **7** | **159** | **163** | **19** | **348** |
 
 ## Texture generators
 
@@ -401,7 +401,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Material Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/transforms-material/material-transform) | Later | Apply a shared UV transform, blend or selection across named material channels with defaults and data-aware compositing. |
+| [Material Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/transforms-material/material-transform) | Now (pass) | [Material Transform](nodes/material_transform.md) gives all eight maps one UV transform and adjusts encoded normals for rotation and scale. |
 
 ### Blending (Material) (5)
 
@@ -419,9 +419,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | --- | --- |
 | [BaseColor / Metallic / Roughness converter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/basecolor-metallic-roughness-converter) | Later | Add explicit PBR channel outputs; the existing OpenPBR swatch is not a map bundle. |
 | [Base Material](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/base-material) | Now (pass) | [Material Channels](nodes/material_channels.md) exposes eight metallic/roughness outputs with uniform defaults and independent input overrides, rather than a packed material wire or specular/glossiness presets. |
-| [PBR Albedo Safe Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-albedo-safe-color) | Later | Implement reference-range policies in linear color and provide a clear diagnostic output. |
-| [PBR BaseColor / Metallic Validate](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-basecolor-metallic-validate) | Later | Implement reference-range policies in linear color and provide a clear diagnostic output. |
-| [PBR Dielectric F0](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-dielectric-f0) | Later | Use original physical conversion or independently sourced optical constants with documented working space. |
+| [PBR Albedo Safe Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-albedo-safe-color) | Now (pass) | [PBR Albedo Check](nodes/albedo_check.md) optionally corrects values using adjustable linear luminance or peak metal reflectance ranges. These are heuristics, not standards compliance. |
+| [PBR BaseColor / Metallic Validate](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-basecolor-metallic-validate) | Now (pass) | [PBR Albedo Check](nodes/albedo_check.md) also emits a diagnostic color map and a separately routable invalid mask; metalness of at least 0.5 selects the metallic policy. |
+| [PBR Dielectric F0](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-dielectric-f0) | Now (pass) | [Dielectric F0](nodes/dielectric_f0.md) computes linear Fresnel reflectance from the incident and transmitted IOR, with representative presets and optional IOR map. |
 | [PBR Metal Reflectance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-metal-reflectance) | Later | Use original physical conversion or independently sourced optical constants with documented working space. |
 | [PBR Render](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-render) | Later | An in-graph texture renderer: requires material channels, HDR environment sampling and a GPU render-to-texture pass. |
 | [PBR Render Mapping](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-render-mapping) | Later | Requires `PBR Render` UV output and a mapping pass that preserves the selected channel's meaning. |

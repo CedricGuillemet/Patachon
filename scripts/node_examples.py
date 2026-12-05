@@ -51,6 +51,15 @@ LIBRARY_EXAMPLES = {
         "color_b": [0.32, 0.58, 0.24, 1],
     }), {"specular_roughness": 0.65}),
     "material_blend": (None, {"mode": "Height", "width": 0.18}),
+    "material_transform": (("checker", {
+        "columns": 5, "rows": 5, "color_a": [0.2, 0.37, 0.08, 1],
+        "color_b": [0.85, 0.7, 0.31, 1],
+    }), {"angle": 24, "scale_x": 0.62, "scale_y": 0.78, "boundary": "Repeat"}),
+    "dielectric_f0": (("linear_gradient", {"angle": 38}), {}),
+    "albedo_check": (("checker", {
+        "columns": 5, "rows": 5, "color_a": [0.008, 0.01, 0.004, 1],
+        "color_b": [0.89, 0.92, 0.97, 1],
+    }), {"dielectric_min": 0.15, "dielectric_max": 0.7}),
     "material_selector": (("glsl", {"source": (
         "vec4 material(vec2 uv) { vec2 t=fract(uv*2.0); "
         "if (length(t-0.5)<0.23) return vec4(0,0,1,1); "
@@ -341,7 +350,9 @@ def library_example(kind, add, connect):
                      "volume_gradient": "position", "volume_mask": "position",
                      "triplanar": "position", "planar_projection": "position",
                      "material_selector": "id_map", "position_falloff": "position",
-                     "normal_light": "normal", "material_channels": "base_color"}.get(kind, "in")
+                     "normal_light": "normal", "material_channels": "base_color",
+                     "material_transform": "base_color", "dielectric_f0": "ior_map",
+                     "albedo_check": "base_color"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])

@@ -1413,6 +1413,49 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "material_transform",
+        title: "Material Transform",
+        category: "Material",
+        inputs: MATERIAL_MAPS,
+        fields: &[
+            ("x", "Offset X", N(0.0, -0.5, 0.5)),
+            ("y", "Offset Y", N(0.0, -0.5, 0.5)),
+            ("angle", "Rotation", N(0.0, -180.0, 180.0)),
+            ("scale_x", "Scale X", N(1.0, 0.05, 4.0)),
+            ("scale_y", "Scale Y", N(1.0, 0.05, 4.0)),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+            ("boundary", "Boundary", C(0, &["Transparent", "Repeat"])),
+        ],
+    },
+    NodeSpec {
+        kind: "dielectric_f0",
+        title: "Dielectric F0",
+        category: "Material",
+        inputs: &["ior_map"],
+        fields: &[
+            (
+                "preset",
+                "Material",
+                C(0, &["Custom", "Water", "Ice", "Glass", "Acrylic"]),
+            ),
+            ("ior", "Index of refraction", N(1.5, 1.0, 5.0)),
+            ("incident", "Incident index", N(1.0, 1.0, 5.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "albedo_check",
+        title: "PBR Albedo Check",
+        category: "Material",
+        inputs: &["base_color", "base_metalness"],
+        fields: &[
+            ("dielectric_min", "Dielectric minimum", N(0.03, 0.0, 1.0)),
+            ("dielectric_max", "Dielectric maximum", N(0.8, 0.0, 1.0)),
+            ("metal_min", "Metal minimum", N(0.6, 0.0, 1.0)),
+            ("tolerance", "Tolerance", N(0.0, 0.0, 0.5)),
+            ("strength", "Correction", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "material_selector",
         title: "Material Selector",
         category: "Material",
@@ -1929,7 +1972,8 @@ pub fn spec(kind: &str) -> Option<&'static NodeSpec> {
 impl NodeSpec {
     pub fn outputs(&self) -> &'static [&'static str] {
         match self.kind {
-            "material_channels" => MATERIAL_MAPS,
+            "material_channels" | "material_transform" => MATERIAL_MAPS,
+            "albedo_check" => &["out", "diagnostic", "invalid"],
             "material_blend" => &[
                 "base_color",
                 "base_metalness",
@@ -2171,6 +2215,15 @@ impl NodeSpec {
             }
             "material_blend" => {
                 "Blend two sets of metallic/roughness maps under one mask or height comparison, or switch all the maps together. Normals are mixed and renormalized; unconnected slots use Material Channels defaults."
+            }
+            "material_transform" => {
+                "Apply one UV transform to every material map, including adjusting the tangent-space normal for rotation and scale. Unconnected channels use Material Channels defaults."
+            }
+            "dielectric_f0" => {
+                "Compute normal-incidence reflectance from the ratio of two non-absorbing indices of refraction. Material indices are illustrative and can vary by wavelength."
+            }
+            "albedo_check" => {
+                "Check and optionally correct linear RGB against editable material heuristics. Diagnostic colors: blue too dark, red too bright, green in range. This is not a physical validity guarantee."
             }
             "material_selector" => {
                 "Make a union mask for up to four colors in a material ID map. The graph texels are read without interpolation, but upstream resampling cannot be undone."
@@ -2937,6 +2990,31 @@ impl NodeSpec {
             ("mirror", "source") => {
                 "Choose which half remains unchanged; the opposite half is reflected from it."
             }
+            ("material_transform", "format") => {
+                "Tangent-space normal Y convention. Does not affect the other material maps."
+            }
+            ("material_transform", "boundary") => {
+                "Fill with transparent black outside or repeat every map on both axes."
+            }
+            ("dielectric_f0", "preset") => {
+                "Use a representative IOR or the custom IOR. A connected IOR map overrides both."
+            }
+            ("dielectric_f0", "ior") => {
+                "Custom transmitted index. A connected map scales grayscale [0,1] to IOR [1,5]."
+            }
+            ("dielectric_f0", "incident") => {
+                "Index of the medium the light originates in. Air is approximately one."
+            }
+            ("albedo_check", "dielectric_min" | "dielectric_max") => {
+                "Accepted linear luminance for nonmetallic texels; the two bounds are sorted."
+            }
+            ("albedo_check", "metal_min") => {
+                "Minimum peak linear RGB reflectance for metallic texels. The upper bound is one."
+            }
+            ("albedo_check", "tolerance") => "Ignore this distance outside the selected ranges.",
+            ("albedo_check", "strength") => {
+                "Correction strength. Does not change the diagnostic or invalid outputs."
+            }
             ("material_blend", "mode") => {
                 "Use the mask (white when unconnected), compare heights, or forward only A or B."
             }
@@ -3130,11 +3208,17 @@ impl NodeSpec {
             ("alpha_association", "direction") => {
                 "Multiply RGB by alpha or divide it out. A zero-alpha pixel becomes transparent black when divided."
             }
-            ("transform", "x") => "Horizontal translation in UV units, positive to the right.",
-            ("transform", "y") => "Vertical translation in UV units, positive upward.",
-            ("transform", "angle") => "Counterclockwise rotation in degrees.",
-            ("transform", "scale_x") => "Width multiplier before rotation.",
-            ("transform", "scale_y") => "Height multiplier before rotation.",
+            ("transform" | "material_transform", "x") => {
+                "Horizontal translation in UV units, positive to the right."
+            }
+            ("transform" | "material_transform", "y") => {
+                "Vertical translation in UV units, positive upward."
+            }
+            ("transform" | "material_transform", "angle") => {
+                "Counterclockwise rotation in degrees."
+            }
+            ("transform" | "material_transform", "scale_x") => "Width multiplier before rotation.",
+            ("transform" | "material_transform", "scale_y") => "Height multiplier before rotation.",
             (_, "x") => "Horizontal center in normalized UV coordinates.",
             (_, "y") => "Vertical center in normalized UV coordinates, measured from the bottom.",
             ("rectangle", "width") => "Total rectangle width in UV units.",
