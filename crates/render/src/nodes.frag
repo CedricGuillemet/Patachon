@@ -1848,6 +1848,12 @@ void main() {
         float coarse=luminance(texture(b,uv).rgb);
         float detail=0.5+0.5*(luminance(src.rgb)-coarse);
         color=vec4(vec3(mode==0 ? coarse : detail),src.a);
+    } else if (op==96) {
+        vec4 src=texture(a,uv);
+        if (p.x<=0.0 || src.a<=0.0) { color=src; return; }
+        float coarse=luminance(texture(b,uv).rgb);
+        float correction=mode==0 ? p.y-coarse : coarse-luminance(src.rgb);
+        color=vec4(max(vec3(0.0),src.rgb+correction*p.x),src.a);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

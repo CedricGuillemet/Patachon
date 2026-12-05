@@ -1160,6 +1160,22 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "lighting_cancel",
+        title: "Lighting Cancellation",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            (
+                "band",
+                "Remove",
+                C(0, &["Low frequencies", "High frequencies"]),
+            ),
+            ("radius", "Radius (pixels)", N(16.0, 0.0, 64.0)),
+            ("strength", "Strength", N(1.0, 0.0, 1.0)),
+            ("target", "Target luminance", N(0.5, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "height_frequencies",
         title: "Height Frequencies",
         category: "Filters",
@@ -2318,6 +2334,9 @@ impl NodeSpec {
             "gradient_map" => {
                 "Use linear luminance to sample a horizontal ramp image or interpolate three editable color stops."
             }
+            "lighting_cancel" => {
+                "Reduce estimated lighting in linear RGB without directly blurring color. Low frequencies replace broad luminance with a target; high frequencies smooth local luminance. Both modes can also remove image detail in the selected band."
+            }
             "height_frequencies" => {
                 "Separate a normalized height map into a smooth Gaussian base and a fine residual, both as grayscale textures. Detail is centered on midgray; reconstruct height as coarse + 2 × detail − 1. Both outputs retain the input alpha."
             }
@@ -3128,6 +3147,16 @@ impl NodeSpec {
             ("bevel", "format") => "DirectX inverts the normal output's green channel.",
             ("highpass", "mode") => {
                 "Choose neutral-centered RGB or grayscale detail, or retain color while canceling low-frequency luminance."
+            }
+            ("lighting_cancel", "band") => {
+                "Low frequencies flatten broad illumination; high frequencies suppress fine luminance detail while keeping broad shading."
+            }
+            ("lighting_cancel", "radius") => {
+                "Gaussian support radius in pixels. A radius below half a pixel bypasses correction."
+            }
+            ("lighting_cancel", "strength") => "Fraction of the estimated lighting to cancel.",
+            ("lighting_cancel", "target") => {
+                "Replacement luminance for low-frequency shading. Unused in High frequencies mode."
             }
             ("height_frequencies", "radius") => {
                 "Gaussian support radius in pixels. Zero preserves the input height on coarse and yields neutral midgray detail."

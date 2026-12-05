@@ -919,7 +919,7 @@ impl Pipeline {
                     pass.inputs.contains_key("ramp"),
                 )
             }
-            "height_frequencies" | "highpass" => {
+            "lighting_cancel" | "height_frequencies" | "highpass" => {
                 let radius = n("radius");
                 let source = input("in");
                 let low = if radius >= 0.5 {
@@ -931,20 +931,21 @@ impl Pipeline {
                 } else {
                     source
                 };
-                let split = pass.kind == "height_frequencies";
-                draw(
-                    dest,
-                    if split { 95 } else { 35 },
-                    if split {
-                        i32::from(pass.output == "detail")
-                    } else {
-                        choice("mode")
-                    },
-                    [if split { 0.0 } else { n("strength") }, 0.0, 0.0, 0.0],
-                    z,
-                    [source, low, empty],
-                    false,
-                )
+                let (op, mode, params) = match pass.kind.as_str() {
+                    "lighting_cancel" => (
+                        96,
+                        choice("band"),
+                        [
+                            if radius >= 0.5 { n("strength") } else { 0.0 },
+                            n("target"),
+                            0.0,
+                            0.0,
+                        ],
+                    ),
+                    "height_frequencies" => (95, i32::from(pass.output == "detail"), z),
+                    _ => (35, choice("mode"), [n("strength"), 0.0, 0.0, 0.0]),
+                };
+                draw(dest, op, mode, params, z, [source, low, empty], false)
             }
             "curvature_smooth" => draw(
                 dest,

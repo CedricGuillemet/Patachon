@@ -33,6 +33,7 @@
 - [Hue / Saturation / Lightness](hsl.md) — [example JSON](../examples/hsl.json) · [node](images/hsl.png) · [graph](images/hsl-graph.png) · [output](images/hsl-output.png)
 - [Invert](invert.md) — [example JSON](../examples/invert.json) · [node](images/invert.png) · [graph](images/invert-graph.png) · [output](images/invert-output.png)
 - [Levels](levels.md) — [example JSON](../examples/levels.json) · [node](images/levels.png) · [graph](images/levels-graph.png) · [output](images/levels-output.png)
+- [Lighting Cancellation](lighting_cancel.md) — [example JSON](../examples/lighting_cancel.json) · [node](images/lighting_cancel.png) · [graph](images/lighting_cancel-graph.png) · [output](images/lighting_cancel-output.png)
 - [Mask Distance](mask_distance.md) — [example JSON](../examples/mask_distance.json) · [node](images/mask_distance.png) · [graph](images/mask_distance-graph.png) · [output](images/mask_distance-output.png)
 - [Min Max](min_max.md) — [example JSON](../examples/min_max.json) · [node](images/min_max.png) · [graph](images/min_max-graph.png) · [output](images/min_max-output.png)
 - [Non-Uniform Blur](nonuniform_blur.md) — [example JSON](../examples/nonuniform_blur.json) · [node](images/nonuniform_blur.png) · [graph](images/nonuniform_blur-graph.png) · [output](images/nonuniform_blur-output.png)

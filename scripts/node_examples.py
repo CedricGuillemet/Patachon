@@ -231,6 +231,11 @@ LIBRARY_EXAMPLES = {
         "columns": 6, "rows": 6, "color_a": [0.65, 0.27, 0.11, 1],
         "color_b": [0.24, 0.09, 0.04, 1],
     }), {"target": [0.16, 0.44, 0.82]}),
+    "lighting_cancel": (("glsl", {"source": (
+        "vec4 material(vec2 uv){float shadow=0.25*uv.x+0.14*sin(uv.y*150.0);"
+        "vec3 albedo=mix(vec3(.58,.34,.26),vec3(.28,.48,.56),smoothstep(.32,.68,uv.y));"
+        "return vec4(albedo+shadow,1.0);}"
+    )}), {"radius": 32, "strength": 0.95, "target": 0.51}),
     "height_frequencies": (("glsl", {"source": (
         "vec4 material(vec2 uv){float slope=0.25+0.50*uv.x;"
         "float grain=0.18*sin(uv.x*226.0)*sin(uv.y*163.0);"

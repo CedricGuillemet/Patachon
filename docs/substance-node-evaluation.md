@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 101 | 15 | 5 | 124 |
+| Filters | 3 | 103 | 13 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **191** | **131** | **19** | **348** |
+| **Total** | **7** | **193** | **129** | **19** | **348** |
 
 ## Texture generators
 
@@ -239,8 +239,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Histogram Select](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-select) | Now (pass) | Histogram Select isolates a luminance band with adjustable falloff. |
 | [Histogram Shift](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/histogram-shift) | Now (pass) | Histogram Shift cyclically offsets the luminance range. |
 | [Invert](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/invert) | Now (pass) | `Invert` is an original GPU color inversion filter; not a preset/parameter clone. |
-| [Lighting Cancel High Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-high-frequencies) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
-| [Lighting Cancel Low Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-low-frequencies) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
+| [Lighting Cancel High Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-high-frequencies) | Now (pass) | [Lighting Cancellation](nodes/lighting_cancel.md) suppresses fine luminance detail with a Gaussian estimate while retaining channel differences unless clipped at zero. |
+| [Lighting Cancel Low Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-low-frequencies) | Now (pass) | [Lighting Cancellation](nodes/lighting_cancel.md) replaces broad luminance with a constant target while retaining the fine luminance residual. |
 | [Luminance Highpass](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/luminance-highpass) | Now (pass) | The Cancel Lighting mode of Highpass corrects luminance while retaining RGB channel differences before clamping. |
 | [Min Max](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/min-max) | Now (pass) | Min Max provides separate constant-texture outputs, rather than a scalar value type; wire them to Levels' endpoint maps. |
 | [Pow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/pow) | Now (pass) | Power raises the nonnegative RGB channels to an exponent and preserves alpha. |

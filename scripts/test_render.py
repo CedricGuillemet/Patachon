@@ -1495,6 +1495,43 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def lighting_cancel_regression():
+    graph = patachon.Graph()
+    source = graph.add_node("glsl")
+    graph.set_parameter(source, "source", (
+        "vec4 material(vec2 uv){float detail=0.08*(2.0*mod(floor(uv.x*256.0),2.0)-1.0);"
+        "return vec4(vec3(0.36,0.26,0.21)+0.30*uv.x+detail,0.65);}"
+    ))
+    cancel = graph.add_node("lighting_cancel")
+    graph.connect(source, cancel, "in")
+
+    def render(node=cancel):
+        return decoded(graph.node_png(node))
+
+    def red(image, x):
+        return image.getpixel((x, 128))[0]
+
+    original = render(source)
+    low = render()
+    assert abs(red(low, 32) - red(low, 224)) <= 2
+    assert red(low, 129) - red(low, 128) >= 37
+    graph.set_parameter(cancel, "band", "High frequencies")
+    high = render()
+    assert red(high, 224) - red(high, 32) >= 55
+    assert abs(red(high, 129) - red(high, 128)) <= 1
+    for frame in (low, high):
+        for x in (32, 128, 224):
+            r, g, b, a = frame.getpixel((x, 128))
+            assert abs(r - g - 25.5) <= 1 and abs(g - b - 12.75) <= 1
+            assert a == original.getpixel((x, 128))[3]
+    graph.set_parameter(cancel, "band", "Low frequencies")
+    graph.set_parameter(cancel, "strength", 0)
+    assert render().tobytes() == original.tobytes()
+    graph.set_parameter(cancel, "strength", 1)
+    graph.set_parameter(cancel, "radius", 0)
+    assert render().tobytes() == original.tobytes()
+
+
 def height_frequencies_regression():
     graph = patachon.Graph()
     height = graph.add_node("glsl")
@@ -1654,6 +1691,7 @@ def regression(work, store):
     hald_regression(work)
     ao_cancellation_regression()
     height_frequencies_regression()
+    lighting_cancel_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")
