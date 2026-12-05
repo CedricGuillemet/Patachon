@@ -1067,6 +1067,18 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "shadow_mask",
+        title: "Shadow Mask",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("distance", "Distance (pixels)", N(24.0, 0.0, 128.0)),
+            ("angle", "Direction", N(-45.0, -180.0, 180.0)),
+            ("softness", "Softness (pixels)", N(8.0, 0.0, 64.0)),
+            ("threshold", "Mask threshold", N(0.5, 0.01, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "shape_effect",
         title: "Shape Effect",
         category: "Filters",
@@ -2277,6 +2289,9 @@ impl NodeSpec {
             "region_mapper" => {
                 "Project a copy of the pattern into every Flood Fill region's bounding rectangle."
             }
+            "shadow_mask" => {
+                "Generate only the opaque grayscale shadow mask from an alpha-weighted luminance silhouette. The shifted shadow can have hard or soft edges and is clipped at the image boundary."
+            }
             "shape_effect" => {
                 "Render a colored stroke, soft glow, or offset shadow from luminance or alpha, and composite it with the source in straight RGBA."
             }
@@ -2907,6 +2922,18 @@ impl NodeSpec {
             }
             ("region_mapper", "scale") => {
                 "Pattern size relative to each region, centered in its bounds."
+            }
+            ("shadow_mask", "distance") => {
+                "Move the shadow by this many pixels, rounded to whole-pixel offsets."
+            }
+            ("shadow_mask", "angle") => {
+                "Direction of the shadow offset in degrees. Zero points right; positive turns upward."
+            }
+            ("shadow_mask", "softness") => {
+                "Distance beyond the shifted silhouette over which the mask fades to black. Zero gives a hard edge."
+            }
+            ("shadow_mask", "threshold") => {
+                "Minimum covered luminance counted as part of the silhouette."
             }
             ("shape_effect", "mode") => {
                 "Choose a hard outline, softly fading glow, or translated glow behind the shape."

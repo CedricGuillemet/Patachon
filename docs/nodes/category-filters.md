@@ -45,6 +45,7 @@
 - [Replace Color](replace_color.md) — [example JSON](../examples/replace_color.json) · [node](images/replace_color.png) · [graph](images/replace_color-graph.png) · [output](images/replace_color-output.png)
 - [Replace Color Range](replace_color_range.md) — [example JSON](../examples/replace_color_range.json) · [node](images/replace_color_range.png) · [graph](images/replace_color_range-graph.png) · [output](images/replace_color_range-output.png)
 - [Scatter Mask](scatter_mask.md) — [example JSON](../examples/scatter_mask.json) · [node](images/scatter_mask.png) · [graph](images/scatter_mask-graph.png) · [output](images/scatter_mask-output.png)
+- [Shadow Mask](shadow_mask.md) — [example JSON](../examples/shadow_mask.json) · [node](images/shadow_mask.png) · [graph](images/shadow_mask-graph.png) · [output](images/shadow_mask-output.png)
 - [Shape Effect](shape_effect.md) — [example JSON](../examples/shape_effect.json) · [node](images/shape_effect.png) · [graph](images/shape_effect-graph.png) · [output](images/shape_effect-output.png)
 - [Sharpen](sharpen.md) — [example JSON](../examples/sharpen.json) · [node](images/sharpen.png) · [graph](images/sharpen-graph.png) · [output](images/sharpen-output.png)
 - [Slope Blur](slope_blur.md) — [example JSON](../examples/slope_blur.json) · [node](images/slope_blur.png) · [graph](images/slope_blur-graph.png) · [output](images/slope_blur-output.png)

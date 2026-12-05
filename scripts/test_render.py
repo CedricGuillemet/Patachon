@@ -548,6 +548,28 @@ def library_regression():
         "vec4 material(vec2 uv){vec2 p=step(abs(uv-0.5),vec2(0.25));"
         "return vec4(vec3(p.x*p.y),1);}"
     ))
+    shadow = add("shadow_mask", distance=32, angle=0, softness=0)
+    graph.connect(box, shadow, "in")
+    shifted = render(shadow)
+    assert shifted.getpixel((95, 128)) == (0, 0, 0, 255)
+    assert shifted.getpixel((96, 128)) == (255, 255, 255, 255)
+    assert shifted.getpixel((223, 128))[0] == 255
+    assert shifted.getpixel((224, 128))[0] == 0
+    graph.set_parameter(shadow, "softness", 12)
+    soft = render(shadow)
+    assert 135 <= soft.getpixel((90, 128))[0] <= 150
+    assert soft.getpixel((83, 128))[0] == 0
+    graph.set_parameter(shadow, "angle", 90)
+    up = render(shadow)
+    assert up.getpixel((128, 40))[0] == 255
+    assert up.getpixel((128, 178))[0] == 0
+    full = add("solid", color=[1, 1, 1, 0.4])
+    graph.connect(full, shadow, "in")
+    assert render(shadow).getextrema() == ((0, 0), (0, 0), (0, 0), (255, 255))
+    graph.set_parameter(shadow, "threshold", 0.3)
+    clipped = render(shadow)
+    assert clipped.getpixel((128, 128))[0] == 255
+    assert clipped.getpixel((128, 250))[0] == 0
     distance = add("mask_distance", radius=8)
     bevel = add("bevel", width=8, profile="Linear")
     normal_out = add("invert", amount=0)

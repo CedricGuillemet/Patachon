@@ -805,6 +805,25 @@ impl Pipeline {
                     )
                 }
             }
+            "shadow_mask" => {
+                let field = self.mask_distance(input("in"), n("threshold"), false)?;
+                let angle = n("angle").to_radians();
+                let distance = n("distance");
+                draw(
+                    dest,
+                    94,
+                    0,
+                    [
+                        (distance * angle.cos()).round(),
+                        (distance * angle.sin()).round(),
+                        n("softness"),
+                        0.0,
+                    ],
+                    z,
+                    [field, empty, empty],
+                    false,
+                )
+            }
             "shape_effect" => {
                 let source = input("in");
                 let alpha = choice("source") == 1;

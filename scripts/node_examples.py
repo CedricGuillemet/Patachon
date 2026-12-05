@@ -265,6 +265,9 @@ LIBRARY_EXAMPLES = {
         "shape": "Cylinder", "center": [0.5, 0.55, 0.83], "radius_x": 0.33,
         "radius_y": 0.15, "rotation_x": 25, "rotation_z": 35, "feather": 0.26,
     }),
+    "shadow_mask": (("shape", {"shape": "NGon", "sides": 6, "width": 0.48, "height": 0.48}), {
+        "distance": 34, "angle": -38, "softness": 17,
+    }),
     "shape_effect": (("shape", {"shape": "Heart", "width": 0.63, "height": 0.55}), {
         "mode": "Drop Shadow", "radius": 24, "offset_x": 12, "offset_y": -15, "opacity": 0.85,
         "effect_color": [0.08, 0.03, 0.21], "fill_color": [1, 0.25, 0.08],

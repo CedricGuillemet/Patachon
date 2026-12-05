@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 99 | 17 | 5 | 124 |
+| Filters | 3 | 100 | 16 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **189** | **133** | **19** | **348** |
+| **Total** | **7** | **190** | **132** | **19** | **348** |
 
 ## Texture generators
 
@@ -322,7 +322,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Reaction Diffusion Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/reaction-diffusion-fast) | Now (pass) | Reaction Diffusion runs a bounded Gray-Scott simulation from a luminance seed on the GPU; it uses an original solver. |
 | [RT Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-shadow) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 | [RT Irradiance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-irradiance) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
-| [Shadows (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shadows-filter-node) | Later | Compose separable blur or distance fields with masks and controlled offsets; define alpha behavior. |
+| [Shadows (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shadows-filter-node) | Now (pass) | [Shadow Mask](nodes/shadow_mask.md) isolates an opaque grayscale distance-field shadow with adjustable displacement and edge softness. It does not composite the source or trace height-field lighting. |
 | [Shape Drop Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-drop-shadow) | Now (pass) | Shape Effect composites a translated, fading shadow behind mask or alpha inputs. |
 | [Shape Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-glow) | Now (pass) | Shape Effect supports inner and outer glows with color, spread, and opacity. |
 | [Shape Stroke](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-stroke) | Now (pass) | Shape Effect composites a colored inner or outer stroke based on estimated edge distance. |

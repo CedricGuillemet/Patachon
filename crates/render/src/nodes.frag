@@ -1835,6 +1835,14 @@ void main() {
             corrected=max(vec3(0),mix(vec3(gray),corrected,1.0+p.x*p.z*(1.0-visibility)));
         }
         color=vec4(corrected,base.a);
+    } else if (op==94) {
+        ivec2 at=ivec2(gl_FragCoord.xy)-ivec2(p.xy);
+        float mask=0.0;
+        if (all(greaterThanEqual(at,ivec2(0))) && all(lessThan(at,textureSize(a,0)))) {
+            float sd=signed_distance_at(at);
+            mask=p.z>0.0 ? 1.0-smoothstep(0.0,p.z,-sd) : step(0.0,sd);
+        }
+        color=vec4(vec3(mask),1.0);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
