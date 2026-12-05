@@ -1,0 +1,93 @@
+name: Build and release
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.deleted != true
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-2022
+            archive: patachon-windows-x64.zip
+            binary: patachon.exe
+          - name: Linux x64
+            runner: ubuntu-22.04
+            archive: patachon-linux-x64.tar.gz
+            binary: patachon
+          - name: macOS Apple Silicon
+            runner: macos-15
+            archive: patachon-macos-arm64.tar.gz
+            binary: patachon
+          - name: macOS Intel
+            runner: macos-15-intel
+            archive: patachon-macos-x64.tar.gz
+            binary: patachon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libx11-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev
+      - name: Build
+        run: cargo build --release --locked -p patachon
+      - name: Test
+        run: cargo test --workspace --locked
+      - name: Prepare package
+        shell: bash
+        run: |
+          mkdir package
+          cp "target/release/${{ matrix.binary }}" package/
+          cp README.md crates/app/assets/GoogleSans-OFL.txt crates/app/assets/FontAwesome-LICENSE.txt package/
+      - name: Archive on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path package/* -DestinationPath "${{ matrix.archive }}"
+      - name: Archive on Unix
+        if: runner.os != 'Windows'
+        run: tar -czf "${{ matrix.archive }}" -C package .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: ${{ matrix.archive }}
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.deleted != true
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="build-${GITHUB_SHA}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" packages/* --clobber
+          else
+            gh release create "$tag" packages/* \
+              --target "$GITHUB_SHA" \
+              --title "Build ${GITHUB_SHA::12}" \
+              --generate-notes
+          fi

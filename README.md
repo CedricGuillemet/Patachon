@@ -9,6 +9,12 @@ cargo test --workspace --locked
 
 On Windows, install the Visual Studio C++ build tools and Windows SDK for the MSVC Rust toolchain, and use a graphics driver with OpenGL 3.3 core support. On macOS, install the Xcode command line tools; the app requests Apple's OpenGL 4.1 core profile. macOS rendering has not been verified.
 
+On Ubuntu, install `pkg-config`, `libx11-dev`, `libxkbcommon-dev`, `libwayland-dev`, and `libgl1-mesa-dev` before building. Running requires a graphical desktop and an OpenGL 3.3-capable driver.
+
+## Builds and releases
+
+Pull requests build and test on Windows x64, Linux x64, and both Apple Silicon and Intel macOS. A successful push to `main` (including a merged pull request) publishes a GitHub release tagged `build-<commit SHA>` with GitHub-generated release notes and archives for all four targets. Rerunning the workflow updates the assets on that commit's release. The macOS binaries are unsigned and not notarized; the Linux binary targets Ubuntu 22.04 or compatible systems. Releases require GitHub Actions to have permission to write repository contents.
+
 The editor opens with an editable example. **File → New** starts a blank material. Right-click the canvas or press **Tab** to search for a node, or drag one from the tile palette. **Images**, **Text**, and **Both** change the tiles. Dropping an input-capable node onto a link inserts it between the existing endpoints. Drag an output pin to an input pin to connect them. Drag a connected input to a different input to move its link, or drop it in empty space to disconnect. Click a link and press **Delete** to remove it. Use the wheel to zoom, middle-drag or drag in the minimap to pan, and Ctrl-click (or Shift-click) or drag a box to multi-select nodes.
 
 Use **Edit → Reorder Graph** to put each input immediately to the left of its nearest consumer in one undoable step. If an input feeds consumers in different columns, some links must span more than one column. Press **F** over the graph or choose **View → Frame Graph** to fit it in view. **Window** toggles the editor panels and opens **Options** to edit ImGui colors. Colors and window visibility save automatically to `options.json` in `%APPDATA%\Patachon` on Windows or `~/Library/Application Support/Patachon` on macOS. Set `PATACHON_CONFIG_DIR` to override the directory.
