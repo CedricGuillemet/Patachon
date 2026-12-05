@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 37 | 95 | 1 | 137 |
-| Filters | 3 | 63 | 53 | 5 | 124 |
+| Filters | 3 | 67 | 49 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **101** | **221** | **19** | **348** |
+| **Total** | **7** | **105** | **217** | **19** | **348** |
 
 ## Texture generators
 
@@ -329,8 +329,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Summed Area Table](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/summed-area-table) | Later | Needs GPU parallel scans, sufficient accumulator precision and a matching rectangle-query convention. |
 | [Swirl](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/swirl) | Now (pass) | Swirl uses inverse UV rotation with a smooth radial falloff. |
 | [Uber Emboss](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/uber-emboss) | Later | Compose shared gradients, lighting and optional gloss/specular data into a reusable filter. |
-| [Vector Morph](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/vector-morph) | Later | Build on Perturb/Transform with vector-map decoding, image-dependent sampling or nonlinear UV mappings. |
-| [Vector Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/vector-warp) | Later | Build on Perturb/Transform with vector-map decoding, image-dependent sampling or nonlinear UV mappings. |
+| [Vector Morph](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/vector-morph) | Now (pass) | Vector Warp in Clamp mode displaces pixels using signed RG and repeats the source edges instead of tiling. |
+| [Vector Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/vector-warp) | Now (pass) | Vector Warp resamples through a signed RG vector map with seamless repeat and OpenGL or DirectX Y orientation. |
 
 ### Normal Map (13)
 
@@ -362,7 +362,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
 | [3D Texture Offset](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/3d-texture-offset) | N/A | A slice-atlas volume pipeline: needs a common volume layout, 3D sampling and GPU volume passes, outside the 2D graph contract. |
-| [Auto Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/auto-crop) | Later | Reduce foreground bounds on GPU and use them in a resampling pass. |
+| [Auto Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/auto-crop) | Now (pass) | Auto Crop finds covered RGB or alpha bounds on the GPU and centers, fits, or fills the fixed square output; it does not change texture dimensions. |
 | [Cartesian To Polar](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/cartesian-to-polar) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Polar to Cartesian](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/polar-to-cartesian) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Clone (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/clone-filter-node) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
@@ -373,7 +373,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Safe Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/safe-transform) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Non-Square Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-square-transform) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Non-Uniform Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-uniform-rotation) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
-| [Skew](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/skew) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
+| [Skew](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/skew) | Now (pass) | Skew shears along either axis about the center or a corner, with transparent, repeat, or clamp boundaries. |
 | [Symmetry](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Symmetry Slice](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry-slice) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Trapezoid Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/trapezoid-transform) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |

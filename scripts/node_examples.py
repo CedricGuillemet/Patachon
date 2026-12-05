@@ -53,6 +53,11 @@ LIBRARY_EXAMPLES = {
     )}), {"operation": "Normalize"}),
     "mirror": (("shape", {"shape": "Heart", "width": 0.46, "height": 0.54, "x": 0.28}), {}),
     "swirl": (("checker", {"columns": 8, "rows": 8}), {"radius": 0.49, "angle": 235}),
+    "vector_warp": (("checker", {"columns": 8, "rows": 8}), {"amount": 0.22}),
+    "skew": (("checker", {"columns": 6, "rows": 6}), {"amount": 0.65}),
+    "auto_crop": (("shape", {
+        "shape": "Heart", "width": 0.37, "height": 0.61, "x": 0.29, "y": 0.61,
+    }), {"threshold": 0.1}),
     "blend": (None, {"blend": "Difference"}),
     "fractal_noise": (None, {"profile": "Clouds", "seed": 21, "scale": 6, "gain": 0.64}),
     "gaussian_noise": (None, {"seed": 11, "scale": 13, "deviation": 0.28}),
@@ -150,6 +155,16 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "vector_warp":
+        source = add(*upstream, [0, 20])
+        vectors = add("glsl", {"source": (
+            "vec4 material(vec2 uv) { return vec4(0.5+0.45*sin(12.56637*uv.y),"
+            "0.5+0.45*cos(12.56637*uv.x),0,1); }"
+        )}, [0, 240])
+        target = add(kind, params, [238, 20])
+        connect(source, target, "in")
+        connect(vectors, target, "vector")
+        return target
     if kind in {"region_color", "region_coordinates", "region_index", "region_mapper"}:
         tiles = add("tile_pattern", {"columns": 6, "rows": 6, "split": 0.5, "size": 0.74}, [0, 20])
         labels = add("flood_fill", {}, [236, 20])

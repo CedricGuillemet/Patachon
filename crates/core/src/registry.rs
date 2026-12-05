@@ -1097,6 +1097,57 @@ pub const NODES: &[NodeSpec] = &[
         )],
     },
     NodeSpec {
+        kind: "vector_warp",
+        title: "Vector Warp",
+        category: "Transforms",
+        inputs: &["in", "vector"],
+        fields: &[
+            ("amount", "Displacement", N(0.1, 0.0, 1.0)),
+            ("format", "Vector format", C(0, &["OpenGL", "DirectX"])),
+            ("boundary", "Boundary", C(0, &["Repeat", "Clamp"])),
+        ],
+    },
+    NodeSpec {
+        kind: "skew",
+        title: "Skew",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("axis", "Axis", C(0, &["Horizontal", "Vertical"])),
+            ("amount", "Amount", N(0.4, -1.0, 1.0)),
+            (
+                "align",
+                "Align",
+                C(0, &["Center", "Top left", "Bottom right"]),
+            ),
+            (
+                "boundary",
+                "Boundary",
+                C(0, &["Transparent", "Repeat", "Clamp"]),
+            ),
+        ],
+    },
+    NodeSpec {
+        kind: "auto_crop",
+        title: "Auto Crop",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            (
+                "mode",
+                "Mode",
+                C(1, &["Center", "Fit (keep ratio)", "Fill (stretch)"]),
+            ),
+            ("detect", "Detect using", C(0, &["Visible RGB", "Alpha"])),
+            ("threshold", "Threshold", N(0.0, 0.0, 1.0)),
+            (
+                "filter",
+                "Sample filter",
+                C(0, &["Auto", "Nearest", "Bilinear"]),
+            ),
+        ],
+    },
+    NodeSpec {
         kind: "swirl",
         title: "Swirl",
         category: "Transforms",
@@ -1517,6 +1568,13 @@ impl NodeSpec {
             "mirror" => {
                 "Copy one half of the image into the other by reflecting about the UV midpoint."
             }
+            "vector_warp" => {
+                "Sample the source at an offset from the vector map's signed RG channels. Clamp gives a non-tiling vector morph."
+            }
+            "skew" => "Shear the image about a horizontal or vertical alignment point.",
+            "auto_crop" => {
+                "Find visible content on the GPU and center, fit, or stretch its bounds into the square graph output."
+            }
             "swirl" => {
                 "Twist the input in a circular region. The rotation decreases smoothly to zero at the radius."
             }
@@ -1563,6 +1621,30 @@ impl NodeSpec {
             }
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("vector_warp", "amount") => {
+                "UV displacement at full channel magnitude. Middle gray is neutral."
+            }
+            ("vector_warp", "format") => {
+                "DirectX interprets green in the opposite direction from OpenGL."
+            }
+            ("vector_warp" | "skew", "boundary") => {
+                "How source coordinates outside the texture are sampled."
+            }
+            ("skew", "axis") => "Horizontal moves each row; Vertical moves each column.",
+            ("skew", "amount") => "Total signed displacement between opposite sides, in UV units.",
+            ("skew", "align") => "The reference point stays fixed while the opposite sides shear.",
+            ("auto_crop", "mode") => {
+                "Center keeps the original size; Fit keeps proportions; Fill stretches each axis independently."
+            }
+            ("auto_crop", "detect") => {
+                "Visible RGB measures the brightest straight channel times alpha. Alpha also includes opaque black."
+            }
+            ("auto_crop", "threshold") => {
+                "Pixels at or below this value are excluded from the bounding box."
+            }
+            ("auto_crop", "filter") => {
+                "Auto uses nearest when centering and bilinear when resizing."
             }
             ("region_index", "mode") => {
                 "Normalized divides the index by the region count. Packed RG stores the low byte in red and the high byte in green."

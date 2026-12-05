@@ -126,6 +126,43 @@ def library_regression():
     graph.set_parameter(normal, "strength", 0)
     near(normal, (128, 128, 255, 255))
 
+    uv_source = add("glsl", source="vec4 material(vec2 uv) { return vec4(uv,0,1); }")
+    vector = add("solid", color=[1, 0.75, 0, 0])
+    warp = add("vector_warp", amount=0.5)
+    graph.connect(uv_source, warp, "in")
+    assert graph.node_png(warp) == graph.node_png(uv_source)
+    graph.connect(vector, warp, "vector")
+    near(warp, (208, 239, 0, 255))
+    frame = render(warp)
+    assert frame.getpixel((192, 80))[0] == 64
+    graph.set_parameter(warp, "boundary", "Clamp")
+    assert render(warp).getpixel((192, 80))[0] == 255
+    graph.set_parameter(warp, "format", "DirectX")
+    near(warp, (208, 111, 0, 255))
+
+    skew = add("skew", amount=1)
+    graph.connect(uv_source, skew, "in")
+    near(skew, (33, 175, 0, 255))
+    assert render(skew).getpixel((0, 80)) == (0, 0, 0, 0)
+    graph.set_parameter(skew, "axis", "Vertical")
+    graph.set_parameter(skew, "align", "Top left")
+    near(skew, (80, 95, 0, 255))
+
+    postage = add("glsl", source=(
+        "vec4 material(vec2 uv){ivec2 px=ivec2(uv*256);"
+        "bool inside=px.x>=16&&px.x<80&&px.y>=136&&px.y<168;"
+        "return inside ? vec4(0,0,0,1) : vec4(0);}"
+    ))
+    crop = add("auto_crop", filter="Nearest")
+    graph.connect(postage, crop, "in")
+    assert render(crop).getbbox() is None
+    graph.set_parameter(crop, "detect", "Alpha")
+    assert render(crop).getbbox() == (0, 64, 256, 192)
+    graph.set_parameter(crop, "mode", "Center")
+    assert render(crop).getbbox() == (96, 112, 160, 144)
+    graph.set_parameter(crop, "mode", "Fill (stretch)")
+    assert render(crop).getbbox() == (0, 0, 256, 256)
+
     tone = add("solid", color=[0.25, 0.25, 0.25, 0.5])
     levels = add("levels", input_black=0.125, input_white=0.625, gamma=2,
                  output_black=0.2, output_white=0.8)

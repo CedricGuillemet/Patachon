@@ -829,6 +829,59 @@ vec4 color_mask() {
     float weight=q.y>0.0 ? 1.0-smoothstep(q.x,q.x+q.y,d) : float(d<=q.x);
     return vec4(vec3(src.a*weight),1);
 }
+vec4 auto_crop() {
+    const vec4 empty=vec4(32768);
+    if (mode<2) {
+        ivec2 start=ivec2(gl_FragCoord.xy)*2;
+        vec4 box=empty;
+        for (int y=0;y<2;++y) for (int x=0;x<2;++x) {
+            ivec2 at=start+ivec2(x,y);
+            vec4 tap=texelFetch(a,at,0);
+            if (mode==0) {
+                float visible=p.y>0.5 ? tap.a : max(tap.r,max(tap.g,tap.b))*tap.a;
+                tap=visible>p.x ? vec4(vec2(at),-vec2(at)) : empty;
+            }
+            box=min(box,tap);
+        }
+        return box;
+    }
+    vec4 box=texelFetch(b,ivec2(0),0);
+    vec2 first=box.xy, last=-box.zw;
+    if (any(lessThan(last,first))) return vec4(0);
+    vec2 extent=vec2(textureSize(a,0)), span=last-first+1.0;
+    vec2 scale=extent;
+    if (mode==3) scale=vec2(max(span.x,span.y));
+    if (mode==4) scale=span;
+    vec2 at=(uv-0.5)*scale+(first+last+1.0)*0.5;
+    if (any(lessThan(at,first)) || any(greaterThanEqual(at,last+1.0))) return vec4(0);
+    if (p.x==1.0 || (p.x==0.0 && mode==2)) return texelFetch(a,ivec2(at),0);
+    return texture(a,clamp(at,first+0.5,last+0.5)/extent);
+}
+vec4 sample_repeat(vec2 point) {
+    ivec2 size=textureSize(a,0);
+    vec2 pixel=fract(point)*vec2(size)-0.5;
+    ivec2 low=(ivec2(floor(pixel))+size)%size, high=(low+1)%size;
+    vec2 f=fract(pixel);
+    vec4 lo=mix(texelFetch(a,low,0),texelFetch(a,ivec2(high.x,low.y),0),f.x);
+    vec4 hi=mix(texelFetch(a,ivec2(low.x,high.y),0),texelFetch(a,high,0),f.x);
+    return mix(lo,hi,f.y);
+}
+vec4 uv_distortion() {
+    vec2 point=uv;
+    if (mode<2) {
+        if (has_mask==0) return texture(a,uv);
+        vec2 offset=2.0*texture(b,uv).rg-1.0;
+        point+=p.x*offset*vec2(1,p.y);
+    } else {
+        bool vertical=p.y>0.5;
+        float pivot=p.z==0.0 ? 0.5 : float((p.z==1.0)!=vertical);
+        if (vertical) point.y-=p.x*(uv.x-pivot);
+        else point.x-=p.x*(uv.y-pivot);
+        if (mode==2 && (any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))))
+            return vec4(0);
+    }
+    return (mode==0 || mode==3) ? sample_repeat(point) : texture(a,point);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -846,6 +899,10 @@ void main() {
         if (mode==1) g.y=-g.y;
         vec3 normal=normalize(vec3(-p.x*g,1));
         color=vec4(0.5+0.5*normal,texture(a,uv).a);
+    } else if (op==58) {
+        color=auto_crop();
+    } else if (op==59) {
+        color=uv_distortion();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

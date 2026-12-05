@@ -727,7 +727,7 @@ impl Pipeline {
                 let auto = pass.kind == "auto_levels";
                 let source = input("in");
                 let stats = if pass.inputs.contains_key("in") {
-                    self.reduce_extrema(source)?
+                    self.reduce_texture(source, 40, [0.0; 4])?
                 } else {
                     empty
                 };
@@ -1522,6 +1522,54 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "vector_warp" => draw(
+                dest,
+                59,
+                choice("boundary"),
+                [
+                    n("amount"),
+                    if choice("format") == 0 { 1.0 } else { -1.0 },
+                    0.0,
+                    0.0,
+                ],
+                z,
+                [input("in"), input("vector"), empty],
+                pass.inputs.contains_key("vector"),
+            ),
+            "skew" => draw(
+                dest,
+                59,
+                2 + choice("boundary"),
+                [
+                    n("amount"),
+                    choice("axis") as f32,
+                    choice("align") as f32,
+                    0.0,
+                ],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "auto_crop" => {
+                if !pass.inputs.contains_key("in") {
+                    return draw(dest, 2, 0, z, z, blank, false);
+                }
+                let source = input("in");
+                let bounds = self.reduce_texture(
+                    source,
+                    58,
+                    [n("threshold"), choice("detect") as f32, 0.0, 0.0],
+                )?;
+                draw(
+                    dest,
+                    58,
+                    2 + choice("mode"),
+                    [choice("filter") as f32, 0.0, 0.0, 0.0],
+                    z,
+                    [source, bounds, empty],
+                    false,
+                )
+            }
             "swirl" => draw(
                 dest,
                 28,
@@ -1861,7 +1909,12 @@ impl Pipeline {
         }
     }
 
-    fn reduce_extrema(&self, source: NativeTexture) -> Result<NativeTexture, String> {
+    fn reduce_texture(
+        &self,
+        source: NativeTexture,
+        op: i32,
+        params: [f32; 4],
+    ) -> Result<NativeTexture, String> {
         let zero = [0.0; 4];
         let mut input = source;
         let result = self
@@ -1873,9 +1926,9 @@ impl Pipeline {
                     self.gl.viewport(0, 0, *size, *size);
                     self.draw_node(
                         dest.name,
-                        40,
+                        op,
                         i32::from(i != 0),
-                        zero,
+                        params,
                         zero,
                         &[input],
                         false,
