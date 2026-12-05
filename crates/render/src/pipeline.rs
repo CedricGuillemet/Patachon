@@ -678,7 +678,10 @@ impl Pipeline {
                 } else {
                     0.0
                 };
-                surface_params(&[[sx, sy, sz, metric], [ox, oy, oz, 0.0]]);
+                let invert = value(pass, "invert")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                surface_params(&[[sx, sy, sz, metric], [ox, oy, oz, f32::from(invert)]]);
                 draw(
                     dest,
                     if cellular { 45 } else { 44 },
@@ -1215,6 +1218,29 @@ impl Pipeline {
                 z,
                 [input("base"), input("detail"), input("mask")],
                 pass.inputs.contains_key("mask"),
+            ),
+            "cellular_pattern" => draw(
+                dest,
+                82,
+                choice("style"),
+                [
+                    n("scale").round(),
+                    n("seed").round(),
+                    n("jitter"),
+                    n("wall"),
+                ],
+                [
+                    n("softness"),
+                    n("color_seed").round(),
+                    f32::from(
+                        value(pass, "invert")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false),
+                    ),
+                    0.0,
+                ],
+                [input("in"), empty, empty],
+                pass.inputs.contains_key("in"),
             ),
             "anisotropic_noise" => draw(
                 dest,

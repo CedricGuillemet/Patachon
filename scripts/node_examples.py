@@ -17,6 +17,9 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "cellular_pattern": (None, {
+        "style": "Soft walls", "scale": 9, "seed": 13, "wall": 0.045, "softness": 0.12,
+    }),
     "blackbody": (None, {"kelvin": 3200}),
     "white_balance": (("checker", {
         "color_a": [0.52, 0.5, 0.45, 1], "color_b": [0.2, 0.36, 0.62, 1],

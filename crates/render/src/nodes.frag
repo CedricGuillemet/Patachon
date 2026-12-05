@@ -615,6 +615,8 @@ float cells3(vec3 point) {
     if (mode==1) return f2;
     if (mode==2) return f2-f1;
     if (mode==3) return 1.0-smoothstep(0.0,q.w,f2-f1);
+    if (mode==5) return f1*f2;
+    if (mode==6) return f1/max(f2,0.00001);
     return id;
 }
 vec4 volume_texture() {
@@ -655,6 +657,7 @@ vec4 volume_texture() {
             weight*=q.x;
         }
         value/=total;
+        if (op==45 && surface[1].w>0.5) value=1.0-value;
     }
     return vec4(vec3(value),position.a);
 }
@@ -1480,6 +1483,41 @@ vec4 material_calibration() {
     else if (score>hi) corrected=bounded*hi/score;
     return vec4(mix(src.rgb,corrected,q.x),src.a);
 }
+vec2 cellular_seed(vec2 cell) {
+    vec2 key=mod(cell,p.x)+p.y*vec2(1,3);
+    return cell+0.5+p.z*0.999*(cell_random(key)-0.5);
+}
+vec4 cellular_pattern() {
+    vec2 point=uv*p.x, origin=floor(point);
+    vec2 winner=origin, seed=vec2(0);
+    float nearest=1e9;
+    for (int y=-2;y<=2;++y) for (int x=-2;x<=2;++x) {
+        vec2 cell=origin+vec2(x,y);
+        vec2 candidate=cellular_seed(cell);
+        vec2 delta=candidate-point;
+        float d=dot(delta,delta);
+        if (d<nearest) { nearest=d; seed=candidate; winner=cell; }
+    }
+    vec2 key=mod(winner,p.x)+p.y*vec2(1,3);
+    vec4 result;
+    if (mode==2) {
+        result=has_mask!=0 ? sample_repeat_tex(a,seed/p.x,true)
+            : vec4(vec3(random_at(key+vec2(37,47)+q.y*vec2(7,11))),1);
+    } else {
+        float edge=1e9;
+        for (int y=-3;y<=3;++y) for (int x=-3;x<=3;++x) {
+            vec2 cell=origin+vec2(x,y);
+            if (all(equal(cell,winner))) continue;
+            vec2 other=cellular_seed(cell);
+            edge=min(edge,dot(0.5*((seed-point)+(other-point)),normalize(other-seed)));
+        }
+        float feather=mode==1 ? q.x*mix(0.35,1.0,random_at(key+vec2(19,29))) : 0.0;
+        float value=feather>0.0 ? smoothstep(p.w,p.w+feather,edge) : step(p.w,edge);
+        result=vec4(vec3(value),1);
+    }
+    if (q.z>0.5) result.rgb=1.0-result.rgb;
+    return result;
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1566,6 +1604,8 @@ void main() {
         color=material_maps();
     } else if (op==81) {
         color=material_calibration();
+    } else if (op==82) {
+        color=cellular_pattern();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

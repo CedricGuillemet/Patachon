@@ -129,6 +129,26 @@ pub const QUAD_CORNERS: [(&str, &str); 4] = [
 ];
 pub const NODES: &[NodeSpec] = &[
     NodeSpec {
+        kind: "cellular_pattern",
+        title: "Cellular Pattern",
+        category: "Generators",
+        inputs: &["in"],
+        fields: &[
+            (
+                "style",
+                "Style",
+                C(0, &["Hard walls", "Soft walls", "Flat cells"]),
+            ),
+            ("scale", "Cells per axis", N(8.0, 2.0, 64.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("jitter", "Jitter", N(0.7, 0.0, 1.0)),
+            ("wall", "Wall half-width", N(0.075, 0.0, 0.3)),
+            ("softness", "Wall softness", N(0.09, 0.0, 0.25)),
+            ("color_seed", "Cell color seed", N(0.0, 0.0, 65535.0)),
+            ("invert", "Invert", Boolean(false)),
+        ],
+    },
+    NodeSpec {
         kind: "anisotropic_noise",
         title: "Anisotropic Noise",
         category: "Generators",
@@ -290,7 +310,12 @@ pub const NODES: &[NodeSpec] = &[
             (
                 "style",
                 "Style",
-                C(0, &["Nearest", "Second", "Gap", "Border", "Cell ID"]),
+                C(
+                    0,
+                    &[
+                        "Nearest", "Second", "Gap", "Border", "Cell ID", "Product", "Ratio",
+                    ],
+                ),
             ),
             (
                 "metric",
@@ -304,6 +329,7 @@ pub const NODES: &[NodeSpec] = &[
             ("lacunarity", "Lacunarity", N(2.0, 1.0, 4.0)),
             ("jitter", "Jitter", N(0.8, 0.0, 1.0)),
             ("border", "Border width", N(0.08, 0.005, 0.5)),
+            ("invert", "Invert", Boolean(false)),
             ("size", "Axis scale", Vector3([1.0; 3])),
             ("offset", "Offset", Vector3([0.0; 3])),
             ("slice", "Fallback Z", N(0.5, -1.0, 1.0)),
@@ -2103,6 +2129,9 @@ impl NodeSpec {
             "anisotropic_noise" => {
                 "Generate a seamless grayscale grid of seeded strips. Unequal row and column counts stretch the strips along one axis."
             }
+            "cellular_pattern" => {
+                "Generate tileable 2D cells from a seeded Voronoi grid. Use hard or soft walls, or shade each cell with a random grayscale value or the source color sampled at its seed."
+            }
             "directional_noise" => {
                 "Generate seamless directional grayscale noise by layering oriented streaks on a seeded grid. Profiles are original Patachon variations."
             }
@@ -2699,7 +2728,7 @@ impl NodeSpec {
                 "Z coordinate of the UV slice when Position is not connected."
             }
             ("volume_cells", "style") => {
-                "Show first or second closest distance, their difference, narrow boundaries, or a random gray ID per nearest cell."
+                "Show the nearest distance F1, second-nearest distance F2, gap F2 - F1, border, random cell ID, product F1 * F2, or ratio F1 / F2."
             }
             ("volume_cells", "metric") => {
                 "Measure distance using straight-line, city-block, or maximum-axis distance."
@@ -2893,6 +2922,24 @@ impl NodeSpec {
             }
             ("anisotropic_noise" | "directional_noise", "seed") => {
                 "Integer seed for the repeating grid."
+            }
+            ("cellular_pattern", "style") => {
+                "Use binary walls, walls with variable feathering, or one flat value per cell."
+            }
+            ("cellular_pattern", "scale") => "Integer number of seed cells per axis.",
+            ("cellular_pattern", "seed") => "Seed for the cell layout.",
+            ("cellular_pattern", "jitter") => "Amount of displacement from regular grid centers.",
+            ("cellular_pattern", "wall") => {
+                "Distance from the cell bisector to the edge of the dark wall, in cell units."
+            }
+            ("cellular_pattern", "softness") => {
+                "Maximum feather width for Soft walls, adjusted per cell."
+            }
+            ("cellular_pattern", "color_seed") => {
+                "Seed offset for flat random values without moving the cell centers."
+            }
+            ("cellular_pattern" | "volume_cells", "invert") => {
+                "Replace RGB by one minus RGB after computing the pattern, keeping alpha."
             }
             ("anisotropic_noise" | "directional_noise", "offset_x" | "offset_y") => {
                 "Shift the sampling position in UV units. An offset of one repeats the same tile."

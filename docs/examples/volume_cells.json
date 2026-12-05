@@ -23,6 +23,7 @@
         "params": {
           "border": 0.07999999821186066,
           "gain": 0.5,
+          "invert": false,
           "jitter": 0.800000011920929,
           "lacunarity": 2.0,
           "metric": "Euclidean",

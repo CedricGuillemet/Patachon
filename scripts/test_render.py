@@ -648,6 +648,47 @@ def library_regression():
     near(volume_cells, (95, 95, 95, 255))
     graph.set_parameter(volume_cells, "style", "Second")
     assert pixel(volume_cells)[0] > 190
+    second = pixel(volume_cells)[0]
+    graph.set_parameter(volume_cells, "style", "Product")
+    assert abs(pixel(volume_cells)[0] - round(95 * second / 255)) <= 1
+    graph.set_parameter(volume_cells, "style", "Ratio")
+    ratio = pixel(volume_cells)[0]
+    assert abs(ratio - round(95 * 255 / second)) <= 2
+    graph.set_parameter(volume_cells, "invert", True)
+    near(volume_cells, (255 - ratio, 255 - ratio, 255 - ratio, 255))
+    graph.set_parameter(volume_cells, "octaves", 3)
+    assert abs(pixel(volume_cells)[0] - (255 - ratio)) > 5
+    graph.connect(positions, volume_cells, "position")
+    assert render(volume_cells).getpixel((12, 128)) == (0, 0, 0, 0)
+    assert pixel(volume_cells)[3] == 128
+
+    cells = add("cellular_pattern", scale=4, jitter=0, wall=0.075)
+    hard = render(cells)
+    assert hard.getpixel((63, 32))[0] == 0
+    assert hard.getpixel((55, 32))[0] == 255
+    assert hard.crop((0, 0, 64, 64)).tobytes() == hard.crop((192, 192, 256, 256)).tobytes()
+    graph.set_parameter(cells, "wall", 0.2)
+    assert render(cells).getpixel((55, 32))[0] == 0
+    graph.set_parameter(cells, "style", "Soft walls")
+    graph.set_parameter(cells, "softness", 0.25)
+    soft = render(cells)
+    assert any(0 < value < 255 for value in soft.getchannel("R").getdata())
+    graph.set_parameter(cells, "invert", True)
+    assert all(abs(a + b - 255) <= 1 for a, b in zip(
+        soft.getchannel("R").getdata(), render(cells).getchannel("R").getdata()
+    ))
+    graph.set_parameter(cells, "invert", False)
+    graph.set_parameter(cells, "style", "Flat cells")
+    flat = render(cells)
+    assert flat.getpixel((0, 0)) == flat.getpixel((63, 63))
+    graph.set_parameter(cells, "color_seed", 17)
+    assert render(cells).tobytes() != flat.tobytes()
+    graph.connect(positions, cells, "in")
+    sampled = render(cells)
+    assert sampled.getpixel((0, 64)) == sampled.getpixel((63, 127))
+    assert all(abs(a - b) <= 1 for a, b in zip(
+        sampled.getpixel((0, 64)), (32, 159, 64, 128),
+    ))
 
     volume_noise = add("volume_noise", scale=6, octaves=1, seed=17)
     perlin = graph.node_png(volume_noise)
