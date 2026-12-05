@@ -119,6 +119,19 @@ LIBRARY_EXAMPLES = {
         "shape": "Cylinder", "center": [0.5, 0.55, 0.83], "radius_x": 0.33,
         "radius_y": 0.15, "rotation_x": 25, "rotation_z": 35, "feather": 0.26,
     }),
+    "shape_effect": (("shape", {"shape": "Heart", "width": 0.63, "height": 0.55}), {
+        "mode": "Drop Shadow", "radius": 24, "offset_x": 12, "offset_y": -15, "opacity": 0.85,
+        "effect_color": [0.08, 0.03, 0.21], "fill_color": [1, 0.25, 0.08],
+    }),
+    "radial_blur": (("checker", {"columns": 6, "rows": 6}), {"angle": 50, "samples": 36}),
+    "anisotropic_blur": (("checker", {"columns": 9, "rows": 9}), {
+        "radius": 29, "angle": 30, "anisotropy": 0.88,
+    }),
+    "multi_directional_warp": (("weave", {"columns": 10, "rows": 10}), {
+        "strength": 0.11, "angle": 18, "axes": "Four", "mode": "Max",
+    }),
+    "height_blend": (None, {"softness": 0.22, "offset": 0.13}),
+    "gradient_map": (("radial_gradient", {"radius": 0.68}), {"space": "OKLab", "midpoint": 0.59}),
 }
 
 
@@ -189,6 +202,13 @@ def library_example(kind, add, connect):
         inputs.extend([
             ("intensity_map", "radial_gradient", {"radius": 0.64}),
             ("angle_map", "fractal_noise", {"profile": "Clouds", "scale": 3, "seed": 11}),
+        ])
+    elif kind == "multi_directional_warp":
+        inputs.append(("intensity_map", "fractal_noise", {"profile": "Clouds", "scale": 5}))
+    elif kind == "height_blend":
+        inputs.extend([
+            ("bottom", "brick", {"mortar": 0.13, "bevel": 0.12}),
+            ("top", "radial_gradient", {"radius": 0.68}),
         ])
     elif kind == "shape_mapper":
         inputs.append(("in", "shape", {"shape": "Heart", "width": 0.93, "height": 0.9}))

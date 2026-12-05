@@ -664,7 +664,7 @@ impl Pipeline {
                 )
             }
             "mask_distance" | "bevel" => {
-                let field = self.mask_distance(input("in"), n("threshold"))?;
+                let field = self.mask_distance(input("in"), n("threshold"), false)?;
                 if pass.kind == "mask_distance" {
                     draw(
                         dest,
@@ -691,6 +691,101 @@ impl Pipeline {
                         pass.inputs.contains_key("curve"),
                     )
                 }
+            }
+            "shape_effect" => {
+                let source = input("in");
+                let alpha = choice("source") == 1;
+                let field = self.mask_distance(source, n("threshold"), alpha)?;
+                let [r, g, b] = color(pass, "effect_color", [0.0; 3]);
+                let [fr, fg, fb] = color(pass, "fill_color", [1.0; 3]);
+                surface_params(&[[r, g, b, 0.0], [fr, fg, fb, 0.0]]);
+                draw(
+                    dest,
+                    47,
+                    choice("mode"),
+                    [
+                        n("radius"),
+                        n("opacity"),
+                        n("spread"),
+                        f32::from(value(pass, "inner").and_then(|v| v.as_bool()) == Some(true)),
+                    ],
+                    [
+                        n("offset_x").round(),
+                        n("offset_y").round(),
+                        f32::from(alpha),
+                        0.0,
+                    ],
+                    [field, source, empty],
+                    false,
+                )
+            }
+            "radial_blur" => draw(
+                dest,
+                48,
+                choice("mode"),
+                [
+                    n("center_x"),
+                    n("center_y"),
+                    n("angle").to_radians(),
+                    n("zoom"),
+                ],
+                [n("samples").round(), 0.0, 0.0, 0.0],
+                [input("in"), empty, empty],
+                false,
+            ),
+            "anisotropic_blur" => {
+                let (samples, blades) = if choice("quality") == 0 {
+                    (3.0, 6.0)
+                } else {
+                    (10.0, 8.0)
+                };
+                draw(
+                    dest,
+                    38,
+                    1,
+                    [n("radius"), n("angle").to_radians(), n("anisotropy"), 0.0],
+                    [samples, blades, 0.0, 0.0],
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
+            "multi_directional_warp" => draw(
+                dest,
+                50,
+                choice("mode"),
+                [
+                    n("strength"),
+                    n("angle").to_radians(),
+                    (1 << choice("axes")) as f32,
+                    0.0,
+                ],
+                z,
+                [input("in"), input("intensity_map"), empty],
+                pass.inputs.contains_key("intensity_map"),
+            ),
+            "height_blend" => draw(
+                dest,
+                49,
+                i32::from(pass.output == "mask"),
+                [n("offset"), n("softness"), n("opacity"), 0.0],
+                z,
+                [input("bottom"), input("top"), input("mask")],
+                pass.inputs.contains_key("mask"),
+            ),
+            "gradient_map" => {
+                let [lr, lg, lb] = color(pass, "low", [0.04, 0.06, 0.14]);
+                let [mr, mg, mb] = color(pass, "middle", [0.28, 0.38, 0.68]);
+                let [hr, hg, hb] = color(pass, "high", [1.0, 0.86, 0.62]);
+                surface_params(&[[lr, lg, lb, 0.0], [mr, mg, mb, 0.0], [hr, hg, hb, 0.0]]);
+                draw(
+                    dest,
+                    51,
+                    choice("space"),
+                    [n("midpoint"), 0.0, 0.0, 0.0],
+                    z,
+                    [input("in"), input("ramp"), empty],
+                    pass.inputs.contains_key("ramp"),
+                )
             }
             "highpass" => {
                 let radius = n("radius");
@@ -1685,6 +1780,7 @@ impl Pipeline {
         &self,
         source: NativeTexture,
         threshold: f32,
+        alpha: bool,
     ) -> Result<NativeTexture, String> {
         let zero = [0.0; 4];
         let mut index = 0;
@@ -1693,7 +1789,7 @@ impl Pipeline {
                 self.scratch[0].name,
                 41,
                 0,
-                [threshold, 0.0, 0.0, 0.0],
+                [threshold, f32::from(alpha), 0.0, 0.0],
                 zero,
                 &[source],
                 false,

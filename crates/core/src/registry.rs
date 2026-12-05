@@ -683,6 +683,87 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "shape_effect",
+        title: "Shape Effect",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("mode", "Mode", C(0, &["Stroke", "Glow", "Drop Shadow"])),
+            ("source", "Shape from", C(0, &["Luminance", "Alpha"])),
+            ("threshold", "Threshold", N(0.5, 0.0, 1.0)),
+            ("radius", "Radius", N(10.0, 0.25, 64.0)),
+            ("inner", "Inner effect", Boolean(false)),
+            ("spread", "Spread", N(0.12, 0.0, 1.0)),
+            ("offset_x", "Shadow X", N(8.0, -128.0, 128.0)),
+            ("offset_y", "Shadow Y", N(-8.0, -128.0, 128.0)),
+            ("opacity", "Opacity", N(0.8, 0.0, 1.0)),
+            ("effect_color", "Effect color", Color3([0.0, 0.0, 0.0])),
+            ("fill_color", "Mask fill", Color3([1.0; 3])),
+        ],
+    },
+    NodeSpec {
+        kind: "radial_blur",
+        title: "Radial Blur",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("mode", "Mode", C(0, &["Spin", "Zoom"])),
+            ("center_x", "Center X", N(0.5, 0.0, 1.0)),
+            ("center_y", "Center Y", N(0.5, 0.0, 1.0)),
+            ("angle", "Spin angle", N(30.0, 0.0, 180.0)),
+            ("zoom", "Zoom strength", N(0.4, 0.0, 1.0)),
+            ("samples", "Samples", N(24.0, 1.0, 96.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "anisotropic_blur",
+        title: "Anisotropic Blur",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("radius", "Radius", N(14.0, 0.0, 64.0)),
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+            ("anisotropy", "Anisotropy", N(0.8, 0.0, 1.0)),
+            ("quality", "Quality", C(1, &["Fast", "Fine"])),
+        ],
+    },
+    NodeSpec {
+        kind: "multi_directional_warp",
+        title: "Multi Directional Warp",
+        category: "Transforms",
+        inputs: &["in", "intensity_map"],
+        fields: &[
+            ("strength", "Displacement", N(0.06, 0.0, 0.5)),
+            ("angle", "Base angle", N(0.0, -180.0, 180.0)),
+            ("axes", "Axes", C(1, &["One", "Two", "Four"])),
+            ("mode", "Mode", C(0, &["Average", "Min", "Max"])),
+        ],
+    },
+    NodeSpec {
+        kind: "height_blend",
+        title: "Height Blend",
+        category: "Material",
+        inputs: &["bottom", "top", "mask"],
+        fields: &[
+            ("offset", "Top height offset", N(0.0, -1.0, 1.0)),
+            ("softness", "Transition width", N(0.1, 0.0, 1.0)),
+            ("opacity", "Top opacity", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "gradient_map",
+        title: "Gradient Map",
+        category: "Filters",
+        inputs: &["in", "ramp"],
+        fields: &[
+            ("low", "Dark color", Color3([0.04, 0.06, 0.14])),
+            ("middle", "Mid color", Color3([0.28, 0.38, 0.68])),
+            ("high", "Bright color", Color3([1.0, 0.86, 0.62])),
+            ("midpoint", "Midpoint", N(0.5, 0.01, 0.99)),
+            ("space", "Interpolation", C(0, &["Linear RGB", "OKLab"])),
+        ],
+    },
+    NodeSpec {
         kind: "highpass",
         title: "Highpass",
         category: "Filters",
@@ -1109,6 +1190,7 @@ impl NodeSpec {
             "alpha_split" => &["rgb", "alpha"],
             "min_max" => &["min", "max"],
             "bevel" => &["height", "normal"],
+            "height_blend" => &["height", "mask"],
             _ => &["out"],
         }
     }
@@ -1132,6 +1214,24 @@ impl NodeSpec {
             }
             "normal_combine" => {
                 "Layer tangent-space OpenGL normal maps with reoriented normal mapping, or blend decoded directions. Unconnected or transparent inputs are treated as neutral."
+            }
+            "shape_effect" => {
+                "Render a colored stroke, soft glow, or offset shadow from luminance or alpha, and composite it with the source in straight RGBA."
+            }
+            "radial_blur" => {
+                "Average the source along a circular arc or a radial zoom path around a configurable center."
+            }
+            "anisotropic_blur" => {
+                "Apply a configurable directional blur with a smooth transition from a round kernel to a line."
+            }
+            "multi_directional_warp" => {
+                "Sample the input in opposite directions along one or more axes. The intensity map controls the displacement."
+            }
+            "height_blend" => {
+                "Blend competing height maps and expose the visible top weight as a reusable mask."
+            }
+            "gradient_map" => {
+                "Use linear luminance to sample a horizontal ramp image or interpolate three editable color stops."
             }
             "highpass" => {
                 "Subtract a Gaussian low-frequency component in RGB or luminance. Cancel lighting retains chroma by applying only the luminance correction to RGB."
@@ -1326,6 +1426,67 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("shape_effect", "mode") => {
+                "Choose a hard outline, softly fading glow, or translated glow behind the shape."
+            }
+            ("shape_effect", "source") => {
+                "Use covered luminance as a mask to fill, or retain the input colors and use their alpha as the mask."
+            }
+            ("shape_effect", "threshold") => "Minimum mask value treated as inside the shape.",
+            ("shape_effect", "radius") => "Stroke thickness or glow reach in pixels.",
+            ("shape_effect", "inner") => {
+                "Place Stroke or Glow on the interior edge. Drop Shadow is always behind the source."
+            }
+            ("shape_effect", "spread") => {
+                "Fraction of Glow or Drop Shadow radius that stays at full opacity."
+            }
+            ("shape_effect", "offset_x" | "offset_y") => {
+                "Drop Shadow offset on this axis in pixels; positive moves right or up."
+            }
+            ("shape_effect", "opacity") => "Opacity of the stroke, glow, or shadow.",
+            ("shape_effect", "effect_color") => "Tint for the effect.",
+            ("shape_effect", "fill_color") => {
+                "Interior color when the input is interpreted as a luminance mask."
+            }
+            ("radial_blur", "mode") => {
+                "Spin samples around the center. Zoom samples along the line from the center."
+            }
+            ("radial_blur", "center_x" | "center_y") => "UV coordinate of the blur center.",
+            ("radial_blur", "angle") => "Total blur arc in degrees.",
+            ("radial_blur", "zoom") => {
+                "Fraction of the center-to-pixel distance sampled on either side."
+            }
+            ("radial_blur", "samples") => {
+                "Number of taps, rounded to an integer. One tap leaves the source unchanged."
+            }
+            ("anisotropic_blur", "radius") => "Maximum sampling distance in pixels.",
+            ("anisotropic_blur", "angle") => "Major-axis angle in degrees.",
+            ("anisotropic_blur", "anisotropy") => {
+                "Zero gives a circular blur; one collapses the kernel to a line."
+            }
+            ("anisotropic_blur", "quality") => "Fine uses more angular sectors and radial taps.",
+            ("multi_directional_warp", "strength") => "Maximum displacement measured in UV units.",
+            ("multi_directional_warp", "angle") => "Orientation of the first axis, in degrees.",
+            ("multi_directional_warp", "axes") => {
+                "Number of equally spaced axes spanning a half-turn."
+            }
+            ("multi_directional_warp", "mode") => {
+                "Average all taps or keep the tap with the lowest or highest covered luminance."
+            }
+            ("height_blend", "offset") => "Bias the height comparison toward the top input.",
+            ("height_blend", "softness") => {
+                "Widen the smooth transition between competing heights."
+            }
+            ("height_blend", "opacity") => "Limit the contribution of the winning top input.",
+            ("gradient_map", "low" | "middle" | "high") => {
+                "Color at this stop when no ramp image is connected."
+            }
+            ("gradient_map", "midpoint") => {
+                "Source luminance corresponding to the middle color stop."
+            }
+            ("gradient_map", "space") => {
+                "Interpolate editable colors in linear RGB or perceptual OKLab."
+            }
             ("volume_noise", "basis") => {
                 "Select cubic lattice gradients, tetrahedral simplex gradients, or folded Perlin ridges."
             }

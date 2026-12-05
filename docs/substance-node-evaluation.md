@@ -50,17 +50,18 @@ $entries | Sort-Object Url -Unique | Measure-Object
 - `Clamp`, `Power`, and `Quantize` work per RGB channel. `Color Space` covers both transfer directions, and `Alpha Association` covers both association directions. These five nodes cover seven linked entries.
 - `Levels` and `Hue / Saturation / Lightness` add atomic-style tonal controls but are not counted among the linked library entries. The Histogram filters operate on individual pixels; they do not require image-wide statistics.
 - `Mask Distance` supplies a signed, approximate GPU distance field for an input mask. It is infrastructure for contour effects, not a separate matching library entry.
+- `Gradient Map` remaps luminance through color stops or a ramp texture. It is not counted among the linked library entries.
 
 ## Totals and per-entry evaluation
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 37 | 95 | 1 | 137 |
-| Filters | 3 | 44 | 72 | 5 | 124 |
-| Material filters | 0 | 0 | 34 | 0 | 34 |
+| Filters | 3 | 51 | 65 | 5 | 124 |
+| Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **81** | **241** | **19** | **348** |
+| **Total** | **7** | **89** | **233** | **19** | **348** |
 
 ## Texture generators
 
@@ -265,10 +266,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Anisotropic Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/anisotropic-blur) | Later | Add field-driven or spatially varying taps and edge handling; the uniform Directional mode is only a starting point. |
+| [Anisotropic Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/anisotropic-blur) | Now (pass) | Anisotropic Blur adjusts the kernel from circular to directional, with a quality setting. |
 | [Blur HQ](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/blur-hq) | Now (existing) | `Blur` has a Gaussian kernel for the core use case; no matching quality slider or separate grayscale variant. |
 | [Non Uniform Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/non-uniform-blur) | Now (pass) | Non-Uniform Blur uses a per-pixel radius map and configurable anisotropy, angular sectors, and sample bias. |
-| [Radial Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/radial-blur) | Later | Add field-driven or spatially varying taps and edge handling; the uniform Directional mode is only a starting point. |
+| [Radial Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/radial-blur) | Now (pass) | Radial Blur provides spin around a movable center and includes a zoom mode. |
 | [Slope Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blurs/slope-blur) | Now (pass) | Slope Blur follows the local height gradient and supports average, minimum, and maximum covered-luminance sampling. |
 
 ### Channels (6)
@@ -313,17 +314,17 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Flood Fill to Random Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-color) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
 | [Flood Fill to Random Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-grayscale) | Later | Depends on shared Flood Fill IDs, region bounds/centers and stable randomization. |
 | [FXAA](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/fxaa) | Later | A GPU edge-aware antialiasing pass with linear-color and alpha tests; unrelated to the FX-Map authoring system. |
-| [Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/glow) | Later | Compose separable blur or distance fields with masks and controlled offsets; define alpha behavior. |
+| [Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/glow) | Now (pass) | Shape Effect applies a colored fading glow to binary or grayscale luminance masks. |
 | [Mosaic](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/mosaic) | Later | Add a cell/region representation and sample or aggregate within each cell. |
-| [Multi Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/multi-directional-warp) | Later | Build on Perturb/Transform with vector-map decoding, image-dependent sampling or nonlinear UV mappings. |
+| [Multi Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/multi-directional-warp) | Now (pass) | Multi Directional Warp samples opposing directions on one, two, or four axes with Average, Min, and Max modes; no Chain mode. |
 | [Non Uniform Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/non-uniform-directional-warp) | Now (pass) | Directional Warp accepts angle and intensity maps and can accumulate fading trails along their displacement field. |
 | [Reaction Diffusion Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/reaction-diffusion-fast) | Later | Requires repeatable GPU ping-pong simulation with iteration bounds and precision tests. |
 | [RT Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-shadow) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 | [RT Irradiance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-irradiance) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 | [Shadows (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shadows-filter-node) | Later | Compose separable blur or distance fields with masks and controlled offsets; define alpha behavior. |
-| [Shape Drop Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-drop-shadow) | Later | Compose separable blur or distance fields with masks and controlled offsets; define alpha behavior. |
-| [Shape Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-glow) | Later | Compose separable blur or distance fields with masks and controlled offsets; define alpha behavior. |
-| [Shape Stroke](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-stroke) | Later | Build a GPU mask distance field with signed distances and explicit edge semantics. |
+| [Shape Drop Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-drop-shadow) | Now (pass) | Shape Effect composites a translated, fading shadow behind mask or alpha inputs. |
+| [Shape Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-glow) | Now (pass) | Shape Effect supports inner and outer glows with color, spread, and opacity. |
+| [Shape Stroke](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-stroke) | Now (pass) | Shape Effect composites a colored inner or outer stroke based on estimated edge distance. |
 | [Summed Area Table](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/summed-area-table) | Later | Needs GPU parallel scans, sufficient accumulator precision and a matching rectangle-query convention. |
 | [Swirl](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/swirl) | Now (pass) | Swirl uses inverse UV rotation with a smooth radial falloff. |
 | [Uber Emboss](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/uber-emboss) | Later | Compose shared gradients, lighting and optional gloss/specular data into a reusable filter. |
@@ -389,7 +390,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Height Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/height-blend) | Later | Define height-based blend math and expose the blended height and mask separately; no full material bundle is required. |
+| [Height Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/height-blend) | Now (pass) | Height Blend compares masked height inputs and returns blended height and top contribution on separate ports. |
 | [Material Height Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/material-height-blend) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |
 | [Season Filter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/season-filter) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |
 | [Snow Cover](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/snow-cover) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |

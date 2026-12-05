@@ -293,7 +293,7 @@ vec4 slope_blur() {
     return mode==0 ? straight_average(sum,p.y+1.0) : result;
 }
 vec4 mapped_blur() {
-    float radius=p.x*map_at(b,uv);
+    float radius=p.x*(mode==0 ? map_at(b,uv) : 1.0);
     vec4 base=texture(a,uv);
     if (radius<0.001) return base;
     vec2 size=vec2(textureSize(a,0));
@@ -387,7 +387,8 @@ vec4 mask_distance_field() {
     ivec2 at=ivec2(gl_FragCoord.xy);
     vec2 point=vec2(at), missing=vec2(-1);
     if (mode==0) {
-        return map_at(a,uv)>=p.x ? vec4(point,missing) : vec4(missing,point);
+        float coverage=p.y>0.5 ? texture(a,uv).a : map_at(a,uv);
+        return coverage>=p.x ? vec4(point,missing) : vec4(missing,point);
     }
     if (mode==1) {
         vec4 nearest=texelFetch(a,at,0);
@@ -634,8 +635,93 @@ vec4 volume_texture() {
     }
     return vec4(vec3(value),position.a);
 }
+vec4 shape_effect() {
+    vec4 original=texture(b,uv);
+    vec4 shape=q.z>0.5 ? original : vec4(surface[1].rgb,clamp(luminance(original.rgb)*original.a,0.0,1.0));
+    ivec2 at=ivec2(gl_FragCoord.xy);
+    bool shadow=mode==2, inner=!shadow && p.w>0.5;
+    if (shadow) at-=ivec2(q.xy);
+    if (any(lessThan(at,ivec2(0))) || any(greaterThanEqual(at,textureSize(a,0)))) return shape;
+    float distance=signed_distance_at(at);
+    float d=inner ? distance : -distance;
+    if (shadow) d=max(d,0.0);
+    if (d<0.0) return shape;
+    float effect=mode==0 ? 1.0-smoothstep(max(p.x-0.5,0.0),p.x+0.5,d)
+        : 1.0-smoothstep(p.x*min(p.z,0.999),p.x,d);
+    effect*=p.y;
+    if (effect<=0.0) return shape;
+    if (inner) return vec4(mix(shape.rgb,surface[0].rgb,effect),shape.a);
+    float behind=effect*(1.0-shape.a), alpha=shape.a+behind;
+    vec3 rgb=alpha>0.0 ? (shape.rgb*shape.a+surface[0].rgb*behind)/alpha : vec3(0);
+    return vec4(rgb,alpha);
+}
+vec4 radial_blur() {
+    if (q.x<=1.0 || (mode==0 ? p.z<=0.0 : p.w<=0.0)) return texture(a,uv);
+    vec2 point=uv-p.xy;
+    vec4 sum=vec4(0);
+    for (int i=0;i<int(q.x);++i) {
+        float f=float(i)/(q.x-1.0)-0.5;
+        vec2 pos=mode==0 ? rotate_to_axis(point,p.z*f) : point*(1.0+2.0*p.w*f);
+        sum+=premultiplied(texture(a,p.xy+pos));
+    }
+    return straight_average(sum,q.x);
+}
+vec4 height_blend() {
+    vec4 bottom=texture(a,uv), top=texture(b,uv);
+    float lo=luminance(bottom.rgb), hi=luminance(top.rgb);
+    float decision=hi-lo+p.x;
+    float mix_amount=p.y>0.0 ? smoothstep(-p.y,p.y,decision) : step(0.0,decision);
+    float weight=p.z*top.a*(has_mask!=0 ? scalar_sample(mask_tex) : 1.0);
+    weight*=bottom.a<=0.0 ? 1.0 : mix_amount;
+    if (mode==1) return vec4(vec3(weight),1);
+    float kept=bottom.a*(1.0-weight), alpha=kept+weight;
+    return vec4(vec3(alpha>0.0 ? (lo*kept+hi*weight)/alpha : 0.0),alpha);
+}
+vec4 multi_directional_warp() {
+    float distance=p.x*(has_mask!=0 ? map_at(b,uv) : 1.0);
+    vec4 base=texture(a,uv);
+    if (distance<=0.0) return base;
+    vec4 sum=vec4(0), best=base;
+    for (int i=0;i<int(p.z);++i) {
+        float angle=p.y+3.141592654*float(i)/p.z;
+        vec2 dx=vec2(cos(angle),sin(angle))*distance;
+        vec4 forward=texture(a,uv+dx), back=texture(a,uv-dx);
+        if (mode==0) sum+=premultiplied(forward)+premultiplied(back);
+        else {
+            if (i==0 || prefer_tap(best,forward)) best=forward;
+            if (prefer_tap(best,back)) best=back;
+        }
+    }
+    return mode==0 ? straight_average(sum,2.0*p.z) : best;
+}
+vec4 gradient_map() {
+    vec4 src=texture(a,uv);
+    float t=clamp(luminance(src.rgb),0.0,1.0);
+    vec3 rgb;
+    if (has_mask!=0) {
+        float width=float(textureSize(b,0).x);
+        rgb=texture(b,vec2((t*(width-1.0)+0.5)/width,0.5)).rgb;
+    } else {
+        bool lower=t<=p.x;
+        vec3 left=lower ? surface[0].rgb : surface[1].rgb;
+        vec3 right=lower ? surface[1].rgb : surface[2].rgb;
+        float local=lower ? t/p.x : (t-p.x)/(1.0-p.x);
+        rgb=mode==0 ? mix(left,right,local) : clamp(from_oklab(mix(oklab(left),oklab(right),local)),0.0,1.0);
+    }
+    return vec4(rgb,src.a);
+}
 void main() {
-    if (op>=44 && op<=46) {
+    if (op==47) {
+        color=shape_effect();
+    } else if (op==48) {
+        color=radial_blur();
+    } else if (op==49) {
+        color=height_blend();
+    } else if (op==50) {
+        color=multi_directional_warp();
+    } else if (op==51) {
+        color=gradient_map();
+    } else if (op>=44 && op<=46) {
         color=volume_texture();
     } else if (op==42) {
         if (mode==4) color=mapped_shape();

@@ -339,6 +339,61 @@ def library_regression():
     graph.set_parameter(volume_noise, "basis", "Ridged")
     assert render(volume_noise).tobytes() != simplex.tobytes()
 
+    outline = add("shape_effect", radius=4, opacity=1, effect_color=[1, 0, 0])
+    graph.connect(box, outline, "in")
+    drawn = render(outline)
+    assert drawn.getpixel((60, 128)) == (255, 0, 0, 255)
+    assert drawn.getpixel((58, 128))[3] == 0
+    assert drawn.getpixel((64, 128)) == (255, 255, 255, 255)
+    graph.set_parameter(outline, "mode", "Glow")
+    graph.set_parameter(outline, "radius", 8)
+    graph.set_parameter(outline, "spread", 0)
+    assert 125 <= render(outline).getpixel((60, 128))[3] <= 160
+    graph.set_parameter(outline, "mode", "Drop Shadow")
+    graph.set_parameter(outline, "offset_x", 16)
+    graph.set_parameter(outline, "offset_y", 0)
+    assert render(outline).getpixel((201, 128)) == (255, 0, 0, 255)
+
+    radial_blur = add("radial_blur", angle=120, samples=1)
+    graph.connect(step, radial_blur, "in")
+    assert graph.node_png(radial_blur) == graph.node_png(step)
+    graph.set_parameter(radial_blur, "samples", 33)
+    spinning = render(radial_blur)
+    assert 100 <= spinning.getpixel((126, 38))[0] <= 150
+    graph.set_parameter(radial_blur, "mode", "Zoom")
+    assert render(radial_blur).tobytes() != spinning.tobytes()
+
+    anisotropic = add("anisotropic_blur", radius=20, anisotropy=1, angle=90)
+    graph.connect(step, anisotropic, "in")
+    assert graph.node_png(anisotropic) == graph.node_png(step)
+    graph.set_parameter(anisotropic, "angle", 0)
+    assert 100 < render(anisotropic).getpixel((127, 64))[0] < 160
+
+    multidirectional = add("multi_directional_warp", strength=0.125, axes="Four")
+    graph.connect(ramp, multidirectional, "in")
+    near(multidirectional, pixel(ramp))
+    graph.set_parameter(multidirectional, "mode", "Min")
+    near(multidirectional, (48, 48, 48, 255))
+
+    bottom = add("solid", color=[0.25, 0.25, 0.25, 1])
+    top = add("solid", color=[0.75, 0.75, 0.75, 1])
+    height_blend = add("height_blend", opacity=0.5)
+    blend_mask = add("invert", amount=0)
+    graph.connect(top, height_blend, "top")
+    graph.connect(bottom, height_blend, "bottom")
+    graph.connect(height_blend, blend_mask, "in", "mask")
+    near(height_blend, (128, 128, 128, 255))
+    near(blend_mask, (128, 128, 128, 255))
+    graph.set_parameter(height_blend, "offset", -0.75)
+    near(height_blend, (64, 64, 64, 255))
+    near(blend_mask, (0, 0, 0, 255))
+
+    gradient_map = add("gradient_map", low=[1, 0, 0], middle=[0, 1, 0])
+    graph.connect(tone, gradient_map, "in")
+    near(gradient_map, (128, 128, 0, 128))
+    graph.connect(warm, gradient_map, "ramp")
+    near(gradient_map, pixel(warm))
+
     swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
     clamp = add("clamp", minimum=0.75, maximum=0.25)
     power = add("pow", exponent=2)
