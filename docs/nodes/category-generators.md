@@ -21,6 +21,7 @@
 - [Shape](shape.md)
 - [Sine](sine.md)
 - [Solid Color](solid.md)
+- [Stamp Scatter](stamp_scatter.md) — [example JSON](../examples/stamp_scatter.json) · [node](images/stamp_scatter.png) · [graph](images/stamp_scatter-graph.png) · [output](images/stamp_scatter-output.png)
 - [Star](star.md) — [example JSON](../examples/star.json) · [node](images/star.png) · [graph](images/star-graph.png) · [output](images/star-output.png)
 - [Starburst](starburst.md) — [example JSON](../examples/starburst.json) · [node](images/starburst.png) · [graph](images/starburst-graph.png) · [output](images/starburst-output.png)
 - [Stripes](stripes.md) — [example JSON](../examples/stripes.json) · [node](images/stripes.png) · [graph](images/stripes-graph.png) · [output](images/stripes-output.png)

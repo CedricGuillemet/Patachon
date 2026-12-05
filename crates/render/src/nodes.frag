@@ -884,6 +884,53 @@ vec4 uv_distortion() {
     }
     return (mode==0 || mode==3) ? sample_repeat(point,true) : texture(a,point);
 }
+vec4 stamp_scatter() {
+    vec2 grid=p.xz, point=uv*grid, home=floor(point);
+    vec4 acc=vec4(0), descriptor=vec4(0);
+    vec4 control=surface[0], inputs=surface[1];
+    float aa=length(grid*fwidth(uv));
+    // Each rotating stamp has a bounding radius <= 1.5/sqrt(2), plus half a cell of jitter.
+    for (int y=-2;y<=2;++y) for (int x=-2;x<=2;++x) {
+        vec2 cell=home+vec2(x,y);
+        vec2 key=mod(cell,grid);
+        vec2 center=cell+0.5+q.x*(cell_random(key)-0.5);
+        float size=p.w*(1.0-q.y*random_at(key+vec2(91,43)));
+        if (size<1e-4) continue;
+        vec2 delta=(point-center)/size;
+        if (dot(delta,delta)>0.5) continue;
+        vec2 anchor=(key+0.5)/grid;
+        float density=control.x*(inputs.z>0.5 ? map_at(mask_tex,anchor) : 1.0);
+        if (random_at(key+vec2(37,171))>=density) continue;
+        float angle=q.z+q.w*(2.0*random_at(key+vec2(713,125))-1.0);
+        vec2 st=rotate_to_axis(delta,angle)+0.5;
+        if (any(lessThan(st,vec2(0))) || any(greaterThan(st,vec2(1)))) continue;
+        bool use_b=inputs.y>0.5 && random_at(key+vec2(19,567))<control.y;
+        vec4 stamp;
+        if (use_b) stamp=textureLod(b,st,0);
+        else if (inputs.x>0.5) stamp=textureLod(a,st,0);
+        else {
+            float feather=clamp(aa/size,0.0001,0.49);
+            stamp=vec4(vec3(1),1.0-smoothstep(0.5-feather,0.5,length(delta)));
+        }
+        if (control.w>0.5) stamp=vec4(vec3(1),luminance(stamp.rgb)*stamp.a);
+        if (stamp.a<=0.0) continue;
+        if (mode==0) {
+            stamp.rgb*=1.0-control.z*random_at(key+vec2(103,211));
+            acc=vec4(stamp.rgb*stamp.a,stamp.a)+acc*(1.0-stamp.a);
+        } else {
+            descriptor=vec4(mode==1 ? anchor : st,float(use_b),stamp.a);
+        }
+    }
+    if (mode!=0) return descriptor;
+    return straight_average(acc,1.0);
+}
+vec4 scatter_mask() {
+    vec4 key=texture(a,uv);
+    bool match_pattern=p.z<0.5 || abs(key.b-(p.z-1.0))<0.5;
+    bool keep=key.a>0.0 && match_pattern && random_at(floor(key.rg*256.0))<p.x;
+    float value=keep ? (mode==0 ? key.a : 1.0) : 0.0;
+    return vec4(vec3(value),1);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -927,6 +974,10 @@ void main() {
         } else {
             color=texture(a,point);
         }
+    } else if (op==62) {
+        color=stamp_scatter();
+    } else if (op==63) {
+        color=scatter_mask();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -284,6 +284,46 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "stamp_scatter",
+        title: "Stamp Scatter",
+        category: "Generators",
+        inputs: &["pattern_a", "pattern_b", "mask"],
+        fields: &[
+            ("columns", "Columns", N(9.0, 1.0, 64.0)),
+            ("rows", "Rows", N(9.0, 1.0, 64.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("size", "Stamp size", N(0.84, 0.01, 1.5)),
+            ("jitter", "Position jitter", N(0.73, 0.0, 1.0)),
+            ("size_variation", "Size variation", N(0.35, 0.0, 1.0)),
+            ("angle", "Rotation", N(0.0, -180.0, 180.0)),
+            (
+                "rotation_variation",
+                "Rotation variation",
+                N(140.0, 0.0, 180.0),
+            ),
+            ("density", "Density", N(1.0, 0.0, 1.0)),
+            ("pattern_mix", "Chance of pattern B", N(0.5, 0.0, 1.0)),
+            ("tint_variation", "Darkening variation", N(0.0, 0.0, 1.0)),
+            (
+                "coverage",
+                "Pattern coverage",
+                C(0, &["Alpha", "Luminance"]),
+            ),
+        ],
+    },
+    NodeSpec {
+        kind: "scatter_mask",
+        title: "Scatter Mask",
+        category: "Filters",
+        inputs: &["instances"],
+        fields: &[
+            ("pattern", "Pattern", C(0, &["All", "A", "B"])),
+            ("density", "Keep probability", N(1.0, 0.0, 1.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("mode", "Coverage", C(0, &["Soft", "Binary"])),
+        ],
+    },
+    NodeSpec {
         kind: "tile_pattern",
         title: "Tile Pattern",
         category: "Generators",
@@ -1388,6 +1428,7 @@ impl NodeSpec {
             "min_max" => &["min", "max"],
             "bevel" => &["height", "normal"],
             "height_blend" => &["height", "mask"],
+            "stamp_scatter" => &["out", "instances", "uv"],
             _ => &["out"],
         }
     }
@@ -1520,6 +1561,12 @@ impl NodeSpec {
             }
             "volume_mask" => {
                 "Mask a rotated 3D primitive in the space described by Position RGB. Without Position, show a planar UV slice through the volume."
+            }
+            "stamp_scatter" => {
+                "Scatter one or two stamp images on a seamless seeded grid and alpha-composite overlaps. The instances and uv outputs describe the topmost visible stamp at each pixel."
+            }
+            "scatter_mask" => {
+                "Extract a pattern class from Stamp Scatter instances, optionally hiding whole instances at random."
             }
             "tile_pattern" => {
                 "Stamp shapes or an image into a seamless grid with deterministic random placement, rotation, omissions, and tile splitting."
@@ -1680,6 +1727,30 @@ impl NodeSpec {
             }
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("stamp_scatter", "size") => "Stamp width in grid cells before size variation.",
+            ("stamp_scatter", "jitter") => {
+                "At full strength, move each stamp up to half a cell along each axis."
+            }
+            ("stamp_scatter", "size_variation") => "How much a random stamp can shrink.",
+            ("stamp_scatter", "angle") => "Counterclockwise stamp rotation in degrees.",
+            ("stamp_scatter", "rotation_variation") => {
+                "Maximum random deviation from the base rotation in degrees."
+            }
+            ("stamp_scatter", "density") => {
+                "Chance to place each stamp, multiplied by the optional mask at the cell center."
+            }
+            ("stamp_scatter", "pattern_mix") => {
+                "Chance to use the second pattern when it is connected. An unconnected pattern A uses a disk."
+            }
+            ("stamp_scatter", "tint_variation") => "Maximum random darkening of each stamp.",
+            ("stamp_scatter", "coverage") => {
+                "Alpha preserves stamp RGB. Luminance turns brightness times alpha into a white stamp's coverage."
+            }
+            ("scatter_mask", "pattern") => "Restrict the output to the selected stamp pattern.",
+            ("scatter_mask", "density") => "Chance of preserving an entire instance.",
+            ("scatter_mask", "mode") => {
+                "Soft uses the topmost stamp's original alpha. Binary makes any covered pixel white."
             }
             ("polar_transform", "mode") => {
                 "Angle increases counterclockwise; normalized radius 1 touches the edge of the output disk."

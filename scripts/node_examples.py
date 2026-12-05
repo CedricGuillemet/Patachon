@@ -64,6 +64,8 @@ LIBRARY_EXAMPLES = {
         "tr_x": 0.95, "tr_y": 0.76, "tl_x": 0.27, "tl_y": 0.93,
     }),
     "trapezoid_transform": (("checker", {"columns": 8, "rows": 8}), {"top": 0.42, "bottom": 0.94}),
+    "stamp_scatter": (None, {"columns": 7, "rows": 7, "seed": 45, "size": 1.28}),
+    "scatter_mask": (None, {"pattern": "B", "mode": "Binary", "density": 0.8}),
     "blend": (None, {"blend": "Difference"}),
     "fractal_noise": (None, {"profile": "Clouds", "seed": 21, "scale": 6, "gain": 0.64}),
     "gaussian_noise": (None, {"seed": 11, "scale": 13, "deviation": 0.28}),
@@ -161,6 +163,23 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind in {"stamp_scatter", "scatter_mask"}:
+        a = add("glsl", {"source": (
+            "vec4 material(vec2 uv){vec2 t=uv-.5; float r=length(vec2(t.x,1.4*t.y));"
+            "return vec4(0.96,0.46+0.5*uv.x,0.18,1-smoothstep(.4,.45,r));}"
+        )}, [0, 20])
+        b = add("glsl", {"source": (
+            "vec4 material(vec2 uv){vec2 t=abs(uv-.5); float d=t.x+t.y;"
+            "return vec4(.06,.65+uv.y*.25,.8,1-smoothstep(.36,.43,d));}"
+        )}, [0, 230])
+        scatter = add("stamp_scatter", LIBRARY_EXAMPLES["stamp_scatter"][1], [236, 20])
+        connect(a, scatter, "pattern_a")
+        connect(b, scatter, "pattern_b")
+        if kind == "stamp_scatter":
+            return scatter
+        target = add(kind, params, [472, 20])
+        connect(scatter, target, "instances", "instances")
+        return target
     if kind == "vector_warp":
         source = add(*upstream, [0, 20])
         vectors = add("glsl", {"source": (

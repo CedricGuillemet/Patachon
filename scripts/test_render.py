@@ -191,6 +191,30 @@ def library_regression():
     graph.set_parameter(quad, "background", [1, 0, 0, 0.5])
     near(quad, (255, 0, 0, 128))
 
+    scatter = add("stamp_scatter", columns=2, rows=1, size=1.5, jitter=0,
+                  size_variation=0, rotation_variation=0)
+    graph.connect(rgb, scatter, "pattern_a")
+    frame = render(scatter)
+    assert frame.getpixel((0, 128)) == frame.getpixel((255, 128)) == (255, 64, 0, 191)
+    assert frame.getpixel((64, 128)) == (255, 64, 0, 128)
+    selection = add("scatter_mask", pattern="B")
+    graph.connect(scatter, selection, "instances", "instances")
+    near(selection, (0, 0, 0, 255))
+    stamp_b = add("solid", color=[0, 0, 1, 0.25])
+    graph.connect(stamp_b, scatter, "pattern_b")
+    graph.set_parameter(scatter, "pattern_mix", 1)
+    near(scatter, (0, 0, 255, 64))
+    near(selection, (64, 64, 64, 255))
+    graph.set_parameter(selection, "mode", "Binary")
+    near(selection, (255, 255, 255, 255))
+    graph.set_parameter(selection, "density", 0)
+    near(selection, (0, 0, 0, 255))
+    descriptor = add("invert", amount=0)
+    graph.connect(scatter, descriptor, "in", "uv")
+    assert render(descriptor).getpixel((64, 127)) == (128, 128, 255, 64)
+    graph.connect(dark, scatter, "mask")
+    assert render(scatter).getbbox() is None
+
     tone = add("solid", color=[0.25, 0.25, 0.25, 0.5])
     levels = add("levels", input_black=0.125, input_white=0.625, gamma=2,
                  output_black=0.2, output_white=0.8)

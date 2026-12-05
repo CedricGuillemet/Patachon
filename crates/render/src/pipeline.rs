@@ -1232,6 +1232,60 @@ impl Pipeline {
                 blank,
                 false,
             ),
+            "stamp_scatter" => {
+                let connected = |port| f32::from(pass.inputs.contains_key(port));
+                surface_params(&[
+                    [
+                        n("density"),
+                        n("pattern_mix"),
+                        n("tint_variation"),
+                        choice("coverage") as f32,
+                    ],
+                    [
+                        connected("pattern_a"),
+                        connected("pattern_b"),
+                        connected("mask"),
+                        0.0,
+                    ],
+                ]);
+                draw(
+                    dest,
+                    62,
+                    match pass.output {
+                        "instances" => 1,
+                        "uv" => 2,
+                        _ => 0,
+                    },
+                    [
+                        n("columns").round(),
+                        n("seed").round(),
+                        n("rows").round(),
+                        n("size"),
+                    ],
+                    [
+                        n("jitter"),
+                        n("size_variation"),
+                        n("angle").to_radians(),
+                        n("rotation_variation").to_radians(),
+                    ],
+                    [input("pattern_a"), input("pattern_b"), input("mask")],
+                    false,
+                )
+            }
+            "scatter_mask" => draw(
+                dest,
+                63,
+                choice("mode"),
+                [
+                    n("density"),
+                    n("seed").round(),
+                    choice("pattern") as f32,
+                    0.0,
+                ],
+                z,
+                [input("instances"), empty, empty],
+                false,
+            ),
             "tile_pattern" => draw(
                 dest,
                 43,
