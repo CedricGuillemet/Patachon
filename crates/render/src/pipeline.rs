@@ -1767,6 +1767,54 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "triplanar" => {
+                let source = input("x");
+                let axis_source = |port| {
+                    if pass.inputs.contains_key(port) {
+                        input(port)
+                    } else {
+                        source
+                    }
+                };
+                unsafe {
+                    self.draw_node(
+                        dest,
+                        75,
+                        choice("axis"),
+                        [
+                            n("tiling"),
+                            n("sharpness"),
+                            n("angle").to_radians(),
+                            f32::from(choice("mirrored") == 0),
+                        ],
+                        z,
+                        &[
+                            input("position"),
+                            input("normal"),
+                            source,
+                            axis_source("y"),
+                            axis_source("z"),
+                        ],
+                        false,
+                    )
+                }
+            }
+            "planar_projection" => {
+                let [x, y, z] = color(pass, "center", [0.5; 3]);
+                surface_params(&[
+                    [x, y, z, choice("origin") as f32],
+                    [n("u"), n("v"), 0.0, 0.0],
+                ]);
+                draw(
+                    dest,
+                    75,
+                    4 + choice("axis"),
+                    [n("width"), n("height"), n("angle").to_radians(), n("depth")],
+                    [n("depth_fade"), n("facing"), n("normal_fade"), 0.0],
+                    [input("position"), input("normal"), input("decal")],
+                    false,
+                )
+            }
             "vector_warp" => draw(
                 dest,
                 59,
@@ -2504,7 +2552,7 @@ impl Pipeline {
             gl.uniform_1_i32(loc("has_mask").as_ref(), has_mask as i32);
             gl.uniform_4_f32_slice(loc("p").as_ref(), &p);
             gl.uniform_4_f32_slice(loc("q").as_ref(), &q);
-            for (i, (name, &tex)) in ["a", "b", "mask_tex", "opacity_tex"]
+            for (i, (name, &tex)) in ["a", "b", "mask_tex", "opacity_tex", "emission_tex"]
                 .into_iter()
                 .zip(sources)
                 .enumerate()

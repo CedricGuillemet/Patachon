@@ -871,16 +871,19 @@ vec4 auto_crop() {
     if (p.x==1.0 || (p.x==0.0 && mode==2)) return texelFetch(a,ivec2(at),0);
     return texture(a,clamp(at,first+0.5,last+0.5)/extent);
 }
-vec4 sample_repeat(vec2 point, bool repeat_y) {
-    ivec2 size=textureSize(a,0);
+vec4 sample_repeat_tex(sampler2D tex, vec2 point, bool repeat_y) {
+    ivec2 size=textureSize(tex,0);
     vec2 normalized=vec2(fract(point.x),repeat_y ? fract(point.y) :
         clamp(point.y,0.5/float(size.y),1.0-0.5/float(size.y)));
     vec2 pixel=normalized*vec2(size)-0.5;
     ivec2 low=(ivec2(floor(pixel))+size)%size, high=(low+1)%size;
     vec2 f=fract(pixel);
-    vec4 lo=mix(texelFetch(a,low,0),texelFetch(a,ivec2(high.x,low.y),0),f.x);
-    vec4 hi=mix(texelFetch(a,ivec2(low.x,high.y),0),texelFetch(a,high,0),f.x);
+    vec4 lo=mix(texelFetch(tex,low,0),texelFetch(tex,ivec2(high.x,low.y),0),f.x);
+    vec4 hi=mix(texelFetch(tex,ivec2(low.x,high.y),0),texelFetch(tex,high,0),f.x);
     return mix(lo,hi,f.y);
+}
+vec4 sample_repeat(vec2 point, bool repeat_y) {
+    return sample_repeat_tex(a,point,repeat_y);
 }
 vec4 uv_distortion() {
     vec2 point=uv;
@@ -1242,6 +1245,48 @@ vec4 symmetry() {
     if (transfer==6) result=min(result,reflected.rgb);
     return vec4(mix(src.rgb,result,p.y),src.a);
 }
+vec4 project_baked_maps() {
+    vec4 position=texture(a,uv), encoded=texture(b,uv);
+    float coverage=min(position.a,encoded.a);
+    vec3 normal=encoded.rgb*2.0-1.0;
+    if (coverage<=0.0 || dot(normal,normal)<1e-6) return vec4(0);
+    normal=normalize(normal);
+    if (mode<4) {
+        vec3 weight;
+        if (mode==0) {
+            vec3 axes=abs(normal);
+            weight=pow(axes/max(axes.x,max(axes.y,axes.z)),vec3(p.y));
+            weight/=dot(weight,vec3(1));
+        } else {
+            weight=vec3(mode==1,mode==2,mode==3);
+        }
+        vec3 flip=p.w>0.5 ? vec3(lessThan(normal,vec3(0)))*-2.0+1.0 : vec3(1);
+        vec3 point=(position.rgb-0.5)*p.x;
+        vec4 sx=weight.x>0.0 ? sample_repeat_tex(mask_tex,0.5+rotate_to_axis(point.yz*vec2(flip.x,1),p.z),true) : vec4(0);
+        vec4 sy=weight.y>0.0 ? sample_repeat_tex(opacity_tex,0.5+rotate_to_axis(point.zx*vec2(flip.y,1),p.z),true) : vec4(0);
+        vec4 sz=weight.z>0.0 ? sample_repeat_tex(emission_tex,0.5+rotate_to_axis(point.xy*vec2(flip.z,1),p.z),true) : vec4(0);
+        vec3 alpha=weight*vec3(sx.a,sy.a,sz.a);
+        float total=dot(alpha,vec3(1));
+        if (total<=0.0) return vec4(0);
+        return vec4((sx.rgb*alpha.x+sy.rgb*alpha.y+sz.rgb*alpha.z)/total,total*coverage);
+    }
+    vec4 sampled_origin=surface[0].w>0.5 ? texture(a,surface[1].xy) : vec4(surface[0].xyz,1);
+    if (sampled_origin.a<=0.0) return vec4(0);
+    vec3 offset=position.rgb-sampled_origin.rgb;
+    int axis=(mode-4)/2;
+    float facing_sign=(mode%2)==0 ? 1.0 : -1.0;
+    vec2 point=axis==0 ? offset.yz : (axis==1 ? offset.zx : offset.xy);
+    point=0.5+rotate_to_axis(point*vec2(facing_sign,1),p.z)/p.xy;
+    if (any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))) return vec4(0);
+    float depth=abs(offset[axis]), facing=normal[axis]*facing_sign;
+    float depth_fade=min(q.x,p.w), normal_fade=min(q.z,1.0-q.y);
+    float depth_mask=depth_fade>0.0 ? 1.0-smoothstep(p.w-depth_fade,p.w,depth) : float(depth<=p.w);
+    float face_mask=normal_fade>0.0 ? smoothstep(q.y,q.y+normal_fade,facing) : float(facing>=q.y);
+    coverage*=depth_mask*face_mask;
+    if (coverage<=0.0) return vec4(0);
+    vec4 decal=texture(mask_tex,point);
+    return vec4(decal.rgb,decal.a*coverage);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1314,6 +1359,8 @@ void main() {
         color=color_match();
     } else if (op==74) {
         color=symmetry();
+    } else if (op==75) {
+        color=project_baked_maps();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

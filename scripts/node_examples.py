@@ -12,6 +12,8 @@ HEMISPHERE_POSITION = (
         "return vec4(uv,0.5+0.5*sqrt(1.0-r),1); }"
     )}
 )
+# For this sphere, position also equals the outward normal encoded in [0,1].
+HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
@@ -67,6 +69,11 @@ LIBRARY_EXAMPLES = {
     "symmetry": (("shape", {
         "shape": "Heart", "width": 0.27, "height": 0.28, "x": 0.15, "y": 0.30,
     }), {"geometry": "Octant"}),
+    "triplanar": (HEMISPHERE_POSITION, {"tiling": 2.5, "sharpness": 8}),
+    "planar_projection": (HEMISPHERE_POSITION, {
+        "origin": "Sample position map", "u": 0.6, "width": 0.78, "height": 0.72,
+        "angle": 27, "facing": 0.36,
+    }),
     "swirl": (("checker", {"columns": 8, "rows": 8}), {"radius": 0.49, "angle": 235}),
     "vector_warp": (("checker", {"columns": 8, "rows": 8}), {"amount": 0.22}),
     "skew": (("checker", {"columns": 6, "rows": 6}), {"amount": 0.65}),
@@ -286,10 +293,26 @@ def library_example(kind, add, connect):
         return target
     upstream_port = {"tile_pattern": "pattern", "normal_world": "height", "normal_to_height": "normal",
                      "volume_noise": "position", "volume_cells": "position",
-                     "volume_gradient": "position", "volume_mask": "position"}.get(kind, "in")
+                     "volume_gradient": "position", "volume_mask": "position",
+                     "triplanar": "position", "planar_projection": "position"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
+    elif kind == "triplanar":
+        inputs.extend([
+            ("normal", *HEMISPHERE_NORMAL),
+            ("x", "checker", {"columns": 4, "rows": 4, "color_a": [0.05, 0.27, 0.84, 1]}),
+            ("z", "checker", {"columns": 4, "rows": 4, "color_a": [0.82, 0.31, 0.06, 1]}),
+        ])
+    elif kind == "planar_projection":
+        inputs.extend([
+            ("normal", *HEMISPHERE_NORMAL),
+            ("decal", "glsl", {"source": (
+                "vec4 material(vec2 uv) { float r=length(uv-0.5); "
+                "vec3 hue=mix(vec3(.95,.3,.06),vec3(.1,.6,.94),uv.y); "
+                "return vec4(hue,1.0-smoothstep(.34,.36,r)); }"
+            )}),
+        ])
     elif kind == "alpha_merge":
         inputs.append(("alpha", "radial_gradient", {"radius": 0.6}))
     elif kind == "blend":

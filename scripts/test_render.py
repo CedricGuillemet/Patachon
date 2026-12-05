@@ -845,6 +845,38 @@ def library_regression():
     assert all(abs(a - b) <= 1 for a, b in zip(actual, (30, 40, 0, 32))), actual
     graph.set_parameter(symmetry, "amount", 0)
     assert graph.node_png(symmetry) == graph.node_png(uv_sample)
+
+    position = add("glsl", source="vec4 material(vec2 uv) { return vec4(uv,0.5,1); }")
+    world_normal = add("solid", color=[1, 0.5, 1, 1])
+    x_image = add("solid", color=[1, 0, 0, 1])
+    z_image = add("solid", color=[0, 0, 1, 0.5])
+    triplanar = add("triplanar")
+    for port, node in {"position": position, "normal": world_normal, "x": x_image, "z": z_image}.items():
+        graph.connect(node, triplanar, port)
+    near(triplanar, (170, 0, 85, 191))
+    graph.set_parameter(triplanar, "axis", "Y")
+    near(triplanar, (255, 0, 0, 255))
+    graph.set_parameter(triplanar, "axis", "Z")
+    near(triplanar, (0, 0, 255, 128))
+    graph.connect(uv_sample, triplanar, "z")
+    graph.set_parameter(triplanar, "tiling", 1)
+    probe = (64, 191)
+    assert render(triplanar).getpixel(probe) == render(uv_sample).getpixel(probe)
+    graph.set_parameter(world_normal, "color", [0.5, 0.5, 0, 1])
+    assert render(triplanar).getpixel(probe) == render(uv_sample).getpixel((191, 191))
+
+    decal = add("planar_projection", width=0.5, height=0.5)
+    for port, node in {"position": position, "normal": world_normal, "decal": z_image}.items():
+        graph.connect(node, decal, port)
+    near(decal, (0, 0, 0, 0))
+    graph.set_parameter(decal, "axis", "-Z")
+    near(decal, (0, 0, 255, 128))
+    assert render(decal).getpixel((0, 0)) == (0, 0, 0, 0)
+    graph.set_parameter(decal, "center", [0.5, 0.5, 0.9])
+    graph.set_parameter(decal, "depth", 0.25)
+    near(decal, (0, 0, 0, 0))
+    graph.set_parameter(decal, "origin", "Sample position map")
+    near(decal, (0, 0, 255, 128))
     twisted = render(swirl)
     assert twisted.getpixel((0, 0)) == original.getpixel((0, 0))
     assert abs(twisted.getpixel((96, 128))[0] - original.getpixel((96, 128))[0]) > 30

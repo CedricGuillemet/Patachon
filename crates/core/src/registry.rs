@@ -1391,6 +1391,47 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "triplanar",
+        title: "Triplanar Projection",
+        category: "Transforms",
+        inputs: &["position", "normal", "x", "y", "z"],
+        fields: &[
+            ("axis", "Projection", C(0, &["All", "X", "Y", "Z"])),
+            ("tiling", "Tiling", N(3.0, 0.01, 64.0)),
+            ("sharpness", "Blend sharpness", N(4.0, 1.0, 32.0)),
+            ("angle", "Rotation", N(0.0, -180.0, 180.0)),
+            (
+                "mirrored",
+                "Negative faces",
+                C(0, &["Flip U", "Keep orientation"]),
+            ),
+        ],
+    },
+    NodeSpec {
+        kind: "planar_projection",
+        title: "3D Planar Projection",
+        category: "Transforms",
+        inputs: &["position", "normal", "decal"],
+        fields: &[
+            (
+                "axis",
+                "Project onto",
+                C(4, &["+X", "-X", "+Y", "-Y", "+Z", "-Z"]),
+            ),
+            ("origin", "Origin", C(0, &["XYZ", "Sample position map"])),
+            ("center", "Center XYZ", Field::Vector3([0.5, 0.5, 0.5])),
+            ("u", "Origin U", N(0.5, 0.0, 1.0)),
+            ("v", "Origin V", N(0.5, 0.0, 1.0)),
+            ("width", "Width", N(0.65, 0.001, 4.0)),
+            ("height", "Height", N(0.65, 0.001, 4.0)),
+            ("angle", "Rotation", N(0.0, -180.0, 180.0)),
+            ("depth", "Half depth", N(0.5, 0.0, 4.0)),
+            ("depth_fade", "Depth fade", N(0.1, 0.0, 4.0)),
+            ("facing", "Minimum facing", N(0.1, -1.0, 1.0)),
+            ("normal_fade", "Normal fade", N(0.15, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "vector_warp",
         title: "Vector Warp",
         category: "Transforms",
@@ -1942,6 +1983,12 @@ impl NodeSpec {
             }
             "symmetry" => {
                 "Fold the image across an axis, diagonal, corner, or octant. Transfer modes combine the reflected sample with the original on the folded side only."
+            }
+            "triplanar" => {
+                "Project repeating textures from XYZ positions. Blend axis projections with RGB world normals encoded in [0,1]; Y and Z fall back to X. Position and normal alpha mark valid baked pixels."
+            }
+            "planar_projection" => {
+                "Project a decal along a signed cardinal axis onto a baked XYZ position map. Encoded world-space normals and depth limit coverage; no mesh, baker, or hidden-surface test is used."
             }
             "vector_warp" => {
                 "Sample the source at an offset from the vector map's signed RG channels. Clamp gives a non-tiling vector morph."
@@ -2584,6 +2631,42 @@ impl NodeSpec {
             ("symmetry", "side") => "Reverse the source half for the first fold.",
             ("symmetry", "corner_side") => {
                 "Reverse the source half for the second fold in Corner, Diagonal corner, or Octant."
+            }
+            ("triplanar", "axis") => "Use normal-weighted projections or force one axis.",
+            ("triplanar", "tiling") => "Repeat count per position-map unit.",
+            ("triplanar", "sharpness") => {
+                "Raise normal weights to this power before normalizing them. Higher values narrow transitions."
+            }
+            ("triplanar" | "planar_projection", "angle") => {
+                "Counterclockwise texture rotation in degrees."
+            }
+            ("triplanar", "mirrored") => {
+                "Flip projected U on negative-facing sides or retain the same orientation on both sides."
+            }
+            ("planar_projection", "axis") => "World direction that faces the projector.",
+            ("planar_projection", "origin") => {
+                "Use the center coordinates or read the projector origin from the position map at the specified UV."
+            }
+            ("planar_projection", "center") => {
+                "XYZ coordinates in the same units as the baked position map."
+            }
+            ("planar_projection", "u" | "v") => {
+                "Position-map coordinate (U right, V up) used in Sample position map mode."
+            }
+            ("planar_projection", "width" | "height") => {
+                "Size of the projected rectangle in position-map units."
+            }
+            ("planar_projection", "depth") => {
+                "Maximum distance from the projection plane on either side."
+            }
+            ("planar_projection", "depth_fade") => {
+                "Distance before the depth boundary over which alpha fades."
+            }
+            ("planar_projection", "facing") => {
+                "Minimum dot product between the world normal and the projector facing direction."
+            }
+            ("planar_projection", "normal_fade") => {
+                "Dot-product interval above the minimum over which alpha fades in."
             }
             ("swirl", "radius") => "Distance in UV units beyond which the image is unchanged.",
             ("swirl", "angle") => {

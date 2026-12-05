@@ -60,9 +60,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
 | Filters | 3 | 94 | 22 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
-| Mesh based generators | 0 | 0 | 36 | 0 | 36 |
+| Mesh based generators | 0 | 2 | 34 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **135** | **187** | **19** | **348** |
+| **Total** | **7** | **137** | **185** | **19** | **348** |
 
 ## Texture generators
 
@@ -492,11 +492,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [3D Planar Projection](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/3d-planar-projection) | Later | Project from baked position and world-normal maps using documented spaces, precision and seams; no mesh input is needed. |
+| [3D Planar Projection](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/3d-planar-projection) | Now (pass) | [3D Planar Projection](nodes/planar_projection.md) projects a decal along a signed cardinal axis from an XYZ or sampled origin, using baked depth and world-normal masks. It does not ray trace or bake a mesh. |
 | [Material Mesh Data Blender](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/material-mesh-data-blender) | Later | Define a baked-map convention and bundle inputs/outputs before combining data or modifying material channels. |
 | [Material Selector](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/material-selector) | Later | Select from an imported color-ID texture; define matching tolerances and avoid interpolating labels. |
 | [Mesh Data Combiner](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/mesh-data-combiner) | Later | Define a baked-map convention and bundle inputs/outputs before combining data or modifying material channels. |
-| [Tri Planar](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/tri-planar) | Later | Project from baked position and world-normal maps using documented spaces, precision and seams; no mesh input is needed. |
+| [Tri Planar](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/tri-planar) | Now (pass) | [Triplanar Projection](nodes/triplanar.md) projects one or three repeating maps from baked XYZ and blends by encoded world normals. No per-axis random offsets, mesh baker, or Adobe parameter parity. |
 
 ## 3D View (Library)
 
