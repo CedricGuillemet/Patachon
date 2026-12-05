@@ -1078,6 +1078,34 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "diffusion",
+        title: "Diffusion",
+        category: "Filters",
+        inputs: &["in", "mask", "intensity"],
+        fields: &[
+            (
+                "mode",
+                "Data",
+                C(0, &["Color", "Grayscale", "UV", "Periodic UV", "Normal"]),
+            ),
+            ("iterations", "Iterations", N(24.0, 0.0, 64.0)),
+            ("distance", "Maximum distance", N(0.5, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "reaction_diffusion",
+        title: "Reaction Diffusion",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("iterations", "Iterations", N(90.0, 0.0, 128.0)),
+            ("radius", "Spread radius", N(1.25, 1.0, 4.0)),
+            ("contrast", "Seed contrast", N(1.0, 0.25, 8.0)),
+            ("feed", "Feed rate", N(0.036, 0.01, 0.09)),
+            ("kill", "Removal rate", N(0.06, 0.025, 0.08)),
+        ],
+    },
+    NodeSpec {
         kind: "cross_section",
         title: "Cross Section",
         category: "Filters",
@@ -1839,6 +1867,12 @@ impl NodeSpec {
             "hdr_viewer" => {
                 "Show negative source channels in cyan, channels above one in orange, and pixels with both in magenta. In-range pixels are grayscale."
             }
+            "diffusion" => {
+                "Spread masked values into uncovered pixels with a multiscale GPU diffusion. White mask pixels, or covered input alpha when unconnected, fix the source values; unreached pixels are transparent."
+            }
+            "reaction_diffusion" => {
+                "Simulate a two-component Gray-Scott reaction-diffusion pattern from a grayscale seed image with periodic texture boundaries."
+            }
             "cross_section" => {
                 "Plot a horizontal or vertical heightmap slice as a line or filled profile."
             }
@@ -1937,6 +1971,24 @@ impl NodeSpec {
             ("hdr_viewer", "high") => {
                 "HDR value at which the orange highlight reaches full intensity."
             }
+            ("diffusion", "mode") => {
+                "Work in RGB, luminance, RG coordinates, wrapped RG coordinates, or normalized tangent-space vectors."
+            }
+            ("diffusion", "iterations") => "Number of passes for propagation and smoothing.",
+            ("diffusion", "distance") => {
+                "Maximum path length in texture widths, scaled by the optional intensity map at each target."
+            }
+            ("reaction_diffusion", "iterations") => {
+                "Number of simulation steps. Zero shows the initialized state."
+            }
+            ("reaction_diffusion", "radius") => {
+                "Radius of the diffusion stencil, in output texels."
+            }
+            ("reaction_diffusion", "contrast") => {
+                "Contrast applied to luminance around midgray before seeding."
+            }
+            ("reaction_diffusion", "feed") => "Rate at which the first component is replenished.",
+            ("reaction_diffusion", "kill") => "Rate at which the second component is removed.",
             ("cross_section", "axis") => "Horizontal varies source X. Vertical varies source Y.",
             ("cross_section", "position") => "Fixed coordinate perpendicular to the slice.",
             ("cross_section", "scale") => "Multiplier applied to the source height.",

@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
-| Filters | 3 | 83 | 33 | 5 | 124 |
+| Filters | 3 | 87 | 29 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **124** | **198** | **19** | **348** |
+| **Total** | **7** | **128** | **194** | **19** | **348** |
 
 ## Texture generators
 
@@ -299,9 +299,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Curvature (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/curvature-filter-node) | Now (pass) | Curvature estimates signed normal divergence with central differences, including DirectX green inversion. |
 | [Curvature Smooth](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/curvature-smooth) | Now (pass) | Curvature Smooth uses a five-by-five derivative and independent signed, convex and concave outputs. |
 | [Curvature Sobel](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/curvature-sobel) | Now (pass) | Curvature's Sobel mode uses orthogonal smoothing for each derivative. |
-| [Diffusion Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/diffusion-color) | Later | Define mask and propagation semantics and add iterative GPU neighborhood passes. |
-| [Diffusion Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/diffusion-grayscale) | Later | Define mask and propagation semantics and add iterative GPU neighborhood passes. |
-| [Diffusion UV](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/diffusion-uv) | Later | Define mask and propagation semantics and add iterative GPU neighborhood passes. |
+| [Diffusion Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/diffusion-color) | Now (pass) | Diffusion spreads RGB or normalized directions from a mask or alpha, with adjustable reach and local intensity. It does not add dithering. |
+| [Diffusion Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/diffusion-grayscale) | Now (pass) | Diffusion can propagate covered luminance from the same fixed seed mask. |
+| [Diffusion UV](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/diffusion-uv) | Now (pass) | Diffusion averages RG as linear or periodic UVs; in periodic mode 0.95 and 0.05 meet at the seam rather than at 0.5. |
 | [Edge Detect](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/edge-detect) | Now (pass) | `Edge Detect` is an original GPU neighborhood edge filter, not a claim of exact contour controls. |
 | [Emboss With Gloss](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/emboss-with-gloss) | Now (pass) | Emboss adds colored diffuse and specular relief from a height input. |
 | [Extend Shape](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/extend-shape) | Now (pass) | Extend Shape extrudes a perpendicular image slice in one or both directions. It omits the helper overlay and luminance offsets. |
@@ -319,7 +319,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Mosaic](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/mosaic) | Later | Add a cell/region representation and sample or aggregate within each cell. |
 | [Multi Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/multi-directional-warp) | Now (pass) | Multi Directional Warp samples opposing directions on one, two, or four axes with Average, Min, and Max modes; no Chain mode. |
 | [Non Uniform Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/non-uniform-directional-warp) | Now (pass) | Directional Warp accepts angle and intensity maps and can accumulate fading trails along their displacement field. |
-| [Reaction Diffusion Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/reaction-diffusion-fast) | Later | Requires repeatable GPU ping-pong simulation with iteration bounds and precision tests. |
+| [Reaction Diffusion Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/reaction-diffusion-fast) | Now (pass) | Reaction Diffusion runs a bounded Gray-Scott simulation from a luminance seed on the GPU; it uses an original solver. |
 | [RT Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-shadow) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 | [RT Irradiance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-irradiance) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 | [Shadows (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shadows-filter-node) | Later | Compose separable blur or distance fields with masks and controlled offsets; define alpha behavior. |

@@ -321,6 +321,37 @@ def library_regression():
     graph.set_parameter(reconstruction, "strength", 0)
     near(reconstruction, (128, 128, 128, 255))
 
+    seeds = add("glsl", source=(
+        "vec4 material(vec2 uv){int x=int(uv.x*256);"
+        "return vec4(x==127?.95:.05,.25,1,float(x==127||x==129));}"
+    ))
+    spread = add("diffusion", iterations=1, distance=0.01, mode="UV")
+    graph.connect(seeds, spread, "in")
+    frame = render(spread)
+    r, g, b, a = frame.getpixel((128, 128))
+    assert 127 <= r <= 128 and (g, b, a) == (64, 0, 255)
+    assert frame.getpixel((125, 128)) == (0, 0, 0, 0)
+    graph.set_parameter(spread, "mode", "Periodic UV")
+    r, g, b, a = render(spread).getpixel((128, 128))
+    assert (r <= 1 or r >= 254) and (g, b, a) == (64, 0, 255)
+    graph.connect(dark, spread, "intensity")
+    frame = render(spread)
+    assert frame.getpixel((128, 128)) == (0, 0, 0, 0)
+    assert frame.getpixel((127, 128)) == (242, 64, 0, 255)
+
+    reaction_seed = add("glsl", source=(
+        "vec4 material(vec2 uv) { return vec4(vec3(float(uv.x<1.0/256)),1); }"
+    ))
+    reaction = add("reaction_diffusion", iterations=0, radius=1)
+    graph.connect(reaction_seed, reaction, "in")
+    frame = render(reaction)
+    assert frame.getpixel((0, 128)) == (128, 128, 128, 255)
+    assert frame.getpixel((255, 128)) == (0, 0, 0, 255)
+    graph.set_parameter(reaction, "iterations", 1)
+    frame = render(reaction)
+    assert frame.getpixel((1, 128)) == frame.getpixel((255, 128)) == (16, 16, 16, 255)
+    assert frame.getpixel((128, 128)) == (0, 0, 0, 255)
+
     tone = add("solid", color=[0.25, 0.25, 0.25, 0.5])
     levels = add("levels", input_black=0.125, input_white=0.625, gamma=2,
                  output_black=0.2, output_white=0.8)

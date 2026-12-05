@@ -1491,6 +1491,83 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "diffusion" => {
+                let data = choice("mode") as f32;
+                draw(
+                    self.scratch[0].name,
+                    71,
+                    0,
+                    [data, 0.0, 0.0, 0.0],
+                    z,
+                    [input("in"), input("mask"), empty],
+                    pass.inputs.contains_key("mask"),
+                )?;
+                let radius = n("distance") * SIZE as f32;
+                let passes = n("iterations").round() as u32;
+                let max_power = (radius.clamp(1.0, SIZE as f32 / 2.0).log2() as u32)
+                    .min(passes.saturating_sub(1) / 2);
+                let intensity = f32::from(pass.inputs.contains_key("intensity"));
+                let mut current = 0;
+                for i in 0..passes {
+                    let power = i.min((2 * max_power).saturating_sub(i));
+                    let stride = (1 << power) as f32;
+                    let next = current ^ 1;
+                    draw(
+                        self.scratch[next].name,
+                        71,
+                        1,
+                        [stride, radius, data, intensity],
+                        z,
+                        [self.scratch[current].name, input("intensity"), empty],
+                        false,
+                    )?;
+                    current = next;
+                }
+                draw(
+                    dest,
+                    71,
+                    2,
+                    z,
+                    z,
+                    [self.scratch[current].name, empty, empty],
+                    false,
+                )
+            }
+            "reaction_diffusion" => {
+                draw(
+                    self.scratch[0].name,
+                    72,
+                    0,
+                    [n("contrast"), 0.0, 0.0, 0.0],
+                    z,
+                    [input("in"), empty, empty],
+                    false,
+                )?;
+                let mut current = 0;
+                let settings = [n("radius"), n("feed"), n("kill"), 0.0];
+                for _ in 0..n("iterations").round() as u32 {
+                    let next = current ^ 1;
+                    draw(
+                        self.scratch[next].name,
+                        72,
+                        1,
+                        settings,
+                        z,
+                        [self.scratch[current].name, empty, empty],
+                        false,
+                    )?;
+                    current = next;
+                }
+                draw(
+                    dest,
+                    72,
+                    2,
+                    z,
+                    z,
+                    [self.scratch[current].name, empty, empty],
+                    false,
+                )
+            }
             "cross_section" => draw(
                 dest,
                 66,

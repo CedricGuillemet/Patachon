@@ -1079,6 +1079,72 @@ vec4 integrate_normals() {
     }
     return vec4(vec3(0.5+p.x*height),1);
 }
+vec4 diffusion() {
+    vec4 center=texture(a,uv);
+    if (mode==0) {
+        float coverage=has_mask!=0 ? map_at(b,uv) : center.a;
+        if (coverage<0.5) return vec4(0,0,0,-1);
+        vec3 value=center.rgb;
+        if (p.x==1.0) value=vec3(luminance(value));
+        if (p.x==2.0 || p.x==3.0) value.b=0.0;
+        return vec4(value,0);
+    }
+    if (mode==2) return center.a<0.0 ? vec4(0) : vec4(center.rgb,1);
+    if (center.a==0.0) return center;
+    ivec2 at=ivec2(gl_FragCoord.xy), size=textureSize(a,0);
+    float limit=p.y*(p.w>0.5 ? map_at(b,uv) : 1.0);
+    float distance=center.a>=0.0 ? center.a : 65504.0;
+    float weight=center.a>=0.0 ? 2.0 : 0.0;
+    vec3 origin=center.rgb, sum=vec3(0);
+    bool periodic=p.z==3.0;
+    for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+        if (x==0 && y==0) continue;
+        ivec2 neighbor=at+ivec2(x,y)*int(p.x);
+        if (any(lessThan(neighbor,ivec2(0))) || any(greaterThanEqual(neighbor,size))) continue;
+        vec4 tap=texelFetch(a,neighbor,0);
+        float cost=p.x*(x==0 || y==0 ? 1.0 : 1.41421356);
+        float reach=tap.a+cost;
+        if (tap.a<0.0 || reach>limit) continue;
+        if (weight==0.0) origin=tap.rgb;
+        vec3 delta=tap.rgb-origin;
+        if (periodic) delta.rg=fract(delta.rg+0.5)-0.5;
+        float influence=x==0 || y==0 ? 1.0 : 0.70710678;
+        sum+=influence*delta;
+        weight+=influence;
+        distance=min(distance,reach);
+    }
+    if (weight==0.0) return center;
+    vec3 value=origin+sum/weight;
+    if (periodic) value.rg=fract(value.rg);
+    if (p.z==4.0) value=0.5+0.5*decoded_normal(value);
+    return vec4(value,distance);
+}
+vec2 reaction_at(ivec2 at, ivec2 size) {
+    return texelFetch(a,(at+size)%size,0).rg;
+}
+vec4 reaction_diffusion() {
+    if (mode==0) {
+        float seed=clamp(0.5+p.x*(map_at(a,uv)-0.5),0.0,1.0);
+        return vec4(1.0-0.5*seed,0.25*seed,0,1);
+    }
+    ivec2 at=ivec2(gl_FragCoord.xy), size=textureSize(a,0);
+    vec2 state=texelFetch(a,at,0).rg;
+    if (mode==2) return vec4(vec3(clamp(2.0*state.y,0.0,1.0)),1);
+    vec2 neighborhood=vec2(0);
+    int reach=int(p.x);
+    for (int i=0;i<4;++i) {
+        ivec2 axis=i==0 ? ivec2(1,0) : i==1 ? ivec2(0,1) : i==2 ? ivec2(-1,0) : ivec2(0,-1);
+        vec2 near=reaction_at(at+axis,size);
+        vec2 far=mix(reaction_at(at+axis*reach,size),
+            reaction_at(at+axis*(reach+1),size),fract(p.x));
+        neighborhood+=mix(near,far,0.5);
+    }
+    vec2 lap=0.25*neighborhood-state;
+    float reaction=state.x*state.y*state.y;
+    vec2 delta=vec2(lap.x-reaction+p.y*(1.0-state.x),
+        0.5*lap.y+reaction-(p.y+p.z)*state.y);
+    return vec4(clamp(state+delta,0.0,1.0),0,1);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1143,6 +1209,10 @@ void main() {
         color=normal_tool();
     } else if (op==70) {
         color=integrate_normals();
+    } else if (op==71) {
+        color=diffusion();
+    } else if (op==72) {
+        color=reaction_diffusion();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -85,6 +85,10 @@ LIBRARY_EXAMPLES = {
         "vec4 material(vec2 uv){return vec4(4*uv.x-1.5,uv.y,.4,1);}"
     )}), {}),
     "cross_section": (("noise", {"noise": "Perlin", "scale": 5}), {"style": "Line", "thickness": 3}),
+    "diffusion": (None, {"distance": 0.46}),
+    "reaction_diffusion": (("cell_scatter", {
+        "profile": "Disk", "scale": 8, "radius": 0.18, "seed": 11,
+    }), {"iterations": 112, "radius": 1.6, "feed": 0.033, "kill": 0.059}),
     "extend_shape": (("shape", {
         "shape": "Disk", "width": 0.42, "height": 0.42,
     }), {"angle": 30, "distance": 0.44}),
@@ -186,6 +190,19 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "diffusion":
+        color = add("glsl", {"source": (
+            "vec4 material(vec2 uv){return vec4(mix(vec3(.84,.11,.27),"
+            "vec3(.11,.55,.86),step(.5,uv.x)),1);}"
+        )}, [0, 20])
+        mask = add("glsl", {"source": (
+            "vec4 material(vec2 uv){float d=min(length(uv-vec2(.29,.36)),"
+            "length(uv-vec2(.71,.64)));return vec4(vec3(float(d<.09)),1);}"
+        )}, [0, 230])
+        target = add(kind, params, [238, 20])
+        connect(color, target, "in")
+        connect(mask, target, "mask")
+        return target
     if kind in {"normal_facing", "normal_rotate", "normal_transform", "height_normal_blend"}:
         height = add("brick", {"bevel": 0.21}, [0, 20])
         normals = add("normal_world", {"depth": 0.42, "width": 28, "height": 22}, [236, 20])
