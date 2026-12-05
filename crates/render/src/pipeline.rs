@@ -548,7 +548,116 @@ impl Pipeline {
         };
         let z = [0.0; 4];
         let blank = [empty; 3];
+        let blur_axis = |target, source, mode, radius, x, y| {
+            draw(
+                target,
+                6,
+                mode,
+                [radius, x, y, 0.0],
+                z,
+                [source, empty, empty],
+                false,
+            )
+        };
         match pass.kind.as_str() {
+            "highpass" => {
+                let radius = n("radius");
+                let source = input("in");
+                let low = if radius >= 0.5 {
+                    let horizontal = self.scratch[0].name;
+                    let vertical = self.scratch[1].name;
+                    blur_axis(horizontal, source, 1, radius, 1.0, 0.0)?;
+                    blur_axis(vertical, horizontal, 1, radius, 0.0, 1.0)?;
+                    vertical
+                } else {
+                    source
+                };
+                draw(
+                    dest,
+                    35,
+                    choice("mode"),
+                    [n("strength"), 0.0, 0.0, 0.0],
+                    z,
+                    [source, low, empty],
+                    false,
+                )
+            }
+            "curvature" => draw(
+                dest,
+                36,
+                choice("kernel"),
+                [n("radius"), n("strength"), choice("format") as f32, 0.0],
+                z,
+                [input("normal"), empty, empty],
+                false,
+            ),
+            "emboss" => {
+                let [r, g, b] = color(pass, "highlight", [1.0; 3]);
+                let [sr, sg, sb] = color(pass, "shadow", [0.1; 3]);
+                unsafe {
+                    let loc = self
+                        .gl
+                        .get_uniform_location(self.node_shader.name, "surface[0]");
+                    self.gl
+                        .uniform_4_f32_slice(loc.as_ref(), &[sr, sg, sb, 0.0]);
+                }
+                draw(
+                    dest,
+                    36,
+                    2,
+                    [
+                        n("radius"),
+                        n("depth"),
+                        n("angle").to_radians(),
+                        n("elevation").to_radians(),
+                    ],
+                    [r, g, b, n("gloss")],
+                    [input("in"), input("height"), empty],
+                    pass.inputs.contains_key("height"),
+                )
+            }
+            "slope_blur" => draw(
+                dest,
+                37,
+                choice("mode"),
+                [n("distance"), n("samples").round(), 0.0, 0.0],
+                z,
+                [input("in"), input("slope"), empty],
+                false,
+            ),
+            "nonuniform_blur" => draw(
+                dest,
+                38,
+                0,
+                [
+                    n("radius"),
+                    n("angle").to_radians(),
+                    n("anisotropy"),
+                    n("bias"),
+                ],
+                [n("samples").round(), n("blades").round(), 0.0, 0.0],
+                [input("in"), input("blur_map"), empty],
+                false,
+            ),
+            "directional_warp" => draw(
+                dest,
+                39,
+                choice("trail_mode"),
+                [
+                    n("strength"),
+                    n("angle").to_radians(),
+                    n("angle_span").to_radians(),
+                    n("trail"),
+                ],
+                [
+                    n("fade"),
+                    f32::from(pass.inputs.contains_key("intensity_map")),
+                    0.0,
+                    0.0,
+                ],
+                [input("in"), input("intensity_map"), input("angle_map")],
+                false,
+            ),
             "levels" => draw(
                 dest,
                 34,
@@ -1130,36 +1239,14 @@ impl Pipeline {
             "blur" => {
                 let mode = choice("blur");
                 let r = n("radius");
+                let source = input("in");
                 if mode == 2 {
                     let (sin, cos) = n("angle").to_radians().sin_cos();
-                    draw(
-                        dest,
-                        6,
-                        mode,
-                        [r, cos, sin, 0.0],
-                        z,
-                        [input("in"), empty, empty],
-                        false,
-                    )
+                    blur_axis(dest, source, mode, r, cos, sin)
                 } else {
-                    draw(
-                        self.scratch[0].name,
-                        6,
-                        mode,
-                        [r, 1.0, 0.0, 0.0],
-                        z,
-                        [input("in"), empty, empty],
-                        false,
-                    )?;
-                    draw(
-                        dest,
-                        6,
-                        mode,
-                        [r, 0.0, 1.0, 0.0],
-                        z,
-                        [self.scratch[0].name, empty, empty],
-                        false,
-                    )
+                    let horizontal = self.scratch[0].name;
+                    blur_axis(horizontal, source, mode, r, 1.0, 0.0)?;
+                    blur_axis(dest, horizontal, mode, r, 0.0, 1.0)
                 }
             }
             "interpolate" => draw(

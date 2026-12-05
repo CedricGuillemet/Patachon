@@ -225,8 +225,129 @@ vec4 tonal_adjust() {
     } else if (p.x>0.0 && p.x<1.0) result=fract(lum+p.x);
     return vec4(vec3(result),src.a);
 }
+float map_at(sampler2D tex, vec2 point) {
+    vec4 s=texture(tex,point);
+    return clamp(luminance(s.rgb)*s.a,0.0,1.0);
+}
+vec2 gradient_at(sampler2D tex, vec2 point, float radius) {
+    vec2 texel=radius/vec2(textureSize(tex,0));
+    vec2 dx=vec2(texel.x,0), dy=vec2(0,texel.y);
+    return vec2(map_at(tex,point+dx)-map_at(tex,point-dx),
+        map_at(tex,point+dy)-map_at(tex,point-dy))/(2.0*radius);
+}
+vec2 normal_xy(vec2 point) {
+    vec4 s=texture(a,point);
+    return (s.xy*2.0-1.0)*s.a*vec2(1.0,p.z>0.5 ? -1.0 : 1.0);
+}
+vec4 emboss_curvature() {
+    if (mode==2) {
+        vec4 base=texture(a,uv);
+        vec2 slope=has_mask!=0 ? gradient_at(b,uv,p.x) : gradient_at(a,uv,p.x);
+        vec3 n=normalize(vec3(-slope*p.y,1));
+        vec3 light=vec3(vec2(cos(p.z),sin(p.z))*cos(p.w),sin(p.w));
+        vec3 half_dir=normalize(light+vec3(0,0,1));
+        float diffuse=max(dot(n,light),0.0);
+        float shadow_weight=clamp((light.z-diffuse)/light.z,0.0,1.0);
+        float highlight_weight=clamp((diffuse-light.z)/(1.0-light.z),0.0,1.0);
+        float shininess=mix(8.0,96.0,q.w);
+        float specular=max(0.0,pow(max(dot(n,half_dir),0.0),shininess)-pow(half_dir.z,shininess))*q.w;
+        vec3 shaded=mix(base.rgb,base.rgb*surface[0].rgb,shadow_weight);
+        shaded=mix(shaded,q.rgb,highlight_weight*0.55)+q.rgb*specular;
+        return vec4(clamp(shaded,0.0,1.0),base.a);
+    }
+    vec2 texel=p.x/vec2(textureSize(a,0));
+    vec2 dx=vec2(texel.x,0), dy=vec2(0,texel.y);
+    float divergence=normal_xy(uv+dx).x-normal_xy(uv-dx).x+
+        normal_xy(uv+dy).y-normal_xy(uv-dy).y;
+    if (mode==1) {
+        vec2 pp=normal_xy(uv+dx+dy), pm=normal_xy(uv+dx-dy);
+        vec2 mp=normal_xy(uv-dx+dy), mm=normal_xy(uv-dx-dy);
+        divergence=(2.0*divergence+pp.x+pm.x-mp.x-mm.x+pp.y+mp.y-pm.y-mm.y)*0.25;
+    }
+    return vec4(vec3(clamp(0.5+p.y*divergence*0.5,0.0,1.0)),1);
+}
+vec4 premultiplied(vec4 s) { return vec4(s.rgb*s.a,s.a); }
+vec4 straight_average(vec4 sum, float total) {
+    return vec4(sum.a>0.0 ? sum.rgb/sum.a : vec3(0),sum.a/total);
+}
+bool prefer_tap(vec4 current, vec4 candidate) {
+    float a_luma=luminance(current.rgb)*current.a, b_luma=luminance(candidate.rgb)*candidate.a;
+    return mode==1 ? b_luma<a_luma : b_luma>a_luma;
+}
+vec4 slope_blur() {
+    vec4 base=texture(a,uv);
+    if (p.x<=0.0) return base;
+    vec2 point=uv;
+    vec2 size=vec2(textureSize(a,0)), map_size=vec2(textureSize(b,0));
+    vec4 result=base, sum=premultiplied(base);
+    for (int i=0;i<int(p.y);++i) {
+        vec2 slope=gradient_at(b,point,1.0)*map_size;
+        if (i==0 && dot(slope,slope)<0.00000001) return base;
+        point-=slope/max(1.0,length(slope))*p.x/(p.y*size);
+        vec4 tap=texture(a,point);
+        if (mode==0) sum+=premultiplied(tap);
+        else if (prefer_tap(result,tap)) result=tap;
+    }
+    return mode==0 ? straight_average(sum,p.y+1.0) : result;
+}
+vec4 mapped_blur() {
+    float radius=p.x*map_at(b,uv);
+    vec4 base=texture(a,uv);
+    if (radius<0.001) return base;
+    vec2 size=vec2(textureSize(a,0));
+    vec2 axis=vec2(cos(p.y),sin(p.y)), across=vec2(-axis.y,axis.x)*(1.0-p.z);
+    vec4 sum=premultiplied(base);
+    for (int i=0;i<int(q.x);++i) {
+        float r=sqrt((float(i)+0.5)/q.x);
+        for (int j=0;j<int(q.y);++j) {
+            float angle=6.283185307*(float(j)+fract(float(i)*0.618033989))/q.y;
+            vec2 offset=(axis*(r*cos(angle)+p.w)+across*(r*sin(angle)))*radius/size;
+            sum+=premultiplied(texture(a,uv+offset));
+        }
+    }
+    return straight_average(sum,1.0+q.x*q.y);
+}
+vec2 warp_vector(vec2 point) {
+    float angle=p.y+p.z*map_at(mask_tex,point);
+    return vec2(cos(angle),sin(angle))*p.x*(q.y>0.5 ? map_at(b,point) : 1.0);
+}
+vec4 directional_warp() {
+    vec2 point=uv+warp_vector(uv);
+    vec4 first=texture(a,point);
+    if (p.w<=0.0 || p.x==0.0) return first;
+    vec4 result=first, sum=premultiplied(first);
+    float total=1.0;
+    for (int i=1;i<=8;++i) {
+        point+=warp_vector(point)*p.w/8.0;
+        float weight=1.0-q.x*float(i)/8.0;
+        vec4 tap=texture(a,point);
+        if (mode==0) {
+            sum+=weight*premultiplied(tap);
+            total+=weight;
+        } else {
+            tap=mix(first,tap,weight);
+            if (prefer_tap(result,tap)) result=tap;
+        }
+    }
+    return mode==0 ? straight_average(sum,total) : result;
+}
 void main() {
-    if (op==34) {
+    if (op==35) {
+        vec4 src=texture(a,uv);
+        vec3 detail=src.rgb-texture(b,uv).rgb;
+        float lum=luminance(detail);
+        vec3 rgb=mode==0 ? vec3(0.5)+detail*p.x
+            : (mode==1 ? vec3(0.5+lum*p.x) : src.rgb+(0.5-luminance(src.rgb)+lum*p.x));
+        color=vec4(clamp(rgb,0.0,1.0),src.a);
+    } else if (op==36) {
+        color=emboss_curvature();
+    } else if (op==37) {
+        color=slope_blur();
+    } else if (op==38) {
+        color=mapped_blur();
+    } else if (op==39) {
+        color=directional_warp();
+    } else if (op==34) {
         color=tonal_adjust();
     } else if (op==32) {
         if (mode==5) {
@@ -468,8 +589,8 @@ void main() {
     } else if (op==6) {
         float total=0.0;
         vec4 sum=vec4(0);
-        for (int i=-32; i<=32; ++i) {
-            if (abs(i)>int(p.x+0.5)) continue;
+        int radius=int(p.x+0.5);
+        for (int i=-radius; i<=radius; ++i) {
             float d=float(i)/max(p.x/2.5,0.5);
             float w=mode==1 ? exp(-0.5*d*d) : 1.0;
             vec4 s=texture(a,uv+float(i)*p.yz/vec2(textureSize(a,0)));

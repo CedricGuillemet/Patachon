@@ -77,6 +77,18 @@ LIBRARY_EXAMPLES = {
     "replace_color": (("checker", {
         "color_a": [0.9, 0.06, 0.1, 1], "color_b": [0.55, 0.08, 0.16, 1],
     }), {"source": [1, 0, 0], "target": [0, 0.55, 1]}),
+    "highpass": (("brick", {"bevel": 0.18, "mortar": 0.12}), {"radius": 18, "strength": 1.5}),
+    "curvature": (None, {"kernel": "Sobel", "radius": 3, "strength": 4}),
+    "emboss": (("solid", {"color": [0.47, 0.24, 0.08, 1]}), {
+        "radius": 2, "depth": 13, "angle": 140, "elevation": 25, "gloss": 0.45,
+    }),
+    "slope_blur": (("brick", {"bevel": 0.12}), {"distance": 36, "samples": 16, "mode": "Max"}),
+    "nonuniform_blur": (("checker", {"columns": 11, "rows": 11}), {
+        "radius": 32, "angle": 25, "anisotropy": 0.58, "samples": 8,
+    }),
+    "directional_warp": (("weave", {"columns": 9, "rows": 9}), {
+        "strength": 0.17, "angle_span": 180, "trail": 0.35, "fade": 0.75,
+    }),
 }
 
 
@@ -95,6 +107,13 @@ def library_example(kind, add, connect):
         connect(source, split, "in")
         for port in ("r", "g", "b", "a"):
             connect(split, target, port, port)
+        return target
+    if kind == "curvature":
+        height = add("brick", {"bevel": 0.24}, [0, 20])
+        normal = add("normalize", {"strength": 8.0}, [236, 20])
+        target = add(kind, params, [472, 20])
+        connect(height, normal, "in")
+        connect(normal, target, "normal")
         return target
     inputs = [("in", *upstream)] if upstream else []
     if kind == "switch":
@@ -121,6 +140,17 @@ def library_example(kind, add, connect):
         ])
     elif kind == "histogram_scan":
         inputs.append(("position_map", "linear_gradient", {"angle": 30}))
+    elif kind == "emboss":
+        inputs.append(("height", "brick", {"bevel": 0.18}))
+    elif kind == "slope_blur":
+        inputs.append(("slope", "fractal_noise", {"profile": "Clouds", "scale": 6, "seed": 17}))
+    elif kind == "nonuniform_blur":
+        inputs.append(("blur_map", "linear_gradient", {"angle": 25}))
+    elif kind == "directional_warp":
+        inputs.extend([
+            ("intensity_map", "radial_gradient", {"radius": 0.64}),
+            ("angle_map", "fractal_noise", {"profile": "Clouds", "scale": 3, "seed": 11}),
+        ])
     sources = [(port, add(source, settings, [0, 20 + 215 * i]))
                for i, (port, source, settings) in enumerate(inputs)]
     target = add(kind, params, [236 if sources else 0, 20])

@@ -520,6 +520,87 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "highpass",
+        title: "Highpass",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            (
+                "mode",
+                "Mode",
+                C(0, &["RGB detail", "Luminance detail", "Cancel lighting"]),
+            ),
+            ("radius", "Radius", N(12.0, 0.0, 64.0)),
+            ("strength", "Strength", N(1.0, 0.0, 4.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "curvature",
+        title: "Curvature",
+        category: "Material",
+        inputs: &["normal"],
+        fields: &[
+            ("kernel", "Kernel", C(0, &["Central", "Sobel"])),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+            ("radius", "Radius", N(1.0, 1.0, 16.0)),
+            ("strength", "Strength", N(2.0, 0.0, 10.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "emboss",
+        title: "Emboss",
+        category: "Filters",
+        inputs: &["in", "height"],
+        fields: &[
+            ("radius", "Radius", N(1.0, 1.0, 16.0)),
+            ("depth", "Relief depth", N(3.0, 0.0, 16.0)),
+            ("angle", "Light azimuth", N(45.0, -180.0, 180.0)),
+            ("elevation", "Light elevation", N(45.0, 5.0, 85.0)),
+            ("gloss", "Gloss", N(0.0, 0.0, 1.0)),
+            ("highlight", "Highlight tint", Color3([1.0, 1.0, 1.0])),
+            ("shadow", "Shadow tint", Color3([0.1, 0.1, 0.1])),
+        ],
+    },
+    NodeSpec {
+        kind: "slope_blur",
+        title: "Slope Blur",
+        category: "Filters",
+        inputs: &["in", "slope"],
+        fields: &[
+            ("mode", "Mode", C(0, &["Average", "Min", "Max"])),
+            ("distance", "Distance", N(12.0, 0.0, 64.0)),
+            ("samples", "Samples", N(12.0, 1.0, 32.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "nonuniform_blur",
+        title: "Non-Uniform Blur",
+        category: "Filters",
+        inputs: &["in", "blur_map"],
+        fields: &[
+            ("radius", "Max radius", N(14.0, 0.0, 64.0)),
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+            ("anisotropy", "Anisotropy", N(0.0, 0.0, 1.0)),
+            ("bias", "Sample bias", N(0.0, -1.0, 1.0)),
+            ("samples", "Samples per blade", N(4.0, 1.0, 16.0)),
+            ("blades", "Blades", N(7.0, 3.0, 9.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "directional_warp",
+        title: "Directional Warp",
+        category: "Transforms",
+        inputs: &["in", "intensity_map", "angle_map"],
+        fields: &[
+            ("strength", "Displacement", N(0.1, -0.5, 0.5)),
+            ("angle", "Base angle", N(0.0, -180.0, 180.0)),
+            ("angle_span", "Angle map span", N(360.0, 0.0, 360.0)),
+            ("trail", "Trail length", N(0.0, 0.0, 1.0)),
+            ("trail_mode", "Trail mode", C(0, &["Average", "Min", "Max"])),
+            ("fade", "Trail fade", N(0.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "levels",
         title: "Levels",
         category: "Filters",
@@ -850,6 +931,24 @@ impl NodeSpec {
             "normal_combine" => {
                 "Layer tangent-space OpenGL normal maps with reoriented normal mapping, or blend decoded directions. Unconnected or transparent inputs are treated as neutral."
             }
+            "highpass" => {
+                "Subtract a Gaussian low-frequency component in RGB or luminance. Cancel lighting retains chroma by applying only the luminance correction to RGB."
+            }
+            "curvature" => {
+                "Estimate curvature from a tangent-space normal map. Flat areas are midgray; convex areas are lighter and concave areas are darker."
+            }
+            "emboss" => {
+                "Add baked directional lighting and optional gloss to an image using a height map. Uses the color input's luminance as height when no map is connected."
+            }
+            "slope_blur" => {
+                "Sample the source along the downhill slope of a height map. Average smears; Min erodes and Max expands bright regions."
+            }
+            "nonuniform_blur" => {
+                "Blur the source with a radius driven by a map. Uses alpha-weighted sampling with adjustable directional bias and spread."
+            }
+            "directional_warp" => {
+                "Resample along an image-controlled UV displacement. Optional trails follow the displacement field, and texture edges clamp."
+            }
             "levels" => {
                 "Remap each linear RGB channel through input endpoints, gamma, and output endpoints. Preserves alpha."
             }
@@ -983,6 +1082,62 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("highpass", "mode") => {
+                "Choose neutral-centered RGB or grayscale detail, or retain color while canceling low-frequency luminance."
+            }
+            ("highpass", "radius") => "Gaussian support radius in pixels.",
+            ("highpass", "strength") => {
+                "Scale the extracted detail before adding it to the output."
+            }
+            ("curvature", "kernel") => {
+                "Central uses four taps; Sobel smooths across each derivative axis."
+            }
+            ("curvature", "format") => {
+                "DirectX flips the green component before evaluating curvature."
+            }
+            ("curvature" | "emboss", "radius") => {
+                "Distance in pixels between the center and its neighboring samples."
+            }
+            ("curvature", "strength") => "Contrast of the signed curvature around midgray.",
+            ("emboss", "depth") => "Scale the height differences that tilt the surface.",
+            ("emboss", "angle") => "Light direction in degrees in the texture plane.",
+            ("emboss", "elevation") => "Angle of the light above the texture plane, in degrees.",
+            ("emboss", "gloss") => "Strength and spread of the specular highlight.",
+            ("emboss", "highlight") => "Tint around directly lit slopes and specular highlights.",
+            ("emboss", "shadow") => "Multiplier tint in the shadowed slopes.",
+            ("slope_blur", "mode") => {
+                "Choose an alpha-aware average or retain the sample with the lowest or highest covered luminance."
+            }
+            ("slope_blur", "distance") => "Maximum distance in pixels along the downhill path.",
+            ("slope_blur", "samples") => "Number of gradient-following steps.",
+            ("nonuniform_blur", "radius") => {
+                "Pixel radius at white in the blur map; black leaves the source unchanged."
+            }
+            ("nonuniform_blur", "angle") => "Direction of anisotropy and sample bias, in degrees.",
+            ("nonuniform_blur", "anisotropy") => "Compress the kernel perpendicular to the angle.",
+            ("nonuniform_blur", "bias") => "Offset the sample kernel in the chosen direction.",
+            ("nonuniform_blur", "samples") => {
+                "Number of radial samples in each blade, rounded to an integer."
+            }
+            ("nonuniform_blur", "blades") => {
+                "Number of angular sampling sectors, rounded to an integer."
+            }
+            ("directional_warp", "strength") => {
+                "Maximum signed displacement in UV units; a wired intensity map scales it."
+            }
+            ("directional_warp", "angle") => "Base UV direction in degrees.",
+            ("directional_warp", "angle_span") => {
+                "Additional rotation in degrees at white in a wired angle map."
+            }
+            ("directional_warp", "trail") => {
+                "Additional distance to travel along the local field, relative to the first displacement."
+            }
+            ("directional_warp", "trail_mode") => {
+                "Average trail taps or keep the tap with the lowest or highest covered luminance."
+            }
+            ("directional_warp", "fade") => {
+                "Reduce the contribution of trail samples farther along the path."
+            }
             ("levels", "input_black") => "Input channel value mapped to the bottom of the curve.",
             ("levels", "input_white") => "Input channel value mapped to the top of the curve.",
             ("levels", "gamma") => {

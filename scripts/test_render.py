@@ -139,6 +139,63 @@ def library_regression():
     graph.set_parameter(recolor, "target", [0.5, 0.5, 0.5])
     near(recolor, pixel(warm))
 
+    high = add("highpass", radius=18)
+    graph.connect(step, high, "in")
+    frame = render(high)
+    assert frame.getpixel((32, 64)) == (128, 128, 128, 128)
+    assert frame.getpixel((127, 64))[0] < 85 and frame.getpixel((128, 64))[0] > 170
+    graph.set_parameter(high, "radius", 0)
+    near(high, (128, 128, 128, 128))
+    graph.connect(tone, high, "in")
+    graph.set_parameter(high, "mode", "Cancel lighting")
+    near(high, (128, 128, 128, 128))
+
+    normal_ramp = add("glsl", source="vec4 material(vec2 uv){return vec4(0.5,0.25+0.5*uv.y,1,1);}")
+    curve = add("curvature", radius=8)
+    near(curve, (128, 128, 128, 255))
+    graph.connect(normal_ramp, curve, "normal")
+    near(curve, (143, 143, 143, 255))
+    graph.set_parameter(curve, "kernel", "Sobel")
+    near(curve, (143, 143, 143, 255))
+    graph.set_parameter(curve, "format", "DirectX")
+    near(curve, (112, 112, 112, 255))
+
+    ramp = add("glsl", source="vec4 material(vec2 uv){return vec4(vec3(uv.x),1);}")
+    emboss = add("emboss", depth=16, angle=0)
+    graph.connect(warm, emboss, "in")
+    near(emboss, pixel(warm))
+    graph.connect(step, emboss, "height")
+    shaded = render(emboss).getpixel((127, 64))
+    assert shaded[0] < pixel(warm)[0] and shaded[3] == 128, shaded
+
+    slope = add("slope_blur", distance=16)
+    graph.connect(ramp, slope, "in")
+    near(slope, pixel(ramp))
+    graph.connect(ramp, slope, "slope")
+    assert 69 <= pixel(slope)[0] <= 74
+    graph.set_parameter(slope, "mode", "Min")
+    assert 62 <= pixel(slope)[0] <= 66
+    graph.set_parameter(slope, "mode", "Max")
+    near(slope, pixel(ramp))
+
+    variable = add("nonuniform_blur", radius=16)
+    graph.connect(step, variable, "in")
+    assert graph.node_png(variable) == graph.node_png(step)
+    graph.connect(contrast_map, variable, "blur_map")
+    softened = render(variable).getpixel((127, 64))
+    assert 100 < softened[0] < 165 and softened[3] == 128, softened
+
+    warp = add("directional_warp", strength=0.25, angle_span=180)
+    graph.connect(ramp, warp, "in")
+    near(warp, (144, 144, 144, 255))
+    half_angle = add("solid", color=[0.5, 0.5, 0.5, 1])
+    graph.connect(half_angle, warp, "angle_map")
+    near(warp, pixel(ramp))
+    graph.set_parameter(warp, "angle_span", 0)
+    graph.set_parameter(warp, "trail", 0.5)
+    graph.set_parameter(warp, "trail_mode", "Max")
+    near(warp, (176, 176, 176, 255))
+
     swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
     clamp = add("clamp", minimum=0.75, maximum=0.25)
     power = add("pow", exponent=2)
