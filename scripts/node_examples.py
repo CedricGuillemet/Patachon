@@ -17,6 +17,11 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "waveform": (None, {
+        "source": "Cosine", "samples": 32, "frequency": 2, "phase": 0.25,
+        "roughness": 0.16, "stamp": "Ellipse", "maximum": 0.89, "seed": 32,
+    }),
+    "blue_noise": (None, {"seed": 19}),
     "polygon_slices": (None, {
         "sides": 7, "explode": 0.45, "slice_size": 0.86, "profile": "Raised", "gradient": 0.78,
     }),

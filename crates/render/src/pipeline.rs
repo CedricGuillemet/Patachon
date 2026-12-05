@@ -1219,6 +1219,37 @@ impl Pipeline {
                 [input("base"), input("detail"), input("mask")],
                 pass.inputs.contains_key("mask"),
             ),
+            "waveform" => {
+                surface_params(&[[
+                    choice("alignment") as f32,
+                    choice("stamp") as f32,
+                    n("fill"),
+                    0.0,
+                ]]);
+                draw(
+                    dest,
+                    89,
+                    choice("source"),
+                    [
+                        n("samples").round(),
+                        n("seed").round(),
+                        n("frequency").round(),
+                        n("phase"),
+                    ],
+                    [n("minimum"), n("maximum"), n("roughness"), 0.0],
+                    [input("signal"), empty, empty],
+                    pass.inputs.contains_key("signal"),
+                )
+            }
+            "blue_noise" => draw(
+                dest,
+                90,
+                0,
+                [n("strength"), n("seed").round(), SIZE as f32, 0.0],
+                z,
+                blank,
+                false,
+            ),
             "cellular_pattern" => draw(
                 dest,
                 82,

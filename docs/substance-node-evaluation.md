@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 54 | 78 | 1 | 137 |
+| Texture generators | 4 | 56 | 76 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 14 | 20 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **181** | **141** | **19** | **348** |
+| **Total** | **7** | **183** | **139** | **19** | **348** |
 
 ## Texture generators
 
@@ -78,7 +78,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [3D Voronoi Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-voronoi-fractal) | Now (pass) | 3D Cellular Noise can combine several cell fields with independent octave gain and lacunarity. |
 | [3D Worley Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-worley-noise) | Now (pass) | 3D Cellular Noise offers three distance metrics plus nearest, second, gap, border, and ID styles. It does not implement configurable Minkowski exponents. |
 | [Anisotropic Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/anisotropic-noise) | Now (pass) | [Anisotropic Noise](nodes/anisotropic_noise.md) makes a repeating strip grid with independent counts, rotation, phase, and linear or cubic fades. |
-| [Blue Noise Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/blue-noise-fast) | Later | Independent white samples are insufficient; add a ranked blue-noise tile or GPU distribution pass and test its spectrum. |
+| [Blue Noise Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/blue-noise-fast) | Now (pass) | Blue Noise uses a wrapped pixel-scale high-pass filter; the GPU regression checks low-frequency suppression against the unfiltered field. It is not a ranked mask and does not emulate Adobe's rotation control. |
 | [BnW Spots 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/bnw-spots-1) | Now (pass) | Cell Scatter produces seeded antialiased spot masks; its disk profile with zero brightness variation gives black and white spots. |
 | [BnW Spots 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/bnw-spots-2) | Later | Extend Noise with distribution shaping and reusable seeded spot masks. |
 | [BnW Spots 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/bnw-spots-3) | Later | Extend Noise with distribution shaping and reusable seeded spot masks. |
@@ -156,7 +156,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Caustics](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/caustics) | Later | Layer periodic fields, folds and domain warps into original recipes; noise alone does not reproduce their structure. |
 | [Voronoi](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/voronoi) | Now (pass) | 3D Cellular Noise evaluates a UV slice or baked XYZ map with nearest, second, gap, product, and ratio modes. It does not implement axis tiling or distortion. |
 | [Voronoi Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/voronoi-fractal) | Now (pass) | 3D Cellular Noise combines those fields over multiple octaves with gain and lacunarity; the same tiling and distortion limitations apply. |
-| [Waveform 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/waveform-1) | Later | Extend Sine with waveform shaping and phase/tiling controls rather than assuming the existing sine is the same pattern. |
+| [Waveform 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/waveform-1) | Now (pass) | Waveform stamps columns from value noise, cosine or a connected signal map. The map can come from GLSL in place of an embedded custom function. |
 | [White Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/white-noise) | Now (existing) | `Noise` has a uniform White mode; additional distributions and disorder controls are not covered. |
 | [White Noise Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/white-noise-fast) | Now (existing) | `Noise` has a cheap per-pixel White mode; no separate quality tier or Adobe seed parity. |
 

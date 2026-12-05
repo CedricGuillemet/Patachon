@@ -9,6 +9,7 @@
 - [Anisotropic Noise](anisotropic_noise.md) — [example JSON](../examples/anisotropic_noise.json) · [node](images/anisotropic_noise.png) · [graph](images/anisotropic_noise-graph.png) · [output](images/anisotropic_noise-output.png)
 - [Axial Gradient](axial_gradient.md) — [example JSON](../examples/axial_gradient.json) · [node](images/axial_gradient.png) · [graph](images/axial_gradient-graph.png) · [output](images/axial_gradient-output.png)
 - [Blackbody](blackbody.md) — [example JSON](../examples/blackbody.json) · [node](images/blackbody.png) · [graph](images/blackbody-graph.png) · [output](images/blackbody-output.png)
+- [Blue Noise](blue_noise.md) — [example JSON](../examples/blue_noise.json) · [node](images/blue_noise.png) · [graph](images/blue_noise-graph.png) · [output](images/blue_noise-output.png)
 - [Brick](brick.md) — [example JSON](../examples/brick.json) · [node](images/brick.png) · [graph](images/brick-graph.png) · [output](images/brick-output.png)
 - [Cell Scatter](cell_scatter.md) — [example JSON](../examples/cell_scatter.json) · [node](images/cell_scatter.png) · [graph](images/cell_scatter-graph.png) · [output](images/cell_scatter-output.png)
 - [Cellular Pattern](cellular_pattern.md) — [example JSON](../examples/cellular_pattern.json) · [node](images/cellular_pattern.png) · [graph](images/cellular_pattern-graph.png) · [output](images/cellular_pattern-output.png)
@@ -32,4 +33,5 @@
 - [Stripes](stripes.md) — [example JSON](../examples/stripes.json) · [node](images/stripes.png) · [graph](images/stripes-graph.png) · [output](images/stripes-output.png)
 - [Tile Pattern](tile_pattern.md) — [example JSON](../examples/tile_pattern.json) · [node](images/tile_pattern.png) · [graph](images/tile_pattern-graph.png) · [output](images/tile_pattern-output.png)
 - [Triangle Grid](triangle_grid.md) — [example JSON](../examples/triangle_grid.json) · [node](images/triangle_grid.png) · [graph](images/triangle_grid-graph.png) · [output](images/triangle_grid-output.png)
+- [Waveform](waveform.md) — [example JSON](../examples/waveform.json) · [node](images/waveform.png) · [graph](images/waveform-graph.png) · [output](images/waveform-output.png)
 - [Weave](weave.md) — [example JSON](../examples/weave.json) · [node](images/weave.png) · [graph](images/weave-graph.png) · [output](images/weave-output.png)

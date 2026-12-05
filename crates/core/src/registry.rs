@@ -130,6 +130,39 @@ pub const QUAD_CORNERS: [(&str, &str); 4] = [
 ];
 pub const NODES: &[NodeSpec] = &[
     NodeSpec {
+        kind: "waveform",
+        title: "Waveform",
+        category: "Generators",
+        inputs: &["signal"],
+        fields: &[
+            (
+                "source",
+                "Source",
+                C(0, &["Value noise", "Cosine", "Signal map"]),
+            ),
+            ("samples", "Samples", N(48.0, 4.0, 128.0)),
+            ("frequency", "Frequency", N(4.0, 1.0, 32.0)),
+            ("phase", "Phase", N(0.0, 0.0, 1.0)),
+            ("minimum", "Minimum height", N(0.06, 0.0, 1.0)),
+            ("maximum", "Maximum height", N(0.82, 0.0, 1.0)),
+            ("roughness", "Roughness", N(0.0, 0.0, 1.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("alignment", "Alignment", C(0, &["Centered", "Bottom"])),
+            ("stamp", "Stamp", C(0, &["Bar", "Ellipse", "Diamond"])),
+            ("fill", "Column width", N(0.85, 0.05, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "blue_noise",
+        title: "Blue Noise",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("strength", "High-pass strength", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "cellular_pattern",
         title: "Cellular Pattern",
         category: "Generators",
@@ -2247,6 +2280,12 @@ impl NodeSpec {
             "anisotropic_noise" => {
                 "Generate a seamless grayscale grid of seeded strips. Unequal row and column counts stretch the strips along one axis."
             }
+            "waveform" => {
+                "Draw a sampled waveform from value noise, a cosine or a grayscale signal texture. Each sample controls the height of one stamp."
+            }
+            "blue_noise" => {
+                "Generate deterministic pixel-scale noise with suppressed low spatial frequencies. This is a high-pass field, not a ranked dither or sample-order texture."
+            }
             "cellular_pattern" => {
                 "Generate tileable 2D cells from a seeded Voronoi grid. Use hard or soft walls, or shade each cell with a random grayscale value or the source color sampled at its seed."
             }
@@ -3065,6 +3104,29 @@ impl NodeSpec {
             }
             ("anisotropic_noise" | "directional_noise", "seed") => {
                 "Integer seed for the repeating grid."
+            }
+            ("waveform", "source") => {
+                "Choose procedural noise, cosine, or luminance sampled along the signal input's middle row."
+            }
+            ("waveform", "samples") => "Integer number of stamped columns.",
+            ("waveform", "frequency") => {
+                "Integer number of cycles or noise cells across the image; ignored for Signal map."
+            }
+            ("waveform", "phase") => {
+                "Shift the signal horizontally; one repeats the same waveform."
+            }
+            ("waveform", "minimum" | "maximum") => {
+                "Height range in UV units; swapped automatically if reversed."
+            }
+            ("waveform", "roughness") => "Mix in an independent random height per column.",
+            ("waveform", "alignment") => {
+                "Center stamps vertically or start them at the bottom of the image."
+            }
+            ("waveform", "stamp") => "Silhouette drawn in each column.",
+            ("waveform", "fill") => "Fraction of each column occupied by its stamp.",
+            ("waveform" | "blue_noise", "seed") => "Integer seed for the deterministic noise.",
+            ("blue_noise", "strength") => {
+                "Subtract the low-frequency neighborhood average. Zero is ordinary white noise."
             }
             ("cellular_pattern", "style") => {
                 "Use binary walls, walls with variable feathering, or one flat value per cell."

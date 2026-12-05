@@ -659,6 +659,48 @@ def library_regression():
     graph.set_parameter(reflected, "end_x", 0)
     assert render(reflected).getextrema()[0] == (0, 0)
 
+    waveform = add("waveform", source="Cosine", samples=8, frequency=1,
+                   minimum=0, maximum=0.8, fill=0.75)
+    bars = render(waveform)
+    assert bars.getpixel((16, 45))[0] == 255
+    assert bars.getpixel((112, 45))[0] == bars.getpixel((31, 128))[0] == 0
+    graph.set_parameter(waveform, "phase", 1)
+    assert render(waveform).tobytes() == bars.tobytes()
+    graph.set_parameter(waveform, "phase", 0.5)
+    assert pixel(waveform, (16, 45))[0] == 0 and pixel(waveform, (112, 45))[0] == 255
+    graph.set_parameter(waveform, "stamp", "Diamond")
+    assert pixel(waveform, (121, 45))[0] == 0 and pixel(waveform, (112, 45))[0] > 200
+    graph.set_parameter(waveform, "source", "Signal map")
+    assert render(waveform).getextrema()[0] == (0, 0)
+    signal = add("glsl", source="vec4 material(vec2 uv){return vec4(vec3(step(0.5,uv.x)),1);}")
+    graph.connect(signal, waveform, "signal")
+    graph.set_parameter(waveform, "phase", 0)
+    graph.set_parameter(waveform, "stamp", "Bar")
+    graph.set_parameter(waveform, "alignment", "Bottom")
+    assert pixel(waveform, (16, 220))[0] == 0
+    assert pixel(waveform, (176, 220))[0] == 255 and pixel(waveform, (176, 30))[0] == 0
+
+    blue = add("blue_noise", seed=19)
+    blue_image = render(blue).getchannel("R")
+    graph.set_parameter(blue, "strength", 0)
+    white_image = render(blue).getchannel("R")
+
+    def variance(channel):
+        values = list(channel.getdata())
+        mean = sum(values) / len(values)
+        return sum((value - mean) ** 2 for value in values) / len(values)
+
+    blue_energy = variance(blue_image)
+    white_energy = variance(white_image)
+    assert 0.8 < blue_energy / white_energy < 1.2
+    assert (variance(blue_image.resize((32, 32), Image.Resampling.BOX)) / blue_energy
+            < 0.35 * variance(white_image.resize((32, 32), Image.Resampling.BOX)) / white_energy)
+    graph.set_parameter(blue, "strength", 1)
+    graph.set_parameter(blue, "seed", 20)
+    assert render(blue).getchannel("R").tobytes() != blue_image.tobytes()
+    graph.set_parameter(blue, "seed", 19)
+    assert render(blue).getchannel("R").tobytes() == blue_image.tobytes()
+
     positions = add("glsl", source=(
         "vec4 material(vec2 uv){return vec4(uv,0.25,uv.x<0.1 ? 0.0 : 0.5);}"
     ))

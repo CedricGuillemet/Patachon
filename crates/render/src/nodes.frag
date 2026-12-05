@@ -1646,6 +1646,41 @@ vec4 spec_gloss() {
     if (mode==3) return vec4(specular,gloss);
     return vec4(rgb*(1.0-metal),base.a);
 }
+float waveform() {
+    float aa=max(0.5*max(fwidth(uv.x),fwidth(uv.y)),1e-6);
+    float column=uv.x*p.x, index=floor(column), phase=fract((index+0.5)/p.x+fract(p.w));
+    float value=0.0;
+    if (mode==0) value=periodic_noise(vec2(phase*p.z,0.0),p.z,0);
+    else if (mode==1) value=0.5+0.5*cos(6.28318530718*phase*p.z);
+    else if (has_mask!=0) value=map_at(a,vec2(phase,0.5));
+    else return 0.0;
+    value=mix(value,random_at(vec2(index,163)),q.z);
+    float half_height=0.5*mix(min(q.x,q.y),max(q.x,q.y),value);
+    if (half_height<=0.0) return 0.0;
+    float half_width=0.5*surface[0].z/p.x;
+    float center=surface[0].x>0.5 ? half_height : 0.5;
+    vec2 point=abs(vec2((fract(column)-0.5)/p.x,uv.y-center));
+    vec2 local=point/vec2(half_width,half_height);
+    float shape=surface[0].y;
+    float d=shape<0.5 ? max(point.x-half_width,point.y-half_height)
+        : (shape<1.5 ? length(local)-1.0 : local.x+local.y-1.0)*min(half_width,half_height);
+    return 1.0-smoothstep(-aa,aa,d);
+}
+float blue_noise() {
+    vec2 at=floor(uv*p.z);
+    float center=normal_sample(at), average=0.0;
+    if (p.x>0.0) {
+        for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+            if (x==0 && y==0) continue;
+            float weight=x==0 || y==0 ? 0.125 : 0.0625;
+            average+=weight*normal_sample(mod(at+vec2(x,y),p.z));
+        }
+    }
+    float gain=1.0-0.25*p.x;
+    float sigma=sqrt(gain*gain+0.078125*p.x*p.x);
+    float value=(gain*center-p.x*average)/sigma;
+    return 1.0/(1.0+exp(-1.702*value));
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1746,6 +1781,10 @@ void main() {
         color=vec4(vec3(polygon_slices()),1);
     } else if (op==88) {
         color=spec_gloss();
+    } else if (op==89) {
+        color=vec4(vec3(waveform()),1);
+    } else if (op==90) {
+        color=vec4(vec3(blue_noise()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
