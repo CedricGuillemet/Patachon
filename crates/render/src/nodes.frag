@@ -1518,6 +1518,46 @@ vec4 cellular_pattern() {
     if (q.z>0.5) result.rgb=1.0-result.rgb;
     return result;
 }
+vec4 fxaa_read(ivec2 point, ivec2 hi) {
+    vec4 value=texelFetch(a,clamp(point,ivec2(0),hi),0);
+    return vec4(value.rgb*value.a,value.a);
+}
+vec4 fxaa_linear(ivec2 center, vec2 offset, ivec2 hi) {
+    ivec2 lo=center+ivec2(floor(offset));
+    vec2 f=fract(offset);
+    return mix(mix(fxaa_read(lo,hi),fxaa_read(lo+ivec2(1,0),hi),f.x),
+        mix(fxaa_read(lo+ivec2(0,1),hi),fxaa_read(lo+ivec2(1,1),hi),f.x),f.y);
+}
+vec2 fxaa_signal(vec4 pixel) {
+    return vec2(luminance(pixel.rgb),pixel.a);
+}
+vec4 fxaa() {
+    ivec2 size=textureSize(a,0), hi=size-1;
+    ivec2 at=clamp(ivec2(uv*vec2(size)),ivec2(0),hi);
+    vec4 center=texelFetch(a,at,0);
+    if (p.x<=0.0) return center;
+    vec4 premult=vec4(center.rgb*center.a,center.a);
+    vec2 low=fxaa_signal(premult), high=low;
+    mat2 gradient=mat2(0);
+    for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+        if (x==0 && y==0) continue;
+        vec2 signal=fxaa_signal(fxaa_read(at+ivec2(x,y),hi));
+        low=min(low,signal);
+        high=max(high,signal);
+        gradient[0]+=float(x*(y==0 ? 2 : 1))*signal;
+        gradient[1]+=float(y*(x==0 ? 2 : 1))*signal;
+    }
+    vec2 span=high-low;
+    if (max(span.x,span.y)<=max(p.y,1e-6)) return center;
+    int use_alpha=span.y>span.x ? 1 : 0;
+    vec2 tangent=vec2(-gradient[1][use_alpha],gradient[0][use_alpha]);
+    float extent=max(abs(tangent.x),abs(tangent.y));
+    if (extent<1e-6) return center;
+    tangent*=0.75/extent;
+    vec4 edge=0.5*(fxaa_linear(at,tangent,hi)+fxaa_linear(at,-tangent,hi));
+    vec4 filtered=mix(premult,edge,p.x);
+    return filtered.a>0.0 ? vec4(filtered.rgb/filtered.a,filtered.a) : vec4(0);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1606,6 +1646,8 @@ void main() {
         color=material_calibration();
     } else if (op==82) {
         color=cellular_pattern();
+    } else if (op==83) {
+        color=fxaa();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

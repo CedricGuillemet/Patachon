@@ -36,7 +36,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 ### Scope boundaries and shared prerequisites
 
-- **Atomic and FX authoring:** Adobe's [Atomic nodes][atomic] are a different catalog. Building an equivalent texture operation does not require parsing Adobe node graphs. [FX-Map][fx-map] is a programmable pattern-authoring graph with its own repeated/subdivided execution model, not an image filter to port one-for-one. Use GPU scatter kernels for its useful outputs, not a clone of its authoring/runtime system. `FXAA` is a different, GPU-friendly filter and remains in scope.
+- **Atomic and FX authoring:** Adobe's [Atomic nodes][atomic] are a different catalog. Building an equivalent texture operation does not require parsing Adobe node graphs. [FX-Map][fx-map] is a programmable pattern-authoring graph with its own repeated/subdivided execution model, not an image filter to port one-for-one. Use GPU scatter kernels for its useful outputs, not a clone of its authoring/runtime system. `FXAA` is an unrelated image filter supported by Patachon.
 - **GPU vs. CPU-only:** Patachon evaluates its texture graph with OpenGL shader passes; it is not targeting Adobe's SSE CPU engine or function runtime. A genuinely CPU-only procedure has no place here as a CPU fallback graph node. An independent GPU algorithm can still be feasible: reductions, scans and connected components require multipass scheduling, deterministic region rules and suitable intermediate formats, not a CPU readback per node. No index row was rejected merely on an unverified CPU-only label. Adobe describes `3D Perlin Noise` as GPU-only and discourages CPU evaluation for `RT Shadow` and `RT Irradiance`; these are GPU candidates, not CPU exclusions.
 - **3D and HDR:** Previewing a mesh with a material is not graph access to a mesh, baked buffers, a camera rig or an environment pipeline. Operations that output ordinary 2D maps can still run from imported/baked XYZ, normal, curvature or ID maps with explicit space and precision. The dedicated slice-atlas volume workflow and HDR environment-rig authoring are out of scope. Floating-point graph intermediates alone do not supply HDR file I/O or tone-mapped output.
 - **Implementation order:** Start with pointwise filters, blend modes, SDF/periodic generators and UV mappings. Factor reusable sampling, normal encoding, scatter and multiscale passes before families of presets. Add stable data-map encodings and independently routable built-in outputs (groups already have named ports), then shared material channels and baked-map contracts. Treat region labeling, reductions, iterative solvers and texture rendering as separate GPU infrastructure rather than naming dozens of unrelated nodes.
@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 50 | 82 | 1 | 137 |
-| Filters | 3 | 97 | 19 | 5 | 124 |
+| Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 9 | 25 | 0 | 34 |
 | Mesh based generators | 0 | 5 | 31 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **164** | **158** | **19** | **348** |
+| **Total** | **7** | **165** | **157** | **19** | **348** |
 
 ## Texture generators
 
@@ -314,7 +314,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Flood Fill to Position](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-position) | Now (pass) | Region Coordinates provides the bounds center in red and green. |
 | [Flood Fill to Random Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-color) | Now (pass) | Region Color hashes each label to a stable RGB swatch. |
 | [Flood Fill to Random Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-grayscale) | Now (pass) | Region Color has a grayscale mode with adjustable bias and variation. |
-| [FXAA](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/fxaa) | Later | A GPU edge-aware antialiasing pass with linear-color and alpha tests; unrelated to the FX-Map authoring system. |
+| [FXAA](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/fxaa) | Now (pass) | FXAA smooths stair-stepped edges with contrast-gated directional sampling in premultiplied linear color; it is not a pixel match for Adobe's implementation. |
 | [Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/glow) | Now (pass) | Shape Effect applies a colored fading glow to binary or grayscale luminance masks. |
 | [Mosaic](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/mosaic) | Later | Add a cell/region representation and sample or aggregate within each cell. |
 | [Multi Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/multi-directional-warp) | Now (pass) | Multi Directional Warp samples opposing directions on one, two, or four axes with Average, Min, and Max modes; no Chain mode. |

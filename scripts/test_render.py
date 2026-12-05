@@ -690,6 +690,27 @@ def library_regression():
         sampled.getpixel((0, 64)), (32, 159, 64, 128),
     ))
 
+    aliased = add("glsl", source=(
+        "vec4 material(vec2 uv){return uv.x+0.6*uv.y<0.8 "
+        "? vec4(1,0,0,1) : vec4(0,1,0,0);}"
+    ))
+    aa = add("fxaa")
+    graph.connect(aliased, aa, "in")
+    smoothed = render(aa)
+    transition = [(r, g, b) for r, g, b, a in smoothed.getdata() if 0 < a < 255]
+    assert len(transition) > 100 and set(transition) == {(255, 0, 0)}
+    assert smoothed.getpixel((20, 128)) == pixel(aliased, (20, 128))
+    assert smoothed.getpixel((232, 128)) == pixel(aliased, (232, 128))
+    graph.set_parameter(aa, "amount", 0)
+    assert render(aa).tobytes() == render(aliased).tobytes()
+    graph.set_parameter(aa, "amount", 1)
+    graph.set_parameter(aa, "threshold", 1)
+    assert render(aa).tobytes() == render(aliased).tobytes()
+    graph.set_parameter(aa, "threshold", 0.08)
+    graph.set_parameter(aliased, "source",
+                        "vec4 material(vec2 uv){return vec4(vec3(step(0.5,uv.x)),1);}")
+    assert render(aa).tobytes() == render(aliased).tobytes()
+
     volume_noise = add("volume_noise", scale=6, octaves=1, seed=17)
     perlin = graph.node_png(volume_noise)
     graph.set_parameter(volume_noise, "gain", 0)

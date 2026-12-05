@@ -740,6 +740,16 @@ pub const NODES: &[NodeSpec] = &[
         )],
     },
     NodeSpec {
+        kind: "fxaa",
+        title: "FXAA",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("amount", "Amount", N(1.0, 0.0, 1.0)),
+            ("threshold", "Contrast threshold", N(0.08, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "edge_detect",
         title: "Edge Detect",
         category: "Filters",
@@ -2275,6 +2285,9 @@ impl NodeSpec {
             "height_normal_blend" => {
                 "Convert the height input to detail normals and reorient them to the input normal map."
             }
+            "fxaa" => {
+                "Smooth stair-stepped edges using a contrast-sensitive directional filter. Processes linear color and alpha together to avoid fringes from transparent pixels."
+            }
             "edge_detect" => {
                 "Find edges in alpha-weighted luminance with a Sobel filter, preserving alpha."
             }
@@ -3237,6 +3250,12 @@ impl NodeSpec {
                 "Distance to neighboring samples in texture pixels."
             }
             ("edge_detect", "strength") => "Multiplier applied to the Sobel gradient magnitude.",
+            ("fxaa", "amount") => {
+                "Mix between the original and the smoothed edge; zero keeps the input exactly."
+            }
+            ("fxaa", "threshold") => {
+                "Minimum neighborhood contrast in premultiplied luminance or alpha required to smooth an edge."
+            }
             ("sharpen", "amount") => {
                 "Multiplier for the local contrast correction; zero keeps the input."
             }

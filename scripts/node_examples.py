@@ -20,6 +20,10 @@ LIBRARY_EXAMPLES = {
     "cellular_pattern": (None, {
         "style": "Soft walls", "scale": 9, "seed": 13, "wall": 0.045, "softness": 0.12,
     }),
+    "fxaa": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { vec2 p=(floor(uv*48.0)+0.5)/48.0-0.5; "
+        "return vec4(0.3,0.7,0.95,length(p)<0.39 ? 1.0 : 0.0); }"
+    )}), {}),
     "blackbody": (None, {"kelvin": 3200}),
     "white_balance": (("checker", {
         "color_a": [0.52, 0.5, 0.45, 1], "color_b": [0.2, 0.36, 0.62, 1],

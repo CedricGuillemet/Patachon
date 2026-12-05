@@ -1746,6 +1746,15 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "fxaa" => draw(
+                dest,
+                83,
+                0,
+                [n("amount"), n("threshold"), 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
             "edge_detect" | "sharpen" => {
                 let edge = pass.kind == "edge_detect";
                 draw(
