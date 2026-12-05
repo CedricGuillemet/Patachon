@@ -1430,6 +1430,31 @@ float baked_mask() {
     vec3 normal=normal_or(2.0*source.rgb-1.0,vec3(0));
     return pow(clamp(dot(normal,p.xyz),0.0,1.0),p.w)*source.a*q.x;
 }
+vec4 material_maps() {
+    if (mode==0) return has_mask!=0 ? texture(a,uv) : p;
+    int mix_mode=int(p.w);
+    float weight=p.x;
+    if (mix_mode==1) {
+        vec4 h0=q.w>0.5 ? texture(mask_tex,uv) : vec4(0.5,0.5,0.5,1);
+        vec4 h1=surface[1].x>0.5 ? texture(opacity_tex,uv) : vec4(0.5,0.5,0.5,1);
+        float delta=luminance(h1.rgb)-luminance(h0.rgb)+p.y;
+        float decision=p.z>0.0 ? smoothstep(-p.z,p.z,delta) : step(0.0,delta);
+        weight*=h1.a*(h0.a<=0.0 ? 1.0 : decision);
+    } else if (mix_mode==0 && q.w>0.5) {
+        weight*=map_at(mask_tex,uv);
+    } else if (mix_mode>=2) {
+        weight=float(mix_mode==3);
+    }
+    if (q.x==2.0) return vec4(vec3(weight),1);
+    vec4 a_map=q.y>0.5 ? texture(a,uv) : surface[0];
+    vec4 b_map=q.z>0.5 ? texture(b,uv) : surface[0];
+    if (weight<=0.0) return a_map;
+    if (weight>=1.0) return b_map;
+    vec4 sum=mix(premultiplied(a_map),premultiplied(b_map),weight);
+    if (q.x!=1.0) return straight_average(sum,1.0);
+    if (sum.a<=0.0) return vec4(0);
+    return vec4(0.5+0.5*normal_or(2.0*sum.rgb/sum.a-1.0,vec3(0,0,1)),sum.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1512,6 +1537,8 @@ void main() {
         color=color_temperature();
     } else if (op==79) {
         color=vec4(vec3(baked_mask()),1);
+    } else if (op==80) {
+        color=material_maps();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -59,10 +59,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 45 | 87 | 1 | 137 |
 | Filters | 3 | 97 | 19 | 5 | 124 |
-| Material filters | 0 | 1 | 33 | 0 | 34 |
+| Material filters | 0 | 5 | 29 | 0 | 34 |
 | Mesh based generators | 0 | 5 | 31 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **151** | **171** | **19** | **348** |
+| **Total** | **7** | **155** | **167** | **19** | **348** |
 
 ## Texture generators
 
@@ -392,7 +392,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
 | [Height Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/height-blend) | Now (pass) | Height Blend compares masked height inputs and returns blended height and top contribution on separate ports. |
-| [Material Height Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/material-height-blend) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |
+| [Material Height Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/material-height-blend) | Now (pass) | [Material Blend](nodes/material_blend.md) in Height mode uses one biased, feathered height comparison for every connected material map. It does not automatically color-match the two inputs. |
 | [Season Filter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/season-filter) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |
 | [Snow Cover](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/snow-cover) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |
 | [Water Level](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/effects-material/water-level) | Later | Add named material-channel bundles and shared effect masks; preserve normal and scalar-channel semantics. |
@@ -408,9 +408,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
 | [Material Adjustment Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/material-adjustment-blend) | Later | Apply a shared UV transform, blend or selection across named material channels with defaults and data-aware compositing. |
-| [Material Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/material-blend) | Later | Apply a shared UV transform, blend or selection across named material channels with defaults and data-aware compositing. |
+| [Material Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/material-blend) | Now (pass) | [Material Blend](nodes/material_blend.md) interpolates eight metallic/roughness maps under one grayscale mask and renormalizes encoded normals. Feed a [Material Selector](nodes/material_selector.md) when working from color IDs. |
 | [Material Color Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/material-color-blend) | Later | Apply a shared UV transform, blend or selection across named material channels with defaults and data-aware compositing. |
-| [Material Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/material-switch) | Later | Apply a shared UV transform, blend or selection across named material channels with defaults and data-aware compositing. |
+| [Material Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/material-switch) | Now (pass) | [Material Blend](nodes/material_blend.md) in A only or B only mode selects the same side for every map without interpolation. |
 | [Multi-Material Blend](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/blending-material/multi-material-blend) | Later | Apply a shared UV transform, blend or selection across named material channels with defaults and data-aware compositing. |
 
 ### PBR Utilities (8)
@@ -418,7 +418,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
 | [BaseColor / Metallic / Roughness converter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/basecolor-metallic-roughness-converter) | Later | Add explicit PBR channel outputs; the existing OpenPBR swatch is not a map bundle. |
-| [Base Material](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/base-material) | Later | Add explicit PBR channel outputs; the existing OpenPBR swatch is not a map bundle. |
+| [Base Material](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/base-material) | Now (pass) | [Material Channels](nodes/material_channels.md) exposes eight metallic/roughness outputs with uniform defaults and independent input overrides, rather than a packed material wire or specular/glossiness presets. |
 | [PBR Albedo Safe Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-albedo-safe-color) | Later | Implement reference-range policies in linear color and provide a clear diagnostic output. |
 | [PBR BaseColor / Metallic Validate](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-basecolor-metallic-validate) | Later | Implement reference-range policies in linear color and provide a clear diagnostic output. |
 | [PBR Dielectric F0](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-dielectric-f0) | Later | Use original physical conversion or independently sourced optical constants with documented working space. |

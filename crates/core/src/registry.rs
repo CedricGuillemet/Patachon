@@ -50,6 +50,17 @@ impl Field {
     }
 }
 
+pub const MATERIAL_MAPS: &[&str] = &[
+    "base_color",
+    "base_metalness",
+    "specular_roughness",
+    "normal",
+    "height",
+    "ao",
+    "geometry_opacity",
+    "emission_color",
+];
+
 pub struct NodeSpec {
     pub kind: &'static str,
     pub title: &'static str,
@@ -1349,6 +1360,59 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "material_channels",
+        title: "Material Channels",
+        category: "Material",
+        inputs: MATERIAL_MAPS,
+        fields: &[
+            (
+                "base_color",
+                "Base color",
+                Field::Color([0.5, 0.5, 0.5, 1.0]),
+            ),
+            ("base_metalness", "Metalness", N(0.0, 0.0, 1.0)),
+            ("specular_roughness", "Roughness", N(0.5, 0.0, 1.0)),
+            ("height", "Height", N(0.5, 0.0, 1.0)),
+            ("ao", "Ambient occlusion", N(1.0, 0.0, 1.0)),
+            ("geometry_opacity", "Opacity", N(1.0, 0.0, 1.0)),
+            ("emission_color", "Emission", Field::Color3([0.0; 3])),
+        ],
+    },
+    NodeSpec {
+        kind: "material_blend",
+        title: "Material Blend",
+        category: "Material",
+        inputs: &[
+            "mask",
+            "a_base_color",
+            "a_base_metalness",
+            "a_specular_roughness",
+            "a_normal",
+            "a_height",
+            "a_ao",
+            "a_geometry_opacity",
+            "a_emission_color",
+            "b_base_color",
+            "b_base_metalness",
+            "b_specular_roughness",
+            "b_normal",
+            "b_height",
+            "b_ao",
+            "b_geometry_opacity",
+            "b_emission_color",
+        ],
+        fields: &[
+            (
+                "mode",
+                "Mode",
+                C(0, &["Mask", "Height", "A only", "B only"]),
+            ),
+            ("amount", "Amount", N(1.0, 0.0, 1.0)),
+            ("bias", "B height offset", N(0.0, -1.0, 1.0)),
+            ("width", "Height transition", N(0.12, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "material_selector",
         title: "Material Selector",
         category: "Material",
@@ -1865,6 +1929,18 @@ pub fn spec(kind: &str) -> Option<&'static NodeSpec> {
 impl NodeSpec {
     pub fn outputs(&self) -> &'static [&'static str] {
         match self.kind {
+            "material_channels" => MATERIAL_MAPS,
+            "material_blend" => &[
+                "base_color",
+                "base_metalness",
+                "specular_roughness",
+                "normal",
+                "height",
+                "ao",
+                "geometry_opacity",
+                "emission_color",
+                "mask",
+            ],
             "rgba_split" => &["r", "g", "b", "a"],
             "alpha_split" => &["rgb", "alpha"],
             "min_max" => &["min", "max"],
@@ -2089,6 +2165,12 @@ impl NodeSpec {
             }
             "normal_facing" => {
                 "Measure how directly the normalized tangent-space direction faces +Z."
+            }
+            "material_channels" => {
+                "Expose independent metallic/roughness material maps with uniform defaults. Each connected input overrides its corresponding output; the normal fallback is flat OpenGL tangent space."
+            }
+            "material_blend" => {
+                "Blend two sets of metallic/roughness maps under one mask or height comparison, or switch all the maps together. Normals are mixed and renormalized; unconnected slots use Material Channels defaults."
             }
             "material_selector" => {
                 "Make a union mask for up to four colors in a material ID map. The graph texels are read without interpolation, but upstream resampling cannot be undone."
@@ -2854,6 +2936,24 @@ impl NodeSpec {
             }
             ("mirror", "source") => {
                 "Choose which half remains unchanged; the opposite half is reflected from it."
+            }
+            ("material_blend", "mode") => {
+                "Use the mask (white when unconnected), compare heights, or forward only A or B."
+            }
+            ("material_blend", "amount") => {
+                "Maximum contribution from B in Mask and Height modes. The mask output exposes this common weight before per-map alpha."
+            }
+            ("material_blend", "bias") => {
+                "Add this offset to the B height for the comparison without changing its output value."
+            }
+            ("material_blend", "width") => {
+                "Half-width of the smooth height transition. Zero makes a hard comparison."
+            }
+            ("material_channels", "base_color" | "emission_color") => {
+                "Linear RGB fallback used when the corresponding map is unconnected."
+            }
+            ("material_channels", _) => {
+                "Grayscale fallback used when the corresponding map is unconnected."
             }
             ("material_selector", "count") => {
                 "Number of enabled swatches, from the first one onward."

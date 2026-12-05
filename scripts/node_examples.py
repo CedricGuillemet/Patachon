@@ -46,6 +46,11 @@ LIBRARY_EXAMPLES = {
     }), {"distance": "OKLab"}),
     "normal_sobel": (("brick", {"bevel": 0.21, "mortar": 0.18}), {"strength": 0.65}),
     "normal_facing": (None, {}),
+    "material_channels": (("checker", {
+        "columns": 6, "rows": 6, "color_a": [0.18, 0.38, 0.2, 1],
+        "color_b": [0.32, 0.58, 0.24, 1],
+    }), {"specular_roughness": 0.65}),
+    "material_blend": (None, {"mode": "Height", "width": 0.18}),
     "material_selector": (("glsl", {"source": (
         "vec4 material(vec2 uv) { vec2 t=fract(uv*2.0); "
         "if (length(t-0.5)<0.23) return vec4(0,0,1,1); "
@@ -235,6 +240,18 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "material_blend":
+        a = add("material_channels", {"base_color": [0.38, 0.18, 0.07, 1], "height": 0.46,
+                                      "specular_roughness": 0.74}, [236, 20])
+        b = add("material_channels", {"base_color": [0.12, 0.37, 0.71, 1],
+                                      "specular_roughness": 0.26}, [236, 360])
+        height = add("fractal_noise", {"scale": 5, "seed": 20, "gain": 0.62}, [0, 360])
+        connect(height, b, "height")
+        target = add(kind, params, [540, 20])
+        for port in ("base_color", "height", "specular_roughness"):
+            connect(a, target, f"a_{port}", port)
+            connect(b, target, f"b_{port}", port)
+        return target
     if kind == "diffusion":
         color = add("glsl", {"source": (
             "vec4 material(vec2 uv){return vec4(mix(vec3(.84,.11,.27),"
@@ -324,7 +341,7 @@ def library_example(kind, add, connect):
                      "volume_gradient": "position", "volume_mask": "position",
                      "triplanar": "position", "planar_projection": "position",
                      "material_selector": "id_map", "position_falloff": "position",
-                     "normal_light": "normal"}.get(kind, "in")
+                     "normal_light": "normal", "material_channels": "base_color"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])

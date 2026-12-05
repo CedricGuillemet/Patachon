@@ -1,7 +1,8 @@
 use glam::{Mat3, Mat4, Vec2, Vec3};
 use glow::{HasContext, NativeFramebuffer, NativeProgram, NativeTexture};
 use patachon_core::{
-    Address, DirtyTracker, Evaluation, Field, Pass, QUAD_CORNERS, layer_port, layer_slots, spec,
+    Address, DirtyTracker, Evaluation, Field, MATERIAL_MAPS, Pass, QUAD_CORNERS, layer_port,
+    layer_slots, spec,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -2044,6 +2045,67 @@ impl Pipeline {
                     false,
                 )
             }
+            "material_channels" => {
+                let channel = pass.output;
+                let fallback = match field(pass, channel) {
+                    Some(Field::Color(default)) => color(pass, channel, default),
+                    Some(Field::Color3(default)) => {
+                        let [r, g, b] = color(pass, channel, default);
+                        [r, g, b, 1.0]
+                    }
+                    Some(Field::Number(..)) => {
+                        let value = n(channel);
+                        [value, value, value, 1.0]
+                    }
+                    _ => default_material_channel(channel),
+                };
+                draw(
+                    dest,
+                    80,
+                    0,
+                    fallback,
+                    z,
+                    [input(channel), empty, empty],
+                    pass.inputs.contains_key(channel),
+                )
+            }
+            "material_blend" => {
+                let channel = pass.output;
+                let a = format!("a_{channel}");
+                let b = format!("b_{channel}");
+                let mode = choice("mode");
+                let mask_port = if mode == 1 { "a_height" } else { "mask" };
+                surface_params(&[
+                    default_material_channel(channel),
+                    [
+                        f32::from(pass.inputs.contains_key("b_height")),
+                        0.0,
+                        0.0,
+                        0.0,
+                    ],
+                ]);
+                let channel_mode = match channel {
+                    "normal" => 1.0,
+                    "mask" => 2.0,
+                    _ => 0.0,
+                };
+                unsafe {
+                    self.draw_node(
+                        dest,
+                        80,
+                        1,
+                        [n("amount"), n("bias"), n("width"), mode as f32],
+                        [
+                            channel_mode,
+                            f32::from(pass.inputs.contains_key(&a)),
+                            f32::from(pass.inputs.contains_key(&b)),
+                            f32::from(pass.inputs.contains_key(mask_port)),
+                        ],
+                        &[input(&a), input(&b), input(mask_port), input("b_height")],
+                        false,
+                    )
+                }
+            }
             "material_selector" => {
                 let ids = ["id_a", "id_b", "id_c", "id_d"].map(|key| {
                     let [r, g, b] = color(pass, key, [0.0; 3]);
@@ -2889,6 +2951,27 @@ fn projective_uv(corners: [Vec2; 4]) -> Option<Mat3> {
         bl.extend(1.0),
     );
     Some(from_uv.inverse())
+}
+
+fn default_material_channel(name: &str) -> [f32; 4] {
+    if name == "normal" {
+        return [0.5, 0.5, 1.0, 1.0];
+    }
+    if name == "mask" {
+        return [0.0, 0.0, 0.0, 1.0];
+    }
+    debug_assert!(MATERIAL_MAPS.contains(&name));
+    match spec("material_channels").and_then(|spec| {
+        spec.fields
+            .iter()
+            .find(|(key, _, _)| *key == name)
+            .map(|(_, _, field)| *field)
+    }) {
+        Some(Field::Color(value)) => value,
+        Some(Field::Color3([r, g, b])) => [r, g, b, 1.0],
+        Some(Field::Number(value, ..)) => [value, value, value, 1.0],
+        _ => unreachable!("Material map has no default: {name}"),
+    }
 }
 
 fn field(pass: &Pass, name: &str) -> Option<Field> {
