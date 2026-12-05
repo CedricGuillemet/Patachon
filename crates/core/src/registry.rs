@@ -1257,6 +1257,32 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "blackbody",
+        title: "Blackbody",
+        category: "Generators",
+        inputs: &[],
+        fields: &[("kelvin", "Temperature (K)", N(3500.0, 1667.0, 25000.0))],
+    },
+    NodeSpec {
+        kind: "white_balance",
+        title: "White Balance",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("source", "Source white (K)", N(6504.0, 1667.0, 25000.0)),
+            ("target", "Target white (K)", N(6504.0, 1667.0, 25000.0)),
+            ("tint", "Green / magenta tint", N(0.0, -1.0, 1.0)),
+            ("space", "Color space", C(0, &["Linear", "sRGB"])),
+        ],
+    },
+    NodeSpec {
+        kind: "exposure",
+        title: "Exposure",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[("stops", "Exposure (EV)", N(1.0, -8.0, 8.0))],
+    },
+    NodeSpec {
         kind: "color_match",
         title: "Color Match",
         category: "Filters",
@@ -2005,6 +2031,15 @@ impl NodeSpec {
             "color_match" => {
                 "Shift image colors by the OKLab difference between source and target references. An optional mask limits the adjustment; the mask output reports its coverage."
             }
+            "blackbody" => {
+                "Generate a normalized linear RGB swatch from a Planckian-locus chromaticity approximation. Out-of-gamut negative components are clipped."
+            }
+            "white_balance" => {
+                "Apply Bradford chromatic adaptation between two blackbody white points, with optional green or magenta tint. Preserves alpha; linear mode retains HDR headroom."
+            }
+            "exposure" => {
+                "Multiply linear RGB by two raised to the exposure in stops. Keeps alpha and HDR values within the finite half-float graph range."
+            }
             "normal_to_height" => {
                 "Recover an approximate seamless height field from tangent-space normals. The periodic GPU solver cannot recover constant slope or absolute height, and ignores backward-facing vectors."
             }
@@ -2169,6 +2204,21 @@ impl NodeSpec {
             }
             ("color_match", "strength") => {
                 "Amount of the OKLab offset to apply, multiplied by the optional mask."
+            }
+            ("blackbody", "kelvin") => {
+                "Color temperature in kelvin. Lower values are warmer; higher values are cooler."
+            }
+            ("white_balance", "source" | "target") => {
+                "Blackbody white point in kelvin. Equal temperatures leave chromaticity unchanged."
+            }
+            ("white_balance", "tint") => {
+                "Apply green gain in stops; negative values produce a magenta cast."
+            }
+            ("white_balance", "space") => {
+                "Process linear RGB directly or decode, clamp to the display gamut, and re-encode sRGB."
+            }
+            ("exposure", "stops") => {
+                "One stop doubles linear intensity; minus one halves it. Zero is a passthrough."
             }
             ("blend" | "layers", "seed") => {
                 "Controls the deterministic per-pixel pattern in Dissolve mode only."

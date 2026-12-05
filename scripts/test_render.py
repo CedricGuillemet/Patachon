@@ -142,6 +142,36 @@ def library_regression():
     graph.set_parameter(color_match, "strength", 0)
     near(color_match, pixel(rgb))
 
+    blackbody = add("blackbody", kelvin=1800)
+    warm = pixel(blackbody)
+    assert warm[0] == 255 and warm[0] > warm[1] > warm[2] and warm[3] == 255
+    graph.set_parameter(blackbody, "kelvin", 20000)
+    cool = pixel(blackbody)
+    assert cool[2] == 255 and cool[2] > cool[1] > cool[0]
+
+    exposure = add("exposure", stops=4)
+    inverse = add("exposure", stops=-4)
+    graph.connect(rgb, exposure, "in")
+    graph.connect(exposure, inverse, "in")
+    near(inverse, pixel(rgb))
+    graph.set_parameter(exposure, "stops", -1)
+    near(exposure, (*[round(value * 0.5) for value in pixel(rgb)[:3]], pixel(rgb)[3]))
+
+    white = add("white_balance")
+    neutral = add("solid", color=[0.3, 0.3, 0.3, 0.5])
+    graph.connect(neutral, white, "in")
+    assert graph.node_png(white) == graph.node_png(neutral)
+    graph.set_parameter(white, "target", 2400)
+    warmer = pixel(white)
+    assert warmer[0] > warmer[1] > warmer[2] and warmer[3] == 128
+    cooled = add("white_balance", source=2400)
+    graph.connect(white, cooled, "in")
+    near(cooled, pixel(neutral))
+    graph.set_parameter(white, "target", 6504)
+    graph.set_parameter(white, "space", "sRGB")
+    graph.set_parameter(white, "tint", 1)
+    near(white, (76, 107, 76, 128))
+
     for mode, level in (("Desaturation", 128), ("Average", 106), ("Max", 255), ("Min", 0)):
         graph.set_parameter(gray, "mode", mode)
         near(gray, (level, level, level, 128))

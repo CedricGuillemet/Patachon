@@ -1370,6 +1370,43 @@ vec4 mapped_transform() {
     top.a*=mask*p.z;
     return top.a<=0.0 ? src : straight_average(premultiplied(top)+(1.0-top.a)*premultiplied(src),1.0);
 }
+vec3 blackbody_xyz(float kelvin) {
+    // Piecewise CIE xy fit to the Planckian locus, valid from 1667 to 25000 K.
+    float t=1000.0/kelvin;
+    float x=kelvin<4000.0 ? ((-0.2661239*t-0.2343580)*t+0.8776956)*t+0.179910
+                          : ((-3.0258469*t+2.1070379)*t+0.2226347)*t+0.240390;
+    float y;
+    if (kelvin<2222.0) y=((-1.1063814*x-1.3481102)*x+2.18555832)*x-0.20219683;
+    else if (kelvin<4000.0) y=((-0.9549476*x-1.37418593)*x+2.09137015)*x-0.16748867;
+    else y=((3.081758*x-5.8733867)*x+3.75112997)*x-0.37001483;
+    return vec3(x, y, 1.0-x-y)/y;
+}
+vec4 color_temperature() {
+    const mat3 xyz_to_rgb=mat3(3.2404542,-0.9692660,0.0556434,
+        -1.5371385,1.8760108,-0.2040259, -0.4985314,0.0415560,1.0572252);
+    if (mode==0) {
+        vec3 rgb=max(xyz_to_rgb*blackbody_xyz(p.x),0.0);
+        return vec4(rgb/max(rgb.r,max(rgb.g,rgb.b)),1);
+    }
+    vec4 src=texture(a,uv);
+    if (mode==2) return vec4(clamp(src.rgb*exp2(p.x),-65504.0,65504.0),src.a);
+    if (p.x==p.y && p.z==0.0) return src;
+
+    const mat3 rgb_to_xyz=mat3(0.4124564,0.2126729,0.0193339,
+        0.3575761,0.7151522,0.1191920, 0.1804375,0.0721750,0.9503041);
+    const mat3 bradford=mat3(0.8951,-0.7502,0.0389,
+        0.2664,1.7135,-0.0685, -0.1614,0.0367,1.0296);
+    const mat3 inv_bradford=mat3(0.9869929,0.4323053,-0.0085287,
+        -0.1470543,0.5183603,0.0400428, 0.1599627,0.0492912,0.9684867);
+    vec3 rgb=p.w>0.5 ? linear_rgb(src.rgb) : src.rgb;
+    if (p.x!=p.y) {
+        vec3 gain=(bradford*blackbody_xyz(p.y))/(bradford*blackbody_xyz(p.x));
+        rgb=xyz_to_rgb*inv_bradford*(gain*(bradford*rgb_to_xyz*rgb));
+    }
+    rgb.g*=exp2(p.z);
+    rgb=p.w>0.5 ? srgb(clamp(rgb,0.0,1.0)) : clamp(rgb,-65504.0,65504.0);
+    return vec4(rgb,src.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1448,6 +1485,8 @@ void main() {
         color=vec4(vec3(directional_noise()),1);
     } else if (op==77) {
         color=mapped_transform();
+    } else if (op==78) {
+        color=color_temperature();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

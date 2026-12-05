@@ -17,6 +17,7 @@
 - [Diffusion](diffusion.md) — [example JSON](../examples/diffusion.json) · [node](images/diffusion.png) · [graph](images/diffusion-graph.png) · [output](images/diffusion-output.png)
 - [Edge Detect](edge_detect.md) — [example JSON](../examples/edge_detect.json) · [node](images/edge_detect.png) · [graph](images/edge_detect-graph.png) · [output](images/edge_detect-output.png)
 - [Emboss](emboss.md) — [example JSON](../examples/emboss.json) · [node](images/emboss.png) · [graph](images/emboss-graph.png) · [output](images/emboss-output.png)
+- [Exposure](exposure.md) — [example JSON](../examples/exposure.json) · [node](images/exposure.png) · [graph](images/exposure-graph.png) · [output](images/exposure-output.png)
 - [Flood Fill](flood_fill.md) — [example JSON](../examples/flood_fill.json) · [node](images/flood_fill.png) · [graph](images/flood_fill-graph.png) · [output](images/flood_fill-output.png)
 - [Gradient Map](gradient_map.md) — [example JSON](../examples/gradient_map.json) · [node](images/gradient_map.png) · [graph](images/gradient_map-graph.png) · [output](images/gradient_map-output.png)
 - [Grayscale](grayscale.md) — [example JSON](../examples/grayscale.json) · [node](images/grayscale.png) · [graph](images/grayscale-graph.png) · [output](images/grayscale-output.png)
@@ -46,3 +47,4 @@
 - [Sharpen](sharpen.md) — [example JSON](../examples/sharpen.json) · [node](images/sharpen.png) · [graph](images/sharpen-graph.png) · [output](images/sharpen-output.png)
 - [Slope Blur](slope_blur.md) — [example JSON](../examples/slope_blur.json) · [node](images/slope_blur.png) · [graph](images/slope_blur-graph.png) · [output](images/slope_blur-output.png)
 - [Threshold](threshold.md)
+- [White Balance](white_balance.md) — [example JSON](../examples/white_balance.json) · [node](images/white_balance.png) · [graph](images/white_balance-graph.png) · [output](images/white_balance-output.png)

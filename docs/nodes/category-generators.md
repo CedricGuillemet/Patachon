@@ -8,6 +8,7 @@
 - [3D Volume Mask](volume_mask.md) — [example JSON](../examples/volume_mask.json) · [node](images/volume_mask.png) · [graph](images/volume_mask-graph.png) · [output](images/volume_mask-output.png)
 - [Anisotropic Noise](anisotropic_noise.md) — [example JSON](../examples/anisotropic_noise.json) · [node](images/anisotropic_noise.png) · [graph](images/anisotropic_noise-graph.png) · [output](images/anisotropic_noise-output.png)
 - [Axial Gradient](axial_gradient.md) — [example JSON](../examples/axial_gradient.json) · [node](images/axial_gradient.png) · [graph](images/axial_gradient-graph.png) · [output](images/axial_gradient-output.png)
+- [Blackbody](blackbody.md) — [example JSON](../examples/blackbody.json) · [node](images/blackbody.png) · [graph](images/blackbody-graph.png) · [output](images/blackbody-output.png)
 - [Brick](brick.md) — [example JSON](../examples/brick.json) · [node](images/brick.png) · [graph](images/brick-graph.png) · [output](images/brick-output.png)
 - [Cell Scatter](cell_scatter.md) — [example JSON](../examples/cell_scatter.json) · [node](images/cell_scatter.png) · [graph](images/cell_scatter-graph.png) · [output](images/cell_scatter-output.png)
 - [Checker](checker.md) — [example JSON](../examples/checker.json) · [node](images/checker.png) · [graph](images/checker-graph.png) · [output](images/checker-output.png)

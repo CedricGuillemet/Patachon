@@ -1029,6 +1029,25 @@ impl Pipeline {
                     false,
                 )
             }
+            "blackbody" | "white_balance" | "exposure" => {
+                let (mode, params) = match pass.kind.as_str() {
+                    "blackbody" => (0, [n("kelvin"), 0.0, 0.0, 0.0]),
+                    "white_balance" => (
+                        1,
+                        [n("source"), n("target"), n("tint"), choice("space") as f32],
+                    ),
+                    _ => (2, [n("stops"), 0.0, 0.0, 0.0]),
+                };
+                draw(
+                    dest,
+                    78,
+                    mode,
+                    params,
+                    z,
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
             "color_match" => {
                 let image = input("in");
                 let (reference, mode) = match choice("source_mode") {

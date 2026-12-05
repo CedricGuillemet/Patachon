@@ -54,6 +54,9 @@ def mcp_example(client, kind, path, output):
         bounds = image.convert("RGBA").getextrema()
         if kind == "min_max":
             assert bounds[:3] == ((69, 69),) * 3 and bounds[3] == (255, 255), kind
+        elif kind == "blackbody":
+            red, green, blue, alpha = bounds
+            assert red == alpha == (255, 255) and red[0] > green[0] > blue[0], kind
         else:
             assert any(lo != hi for lo, hi in bounds[:3]), kind
     output.write_bytes(data)

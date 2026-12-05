@@ -17,6 +17,11 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "blackbody": (None, {"kelvin": 3200}),
+    "white_balance": (("checker", {
+        "color_a": [0.52, 0.5, 0.45, 1], "color_b": [0.2, 0.36, 0.62, 1],
+    }), {"source": 3200, "target": 6504, "tint": 0.1}),
+    "exposure": (("linear_gradient", {"angle": 32}), {"stops": -1.25}),
     "anisotropic_noise": (None, {"columns": 26, "rows": 3, "seed": 9}),
     "directional_noise": (None, {
         "profile": "Fibers", "angle": 34, "spread": 7, "length": 1.25, "width": 0.22, "seed": 65,
