@@ -1519,7 +1519,12 @@ impl Pipeline {
                     n("width"),
                     n("relief"),
                 ],
-                z,
+                [
+                    f32::from(value(pass, "diagonal").and_then(|v| v.as_bool()) == Some(true)),
+                    n("disorder"),
+                    n("seed").round(),
+                    0.0,
+                ],
                 blank,
                 false,
             ),

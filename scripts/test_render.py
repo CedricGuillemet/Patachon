@@ -1439,6 +1439,23 @@ def library_regression():
     threads = render(weave)
     assert threads.getpixel((0, 0))[0] == 0
     assert threads.getpixel((10, 10))[0] > 230
+    graph.set_parameter(weave, "columns", 5)
+    graph.set_parameter(weave, "rows", 4)
+    upright = render(weave)
+    graph.set_parameter(weave, "diagonal", True)
+    diagonal = render(weave)
+    assert upright.tobytes() != diagonal.tobytes()
+    for x, y in ((25, 20), (38, 53), (73, 45), (97, 96)):
+        assert abs(diagonal.getpixel((x, y))[0] - diagonal.getpixel((x + 128, y + 128))[0]) <= 1
+    graph.set_parameter(weave, "disorder", 0.8)
+    distorted = render(weave)
+    assert distorted.tobytes() != diagonal.tobytes()
+    graph.set_parameter(weave, "seed", 21)
+    assert render(weave).tobytes() != distorted.tobytes()
+    graph.set_parameter(weave, "seed", 0)
+    assert render(weave).tobytes() == distorted.tobytes()
+    graph.set_parameter(weave, "disorder", 0)
+    assert render(weave).tobytes() == diagonal.tobytes()
 
     triangles = add("triangle_grid", columns=4, rows=2)
     lattice = render(triangles)

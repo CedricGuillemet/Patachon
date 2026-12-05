@@ -2101,7 +2101,14 @@ void main() {
             float aa=max(0.5*fwidth(phase),0.000001);
             v=p.w<=0.0 ? 0.0 : (p.w>=1.0 ? 1.0 : 1.0-smoothstep(0.5*p.w-aa,0.5*p.w+aa,dist));
         } else if (mode==1) {
-            vec2 point=uv*p.xy;
+            vec2 weave_uv=q.x>0.5 ? vec2(uv.x+uv.y,uv.y-uv.x) : uv;
+            vec2 point=weave_uv*p.xy;
+            if (q.y>0.0) {
+                vec2 seed=4.0*vec2(random_at(vec2(q.z,21)),random_at(vec2(q.z,57)));
+                vec2 pos=uv*4.0+seed;
+                vec2 drift=vec2(periodic_noise(pos,4.0,0),periodic_noise(pos+vec2(1.35,2.27),4.0,0));
+                point+=1.5*q.y*(drift-0.5);
+            }
             vec2 dist=abs(fract(point)-0.5);
             vec2 aa=max(0.5*fwidth(point),vec2(0.000001));
             vec2 mask=1.0-smoothstep(vec2(0.5*p.z)-aa,vec2(0.5*p.z)+aa,dist);

@@ -357,6 +357,9 @@ pub const NODES: &[NodeSpec] = &[
             ("rows", "Row pairs", N(6.0, 1.0, 64.0)),
             ("width", "Thread width", N(0.74, 0.1, 1.0)),
             ("relief", "Relief", N(0.7, 0.0, 1.0)),
+            ("diagonal", "Rotate 45 degrees", Boolean(false)),
+            ("disorder", "Disorder", N(0.0, 0.0, 1.0)),
+            ("seed", "Disorder seed", N(0.0, 0.0, 65535.0)),
         ],
     },
     NodeSpec {
@@ -2489,7 +2492,9 @@ impl NodeSpec {
             "fiber_strands" => {
                 "Generate seamless grayscale strands for fur, fabric, or rope height detail. Straight and Wavy are continuous strand profiles; Bristle fans out tapered tufts; Loose produces broken, uneven fibers."
             }
-            "weave" => "Generate a seamless height map of alternating over-under threads.",
+            "weave" => {
+                "Generate a seamless height map of alternating over-under threads, with optional diagonal orientation and seeded stitch distortion."
+            }
             "triangle_grid" => "Generate a seamless triangular lattice of antialiased lines.",
             "star" => {
                 "Generate a centered antialiased star mask with alternating outer and inner tips."
@@ -3540,6 +3545,13 @@ impl NodeSpec {
             }
             ("weave", "width") => "Fraction of each thread slot occupied by the thread.",
             ("weave", "relief") => "Amount of rounded cross-section and crossing height variation.",
+            ("weave", "diagonal") => {
+                "Rotate the lattice 45 degrees while preserving tileability. This increases thread density along each image axis."
+            }
+            ("weave", "disorder") => {
+                "Amount of smooth, seeded distortion of the stitch lattice. Zero gives a regular weave."
+            }
+            ("weave", "seed") => "Choose a repeatable distortion pattern when Disorder is nonzero.",
             ("triangle_grid", "columns" | "rows") => {
                 "Number of cells or row pairs along this axis, rounded to an integer."
             }

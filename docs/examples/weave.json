@@ -9,8 +9,11 @@
         "type_version": 1,
         "params": {
           "columns": 9,
+          "diagonal": true,
+          "disorder": 0.74,
           "relief": 0.88,
           "rows": 7,
+          "seed": 27,
           "width": 0.84
         },
         "inputs": {},

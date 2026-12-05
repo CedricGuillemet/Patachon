@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 66 | 66 | 1 | 137 |
+| Texture generators | 4 | 68 | 64 | 1 | 137 |
 | Filters | 3 | 107 | 9 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **203** | **119** | **19** | **348** |
+| **Total** | **7** | **205** | **117** | **19** | **348** |
 
 ## Texture generators
 
@@ -209,8 +209,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Tile Random 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/tile-random-2) | Later | Build a seeded GPU instancing/scatter primitive with stable overlap order, UV transforms, masks and bounded sampling. |
 | [Tile Sampler](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/tile-sampler) | Later | Extend Stamp Scatter with independent scale, displacement, rotation, color, and distribution maps. |
 | [Triangle Grid](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/triangle-grid) | Now (pass) | Triangle Grid draws a periodic adjustable three-axis lattice. |
-| [Weave 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/weave-1) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
-| [Weave 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/weave-2) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
+| [Weave 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/weave-1) | Now (pass) | [Weave](nodes/weave.md) gives a plain over-under lattice with adjustable tiling and a seamless 45-degree orientation. |
+| [Weave 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/weave-2) | Now (pass) | [Weave](nodes/weave.md) adds a seeded, periodic stitch distortion on top of the diagonal or axis-aligned lattice. It does not compensate for non-square textures. |
 | [Weave Generator](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/weave-generator) | Now (pass) | Weave creates a periodic plain over-under height map with adjustable thread dimensions and relief. |
 
 ## Filters
