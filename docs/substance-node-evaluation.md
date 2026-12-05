@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 59 | 73 | 1 | 137 |
+| Texture generators | 4 | 60 | 72 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 14 | 20 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **186** | **136** | **19** | **348** |
+| **Total** | **7** | **187** | **135** | **19** | **348** |
 
 ## Texture generators
 
@@ -153,7 +153,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Moisture Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/moisture-noise) | Later | Layer periodic fields, folds and domain warps into original recipes; noise alone does not reproduce their structure. |
 | [Perlin Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/perlin-noise) | Now (existing) | `Noise` has seeded 2D Perlin; Adobe's disorder and tiling controls are not implied. |
 | [Plasma](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/plasma) | Now (pass) | Plasma folds a tileable Gaussian field into valleys, with independent domain warp, valley width and looping phase. |
-| [Caustics](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/caustics) | Later | Project refracted rays from a height field and accumulate energy where they converge. This needs a forward-scatter accumulation pass rather than a procedural lookalike or one inverse UV lookup. |
+| [Caustics](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/caustics) | Now (pass) | Caustics refracts rays through a height field and accumulates them on a flat receiver with an additive GPU pass. It supports point and overhead lights with linear grayscale output; no spectral dispersion or independent photon-grid size. |
 | [Voronoi](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/voronoi) | Now (pass) | 3D Cellular Noise evaluates a UV slice or baked XYZ map with nearest, second, gap, product, and ratio modes. It does not implement axis tiling or distortion. |
 | [Voronoi Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/voronoi-fractal) | Now (pass) | 3D Cellular Noise combines those fields over multiple octaves with gain and lacunarity; the same tiling and distortion limitations apply. |
 | [Waveform 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/waveform-1) | Now (pass) | Waveform stamps columns from value noise, cosine or a connected signal map. The map can come from GLSL in place of an embedded custom function. |

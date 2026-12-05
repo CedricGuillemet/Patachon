@@ -17,6 +17,11 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "caustics": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { vec2 p=6.2831853*uv; "
+        "float h=0.5+0.19*cos(3.0*p.x+0.55*sin(2.0*p.y))"
+        "+0.16*cos(3.0*p.y+0.6*sin(2.0*p.x)); return vec4(vec3(h),1); }"
+    )}), {"height_scale": 0.12, "distance": 0.22, "ior": 1.42, "gain": 0.34}),
     "waveform": (None, {
         "source": "Cosine", "samples": 32, "frequency": 2, "phase": 0.25,
         "roughness": 0.16, "stamp": "Ellipse", "maximum": 0.89, "seed": 32,
@@ -393,7 +398,7 @@ def library_example(kind, add, connect):
                      "normal_light": "normal", "material_channels": "base_color",
                      "material_transform": "base_color", "dielectric_f0": "ior_map",
                      "albedo_check": "base_color", "crop_maps": "a",
-                     "spec_gloss": "base_color"}.get(kind, "in")
+                     "spec_gloss": "base_color", "caustics": "height"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "spec_gloss":
         inputs.extend([

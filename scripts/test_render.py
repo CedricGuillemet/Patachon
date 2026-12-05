@@ -701,6 +701,29 @@ def library_regression():
     graph.set_parameter(blue, "seed", 19)
     assert render(blue).getchannel("R").tobytes() == blue_image.tobytes()
 
+    caustics = add("caustics", ior=1, gain=0.4, height_scale=0.13, distance=0.23, radius=1)
+    assert render(caustics).getextrema() == ((0, 0), (0, 0), (0, 0), (255, 255))
+    flat_height = add("solid", color=[0.5, 0.5, 0.5, 1])
+    graph.connect(flat_height, caustics, "height")
+    assert render(caustics).getextrema()[0] == (102, 102)
+    graph.set_parameter(caustics, "radius", 3)
+    assert render(caustics).crop((4, 4, 252, 252)).getextrema()[0] == (102, 102)
+    lens = add("glsl", source=(
+        "vec4 material(vec2 uv){float h=0.5+0.24*cos(18.849556*uv.x)"
+        "+0.24*cos(18.849556*uv.y); return vec4(vec3(h),1);}"
+    ))
+    graph.connect(lens, caustics, "height")
+    assert render(caustics).crop((4, 4, 252, 252)).getextrema()[0] == (102, 102)
+    graph.set_parameter(caustics, "ior", 1.45)
+    focused = render(caustics).crop((16, 16, 240, 240))
+    assert focused.getextrema()[0][0] < 35 and focused.getextrema()[0][1] >= 245
+    attenuated = add("exposure", stops=-2)
+    graph.connect(caustics, attenuated, "in")
+    assert render(attenuated).getextrema()[0][1] > 64
+    graph.connect(flat_height, caustics, "height")
+    graph.set_parameter(caustics, "source", "Point")
+    assert render(caustics).crop((16, 16, 240, 240)).getextrema()[0][1] < 95
+
     positions = add("glsl", source=(
         "vec4 material(vec2 uv){return vec4(uv,0.25,uv.x<0.1 ? 0.0 : 0.5);}"
     ))

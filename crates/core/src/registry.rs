@@ -130,6 +130,23 @@ pub const QUAD_CORNERS: [(&str, &str); 4] = [
 ];
 pub const NODES: &[NodeSpec] = &[
     NodeSpec {
+        kind: "caustics",
+        title: "Caustics",
+        category: "Generators",
+        inputs: &["height"],
+        fields: &[
+            ("height_scale", "Surface height scale", N(0.06, 0.0, 0.5)),
+            ("distance", "Projection distance", N(0.12, 0.0, 0.5)),
+            ("ior", "Surface IOR", N(1.333, 1.0, 2.0)),
+            ("radius", "Spot radius (pixels)", N(2.0, 1.0, 8.0)),
+            ("gain", "Incident intensity", N(0.45, 0.0, 4.0)),
+            ("source", "Light source", C(0, &["Overhead", "Point"])),
+            ("light_x", "Light X", N(0.5, -1.0, 2.0)),
+            ("light_y", "Light Y", N(0.5, -1.0, 2.0)),
+            ("light_z", "Light Z", N(1.5, 1.05, 4.0)),
+        ],
+    },
+    NodeSpec {
         kind: "waveform",
         title: "Waveform",
         category: "Generators",
@@ -2305,6 +2322,9 @@ impl NodeSpec {
             "fractal_noise" => {
                 "Generate tileable grayscale octave stacks with sum, cloud and ridge profiles. Offset the tile or drive the disorder phase to animate the octaves."
             }
+            "caustics" => {
+                "Refract light through a height field and accumulate the projected rays on a plane below it. Outputs linear grayscale with HDR headroom. Rays that miss the image are discarded."
+            }
             "plasma" => {
                 "Generate dark, curved valleys by folding a domain-warped Gaussian noise field. The result tiles and the disorder phase can animate it."
             }
@@ -3144,6 +3164,25 @@ impl NodeSpec {
             }
             ("fractal_noise", "angle") => {
                 "Direction of the disorder motion in degrees from positive U."
+            }
+            ("caustics", "height_scale") => {
+                "Convert normalized height into the same units as image width."
+            }
+            ("caustics", "distance") => {
+                "Distance from zero height to the projection plane, in image-width units."
+            }
+            ("caustics", "ior") => {
+                "Index of refraction from air into the surface. One causes no refraction."
+            }
+            ("caustics", "radius") => {
+                "Integer radius of each projected spot; higher values soften the caustics."
+            }
+            ("caustics", "gain") => "Energy emitted per source texel. The output may exceed one.",
+            ("caustics", "source") => {
+                "Overhead emits parallel downward rays. Point emits rays from the given position."
+            }
+            ("caustics", "light_x" | "light_y" | "light_z") => {
+                "Position of the point light in image-width units above the projection plane."
             }
             ("plasma", "scale") => "Integer number of Gaussian lattice cells per tile axis.",
             ("plasma", "warp") => {

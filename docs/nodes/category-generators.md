@@ -11,6 +11,7 @@
 - [Blackbody](blackbody.md) — [example JSON](../examples/blackbody.json) · [node](images/blackbody.png) · [graph](images/blackbody-graph.png) · [output](images/blackbody-output.png)
 - [Blue Noise](blue_noise.md) — [example JSON](../examples/blue_noise.json) · [node](images/blue_noise.png) · [graph](images/blue_noise-graph.png) · [output](images/blue_noise-output.png)
 - [Brick](brick.md) — [example JSON](../examples/brick.json) · [node](images/brick.png) · [graph](images/brick-graph.png) · [output](images/brick-output.png)
+- [Caustics](caustics.md) — [example JSON](../examples/caustics.json) · [node](images/caustics.png) · [graph](images/caustics-graph.png) · [output](images/caustics-output.png)
 - [Cell Scatter](cell_scatter.md) — [example JSON](../examples/cell_scatter.json) · [node](images/cell_scatter.png) · [graph](images/cell_scatter-graph.png) · [output](images/cell_scatter-output.png)
 - [Cellular Pattern](cellular_pattern.md) — [example JSON](../examples/cellular_pattern.json) · [node](images/cellular_pattern.png) · [graph](images/cellular_pattern-graph.png) · [output](images/cellular_pattern-output.png)
 - [Checker](checker.md) — [example JSON](../examples/checker.json) · [node](images/checker.png) · [graph](images/checker-graph.png) · [output](images/checker-output.png)

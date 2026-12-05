@@ -125,6 +125,7 @@ pub struct Pipeline {
     gl: Rc<glow::Context>,
     node_shader: Program,
     region_bounds_shader: Program,
+    caustics_shader: Program,
     view_shader: Program,
     fbo: Framebuffer,
     view_fbo: Framebuffer,
@@ -167,6 +168,11 @@ impl Pipeline {
                 &gl,
                 include_str!("region_bounds.vert"),
                 include_str!("region_bounds.frag"),
+            )?;
+            let caustics_shader = program(
+                &gl,
+                include_str!("caustics.vert"),
+                include_str!("caustics.frag"),
             )?;
             let view_shader = program(&gl, include_str!("mesh.vert"), include_str!("mesh.frag"))?;
             let fbo = Framebuffer {
@@ -224,6 +230,7 @@ impl Pipeline {
                 gl,
                 node_shader,
                 region_bounds_shader,
+                caustics_shader,
                 view_shader,
                 fbo,
                 view_fbo,
@@ -1327,6 +1334,18 @@ impl Pipeline {
                     false,
                 )
             }
+            "caustics" => self.project_caustics(
+                dest,
+                input("height"),
+                choice("source"),
+                [
+                    n("height_scale"),
+                    n("distance"),
+                    n("ior"),
+                    n("radius").round(),
+                ],
+                [n("light_x"), n("light_y"), n("light_z"), n("gain")],
+            ),
             "plasma" => draw(
                 dest,
                 91,
@@ -2945,6 +2964,52 @@ impl Pipeline {
             gl.use_program(Some(self.node_shader.name));
         }
         Ok(dest)
+    }
+
+    fn project_caustics(
+        &self,
+        dest: NativeTexture,
+        height: NativeTexture,
+        source: i32,
+        optical: [f32; 4],
+        light: [f32; 4],
+    ) -> Result<(), String> {
+        let gl = &self.gl;
+        let program = self.caustics_shader.name;
+        unsafe {
+            attach(gl, dest)?;
+            gl.clear_buffer_f32_slice(glow::COLOR, 0, &[0.0, 0.0, 0.0, 1.0]);
+            if light[3] == 0.0 || height == self.transparent.name {
+                return Ok(());
+            }
+            gl.use_program(Some(program));
+            let loc = |name| gl.get_uniform_location(program, name);
+            gl.uniform_1_i32(loc("extent").as_ref(), SIZE);
+            gl.uniform_1_i32(loc("point_light").as_ref(), source);
+            gl.uniform_4_f32_slice(loc("optical").as_ref(), &optical);
+            gl.uniform_4_f32_slice(loc("light").as_ref(), &light);
+            gl.uniform_1_i32(loc("height_tex").as_ref(), 0);
+            gl.active_texture(glow::TEXTURE0);
+            gl.bind_texture(glow::TEXTURE_2D, Some(height));
+            let factors = [
+                glow::BLEND_SRC_RGB,
+                glow::BLEND_DST_RGB,
+                glow::BLEND_SRC_ALPHA,
+                glow::BLEND_DST_ALPHA,
+                glow::BLEND_EQUATION_RGB,
+                glow::BLEND_EQUATION_ALPHA,
+            ]
+            .map(|param| gl.get_parameter_i32(param) as u32);
+            gl.enable(glow::BLEND);
+            gl.blend_equation(glow::FUNC_ADD);
+            gl.blend_func(glow::ONE, glow::ONE);
+            gl.draw_arrays_instanced(glow::TRIANGLES, 0, 6, SIZE * SIZE);
+            gl.disable(glow::BLEND);
+            gl.blend_func_separate(factors[0], factors[1], factors[2], factors[3]);
+            gl.blend_equation_separate(factors[4], factors[5]);
+            gl.use_program(Some(self.node_shader.name));
+        }
+        Ok(())
     }
 
     fn mask_distance(
