@@ -349,15 +349,16 @@ vec4 directional_warp() {
 vec4 texture_extrema() {
     if (mode<=1) {
         ivec2 point=ivec2(gl_FragCoord.xy)*2, limit=textureSize(a,0);
-        vec2 result=vec2(1,0);
+        bool raw=p.x>0.5;
+        vec2 result=raw ? vec2(65504,-65504) : vec2(1,0);
         for (int y=0;y<2;++y) for (int x=0;x<2;++x) {
             ivec2 tap=point+ivec2(x,y);
             if (any(greaterThanEqual(tap,limit))) continue;
             vec4 value=texelFetch(a,tap,0);
             vec2 interval=value.rg;
             if (mode==0) {
-                if (value.a<=0.0) continue;
-                interval=vec2(clamp(luminance(value.rgb),0.0,1.0));
+                if (!raw && value.a<=0.0) continue;
+                interval=vec2(raw ? value.r : clamp(luminance(value.rgb),0.0,1.0));
             }
             result=vec2(min(result.x,interval.x),max(result.y,interval.y));
         }
@@ -1023,6 +1024,61 @@ vec4 normal_tool() {
     vec3 blended=reorient_normal(tangent_map(b)*flip,detail);
     return vec4(0.5+0.5*blended*flip,max(src.a,texture(b,uv).a));
 }
+ivec2 reversed_bits(ivec2 at, int extent) {
+    ivec2 reversed=ivec2(0);
+    for (int n=extent;n>1;n/=2) {
+        reversed=reversed*2+(at%2);
+        at/=2;
+    }
+    return reversed;
+}
+vec2 complex_product(vec2 x, vec2 y) {
+    return vec2(x.x*y.x-x.y*y.y,x.x*y.y+x.y*y.x);
+}
+vec4 integrate_normals() {
+    const float turn=6.28318530718;
+    ivec2 at=ivec2(gl_FragCoord.xy), size=textureSize(a,0);
+    if (mode==0) {
+        vec4 src=texelFetch(a,reversed_bits(at,size.x),0);
+        vec3 n=decoded_normal(src.rgb)*normal_convention(p.x);
+        vec2 g=n.z>0.0 ? -src.a*n.xy/max(n.z,0.025) : vec2(0);
+        return vec4(g.x,0,g.y,0);
+    }
+    if (mode==1 || mode==3) {
+        int width=int(p.x), half_width=width/2, axis=int(p.y);
+        int index=at[axis], lane=index%half_width;
+        ivec2 even_at=at, odd_at=at;
+        even_at[axis]=index/width*width+lane;
+        odd_at[axis]=even_at[axis]+half_width;
+        vec4 even_value=texelFetch(a,even_at,0), odd_value=texelFetch(a,odd_at,0);
+        float phase=turn*float(lane)/p.x*(mode==1 ? -1.0 : 1.0);
+        vec2 rotation=vec2(cos(phase),sin(phase))*(index%width<half_width ? 1.0 : -1.0);
+        vec4 sum=even_value+vec4(complex_product(odd_value.xy,rotation),complex_product(odd_value.zw,rotation));
+        return mode==1 ? 0.5*sum : sum;
+    }
+    if (mode==2) {
+        ivec2 frequency=reversed_bits(at,size.x);
+        vec2 k=vec2(frequency)/vec2(size);
+        vec2 wave=sin(turn*k)*vec2(size);
+        if (frequency.x==size.x/2) wave.x=0.0;
+        if (frequency.y==size.y/2) wave.y=0.0;
+        float power=dot(wave,wave);
+        if (power==0.0) return vec4(0);
+        vec4 slopes=texelFetch(a,frequency,0);
+        vec2 divergence=wave.x*slopes.xy+wave.y*slopes.zw;
+        float band=clamp(4.0*length(min(k,1.0-k)),0.0,1.0);
+        float response=mix(1.0,p.x<0.5 ? 1.0-band : band,abs(2.0*p.x-1.0));
+        // The least-squares inverse of the centered derivative has multiplier -i*k/|k|^2.
+        return vec4(divergence.y,-divergence.x,0,0)*(response/power);
+    }
+    float height=texelFetch(a,at,0).r;
+    if (mode==5) {
+        vec2 range=texelFetch(b,ivec2(0),0).rg;
+        float span=range.y-range.x;
+        height=span>1e-5 ? clamp((height-range.x)/span,0.0,1.0)-0.5 : 0.0;
+    }
+    return vec4(vec3(0.5+p.x*height),1);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1085,6 +1141,8 @@ void main() {
         color=curvature_smooth();
     } else if (op==69) {
         color=normal_tool();
+    } else if (op==70) {
+        color=integrate_normals();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

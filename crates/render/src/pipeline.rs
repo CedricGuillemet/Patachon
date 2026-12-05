@@ -131,6 +131,7 @@ pub struct Pipeline {
     transparent: Texture,
     white: Texture,
     scratch: [Texture; 2],
+    spectrum: [Texture; 2],
     extrema: Vec<(i32, Texture)>,
     view: Texture,
     quad: MeshBuffer,
@@ -195,6 +196,10 @@ impl Pipeline {
             let transparent = texture(&gl, 1, Some(&[0, 0, 0, 0]))?;
             let white = texture(&gl, 1, Some(&[255, 255, 255, 255]))?;
             let scratch = [texture(&gl, SIZE, None)?, texture(&gl, SIZE, None)?];
+            let spectrum = [
+                rectangular_texture(&gl, SIZE, SIZE, None, glow::RGBA32F)?,
+                rectangular_texture(&gl, SIZE, SIZE, None, glow::RGBA32F)?,
+            ];
             let mut extrema = Vec::new();
             let mut extent = SIZE;
             loop {
@@ -225,6 +230,7 @@ impl Pipeline {
                 transparent,
                 white,
                 scratch,
+                spectrum,
                 extrema,
                 view,
                 quad,
@@ -1746,6 +1752,28 @@ impl Pipeline {
                 let (s, c) = n("orientation").to_radians().sin_cos();
                 draw(dest, 14, 0, [n("frequency"), c, s, 0.0], z, blank, false)
             }
+            "normal_to_height" => {
+                if !pass.inputs.contains_key("normal") {
+                    return draw(dest, 2, 0, z, z, blank, false);
+                }
+                let height =
+                    self.integrate_normals(input("normal"), choice("format") != 0, n("balance"))?;
+                let normalized = choice("normalize") != 0;
+                let limits = if normalized {
+                    self.reduce_texture(height, 40, [1.0, 0.0, 0.0, 0.0])?
+                } else {
+                    empty
+                };
+                draw(
+                    dest,
+                    70,
+                    4 + i32::from(normalized),
+                    [n("strength"), 0.0, 0.0, 0.0],
+                    z,
+                    [height, limits, empty],
+                    false,
+                )
+            }
             "normal_facing" => draw(dest, 69, 0, z, z, [input("normal"), empty, empty], false),
             "normal_rotate" => draw(
                 dest,
@@ -2091,6 +2119,56 @@ impl Pipeline {
             }
             _ => draw(dest, 8, 0, z, z, blank, false),
         }
+    }
+
+    fn integrate_normals(
+        &self,
+        source: NativeTexture,
+        directx: bool,
+        balance: f32,
+    ) -> Result<NativeTexture, String> {
+        let zero = [0.0; 4];
+        let mut current = 0;
+        let mut stage = |mode, params| {
+            let next = current ^ 1;
+            unsafe {
+                self.draw_node(
+                    self.spectrum[next].name,
+                    70,
+                    mode,
+                    params,
+                    zero,
+                    &[self.spectrum[current].name],
+                    false,
+                )?;
+            }
+            current = next;
+            Ok::<_, String>(())
+        };
+        unsafe {
+            self.draw_node(
+                self.spectrum[0].name,
+                70,
+                0,
+                [f32::from(directx), 0.0, 0.0, 0.0],
+                zero,
+                &[source],
+                false,
+            )?;
+        }
+        for inverse in [false, true] {
+            if inverse {
+                stage(2, [balance, 0.0, 0.0, 0.0])?;
+            }
+            for axis in [0.0, 1.0] {
+                let mut length = 2;
+                while length <= SIZE {
+                    stage(if inverse { 3 } else { 1 }, [length as f32, axis, 0.0, 0.0])?;
+                    length *= 2;
+                }
+            }
+        }
+        Ok(self.spectrum[current].name)
     }
 
     fn reduce_texture(
@@ -2439,6 +2517,7 @@ fn load_file(gl: &Rc<glow::Context>, path: &Path) -> Result<Texture, String> {
             pixels.width() as i32,
             pixels.height() as i32,
             Some(pixels.as_raw()),
+            glow::RGBA16F,
         )
     }
 }
@@ -2525,7 +2604,7 @@ unsafe fn texture(
     size: i32,
     pixel: Option<&[u8]>,
 ) -> Result<Texture, String> {
-    unsafe { rectangular_texture(gl, size, size, pixel) }
+    unsafe { rectangular_texture(gl, size, size, pixel, glow::RGBA16F) }
 }
 
 unsafe fn rectangular_texture(
@@ -2533,6 +2612,7 @@ unsafe fn rectangular_texture(
     width: i32,
     height: i32,
     pixel: Option<&[u8]>,
+    format: u32,
 ) -> Result<Texture, String> {
     unsafe {
         let name = gl.create_texture()?;
@@ -2548,7 +2628,7 @@ unsafe fn rectangular_texture(
         gl.tex_image_2d(
             glow::TEXTURE_2D,
             0,
-            glow::RGBA16F as i32,
+            format as i32,
             width,
             height,
             0,

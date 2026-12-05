@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
-| Filters | 3 | 81 | 35 | 5 | 124 |
+| Filters | 3 | 83 | 33 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **122** | **200** | **19** | **348** |
+| **Total** | **7** | **124** | **198** | **19** | **348** |
 
 ## Texture generators
 
@@ -344,8 +344,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Normal Invert](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-invert) | Now (pass) | Normal Adjust can flip either signed tangent-space axis or both. |
 | [Normal Normalize](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-normalize) | Now (pass) | Normal Adjust renormalizes decoded RGB normals and maps near-zero vectors to +Z. |
 | [Normal Sobel](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-sobel) | Now (pass) | Normal Sobel converts height to tangent-space normals with a 3x3 Sobel kernel and OpenGL or DirectX convention. |
-| [Normal to Height](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height) | Later | Integrate gradients with an iterative GPU Poisson/multiresolution solve and boundary conditions. |
-| [Normal To Height HQ](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height-hq) | Later | Integrate gradients with an iterative GPU Poisson/multiresolution solve and boundary conditions. |
+| [Normal to Height](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height) | Now (pass) | Normal to Height integrates decoded slopes with a periodic GPU Fourier solve, with relief balance and intensity controls. |
+| [Normal To Height HQ](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height-hq) | Now (pass) | The same full-resolution solver can normalize the recovered height range. It has no separate quality tiers and cannot recover constant slope or absolute height. |
 | [Normal Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-transform) | Now (pass) | Normal Transform moves the texture and uses the inverse transpose to update tangents for rotation and anisotropic scale. It does not expose arbitrary shear. |
 | [Normal Vector Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-vector-rotation) | Now (pass) | Normal Vector Rotation rotates decoded XY without moving texels, optionally modulated by a map. |
 | [Bent Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/bent-normal) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |

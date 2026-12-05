@@ -41,6 +41,11 @@ LIBRARY_EXAMPLES = {
         "depth": 0.35, "width": 28, "height": 16, "sampling": "Sobel",
     }),
     "height_normal_blend": (None, {"strength": 0.035}),
+    "normal_to_height": (("glsl", {"source": (
+        "vec4 material(vec2 uv){vec2 t=6.2831853*uv;"
+        "vec2 d=vec2(1.6*cos(2*t.x)*cos(t.y),-.8*sin(2*t.x)*sin(t.y));"
+        "return vec4(.5+.5*normalize(vec3(-d,1)),1);}"
+    )}), {"normalize": "Normalize to 0-1"}),
     "edge_detect": (("shape", {
         "shape": "Heart", "width": 0.79, "height": 0.78, "softness": 0.04,
     }), {"radius": 5, "strength": 2.2}),
@@ -252,7 +257,7 @@ def library_example(kind, add, connect):
         connect(height, normal, "in")
         connect(normal, target, "normal")
         return target
-    upstream_port = {"tile_pattern": "pattern", "normal_world": "height",
+    upstream_port = {"tile_pattern": "pattern", "normal_world": "height", "normal_to_height": "normal",
                      "volume_noise": "position", "volume_cells": "position",
                      "volume_gradient": "position", "volume_mask": "position"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []

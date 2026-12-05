@@ -1228,6 +1228,22 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "normal_to_height",
+        title: "Normal to Height",
+        category: "Material",
+        inputs: &["normal"],
+        fields: &[
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+            ("balance", "Relief balance", N(0.5, 0.0, 1.0)),
+            ("strength", "Intensity", N(1.0, 0.0, 1.0)),
+            (
+                "normalize",
+                "Height range",
+                C(0, &["Preserve relative depth", "Normalize to 0-1"]),
+            ),
+        ],
+    },
+    NodeSpec {
         kind: "normal_sobel",
         title: "Normal Sobel",
         category: "Material",
@@ -1728,6 +1744,9 @@ impl NodeSpec {
                 "Extract a grayscale selection around a reference swatch or reference texture. Input alpha modulates the mask."
             }
             "normal_sobel" => "Convert height to tangent-space normals with a 3x3 Sobel filter.",
+            "normal_to_height" => {
+                "Recover an approximate seamless height field from tangent-space normals. The periodic GPU solver cannot recover constant slope or absolute height, and ignores backward-facing vectors."
+            }
             "normal_facing" => {
                 "Measure how directly the normalized tangent-space direction faces +Z."
             }
@@ -1875,6 +1894,18 @@ impl NodeSpec {
             }
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("normal_to_height", "format") => {
+                "DirectX stores the opposite sign in green relative to OpenGL."
+            }
+            ("normal_to_height", "strength") => {
+                "Amplitude about midgray, applied after optional normalization."
+            }
+            ("normal_to_height", "balance") => {
+                "At 0.5 preserve all recovered frequencies; below favors broad relief, above favors fine detail."
+            }
+            ("normal_to_height", "normalize") => {
+                "Preserve relative depth around midgray, or stretch the reconstructed range to fill 0-1."
             }
             ("normal_rotate", "angle") => {
                 "Counterclockwise angle; the optional rotation map modulates it by covered luminance."

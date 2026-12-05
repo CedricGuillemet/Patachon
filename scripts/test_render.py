@@ -2,6 +2,7 @@
 import argparse
 import io
 import json
+from math import cos, sin, tau
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -295,6 +296,30 @@ def library_regression():
     assert pixel(height_mix) != pixel(slope)
     graph.set_parameter(height_mix, "strength", 0)
     near(height_mix, pixel(slope))
+
+    wave_normals = add("glsl", source=(
+        "vec4 material(vec2 uv){float t=6.283185307;"
+        "vec2 d=vec2(-.15*t*sin(uv.x*t),.2*t*cos(uv.y*2*t));"
+        "return vec4(.5+.5*normalize(vec3(-d,1)),1);}"
+    ))
+    reconstruction = add("normal_to_height")
+    graph.connect(slope, reconstruction, "normal")
+    near(reconstruction, (128, 128, 128, 255))
+    graph.connect(wave_normals, reconstruction, "normal")
+    frame = render(reconstruction)
+    for (x, y) in ((0, 0), (255, 255), (128, 96), (12, 182), (101, 205)):
+        u, v = (x+0.5)/256, (255.5-y)/256
+        expected = round(255*(0.5+0.15*cos(tau*u)+0.10*sin(2*tau*v)))
+        assert abs(frame.getpixel((x, y))[0]-expected) <= 1
+    graph.set_parameter(reconstruction, "format", "DirectX")
+    x, y = 0, 96
+    u, v = (x+0.5)/256, (255.5-y)/256
+    expected = round(255*(0.5+0.15*cos(tau*u)-0.10*sin(2*tau*v)))
+    assert abs(render(reconstruction).getpixel((x, y))[0]-expected) <= 1
+    graph.set_parameter(reconstruction, "normalize", "Normalize to 0-1")
+    assert render(reconstruction).getextrema()[0] == (0, 255)
+    graph.set_parameter(reconstruction, "strength", 0)
+    near(reconstruction, (128, 128, 128, 255))
 
     tone = add("solid", color=[0.25, 0.25, 0.25, 0.5])
     levels = add("levels", input_black=0.125, input_white=0.625, gamma=2,

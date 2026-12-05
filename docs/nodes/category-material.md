@@ -15,5 +15,6 @@
 - [Normal Sobel](normal_sobel.md) — [example JSON](../examples/normal_sobel.json) · [node](images/normal_sobel.png) · [graph](images/normal_sobel-graph.png) · [output](images/normal_sobel-output.png)
 - [Normal Transform](normal_transform.md) — [example JSON](../examples/normal_transform.json) · [node](images/normal_transform.png) · [graph](images/normal_transform-graph.png) · [output](images/normal_transform-output.png)
 - [Normal Vector Rotation](normal_rotate.md) — [example JSON](../examples/normal_rotate.json) · [node](images/normal_rotate.png) · [graph](images/normal_rotate-graph.png) · [output](images/normal_rotate-output.png)
+- [Normal to Height](normal_to_height.md) — [example JSON](../examples/normal_to_height.json) · [node](images/normal_to_height.png) · [graph](images/normal_to_height-graph.png) · [output](images/normal_to_height-output.png)
 - [Normalize](normalize.md)
 - [OpenPBR Surface](pbr.md)
