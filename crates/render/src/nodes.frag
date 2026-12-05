@@ -1633,6 +1633,19 @@ float polygon_slices() {
     float ramp=pow(clamp(1.0-local.x/apothem,0.0,1.0),exp2(3.0*q.z));
     return coverage*mix(1.0,mode==1 ? ramp : 1.0-ramp,q.w);
 }
+vec4 spec_gloss() {
+    vec4 base=surface[1].x>0.5 ? texture(a,uv) : surface[0];
+    vec3 rgb=clamp(base.rgb,0.0,1.0);
+    float metal=surface[1].y>0.5 ? clamp(luminance(texture(b,uv).rgb),0.0,1.0) : p.x;
+    float roughness=surface[1].z>0.5 ? clamp(luminance(texture(mask_tex,uv).rgb),0.0,1.0) : p.y;
+    float f0=surface[1].w>0.5 ? clamp(luminance(texture(opacity_tex,uv).rgb),0.0,1.0) : p.z;
+    vec3 specular=mix(vec3(f0),rgb,metal);
+    float gloss=1.0-roughness;
+    if (mode==1) return vec4(specular,base.a);
+    if (mode==2) return vec4(vec3(gloss),base.a);
+    if (mode==3) return vec4(specular,gloss);
+    return vec4(rgb*(1.0-metal),base.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1731,6 +1744,8 @@ void main() {
         color=crop_maps();
     } else if (op==87) {
         color=vec4(vec3(polygon_slices()),1);
+    } else if (op==88) {
+        color=spec_gloss();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -70,6 +70,9 @@ LIBRARY_EXAMPLES = {
         "color_b": [0.85, 0.7, 0.31, 1],
     }), {"angle": 24, "scale_x": 0.62, "scale_y": 0.78, "boundary": "Repeat"}),
     "dielectric_f0": (("linear_gradient", {"angle": 38}), {}),
+    "spec_gloss": (("checker", {
+        "color_a": [0.88, 0.48, 0.23, 1], "color_b": [0.12, 0.47, 0.64, 1],
+    }), {"dielectric_f0": 0.07}),
     "albedo_check": (("checker", {
         "columns": 5, "rows": 5, "color_a": [0.008, 0.01, 0.004, 1],
         "color_b": [0.89, 0.92, 0.97, 1],
@@ -379,9 +382,15 @@ def library_example(kind, add, connect):
                      "material_selector": "id_map", "position_falloff": "position",
                      "normal_light": "normal", "material_channels": "base_color",
                      "material_transform": "base_color", "dielectric_f0": "ior_map",
-                     "albedo_check": "base_color", "crop_maps": "a"}.get(kind, "in")
+                     "albedo_check": "base_color", "crop_maps": "a",
+                     "spec_gloss": "base_color"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
-    if kind == "crop_maps":
+    if kind == "spec_gloss":
+        inputs.extend([
+            ("metalness", "shape", {"shape": "Disk", "width": 0.82, "height": 0.82}),
+            ("roughness", "linear_gradient", {"angle": 61}),
+        ])
+    elif kind == "crop_maps":
         inputs.append(("b", "brick", {"columns": 7, "rows": 7, "mortar": 0.13}))
     elif kind == "deposition_mask":
         inputs.extend([

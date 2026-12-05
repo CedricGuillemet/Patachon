@@ -59,10 +59,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 54 | 78 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
-| Material filters | 0 | 12 | 22 | 0 | 34 |
+| Material filters | 0 | 13 | 21 | 0 | 34 |
 | Mesh based generators | 0 | 10 | 26 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **177** | **145** | **19** | **348** |
+| **Total** | **7** | **178** | **144** | **19** | **348** |
 
 ## Texture generators
 
@@ -417,7 +417,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [BaseColor / Metallic / Roughness converter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/basecolor-metallic-roughness-converter) | Later | Add explicit PBR channel outputs; the existing OpenPBR swatch is not a map bundle. |
+| [BaseColor / Metallic / Roughness converter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/basecolor-metallic-roughness-converter) | Now (pass) | Specular / Glossiness converts the generic linear workflow to diffuse, specular and glossiness maps with an optional dielectric F0 texture. Engine-specific conversion targets are not implemented. |
 | [Base Material](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/base-material) | Now (pass) | [Material Channels](nodes/material_channels.md) exposes eight metallic/roughness outputs with uniform defaults and independent input overrides, rather than a packed material wire or specular/glossiness presets. |
 | [PBR Albedo Safe Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-albedo-safe-color) | Now (pass) | [PBR Albedo Check](nodes/albedo_check.md) optionally corrects values using adjustable linear luminance or peak metal reflectance ranges. These are heuristics, not standards compliance. |
 | [PBR BaseColor / Metallic Validate](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-basecolor-metallic-validate) | Now (pass) | [PBR Albedo Check](nodes/albedo_check.md) also emits a diagnostic color map and a separately routable invalid mask; metalness of at least 0.5 selects the metallic policy. |

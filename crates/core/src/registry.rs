@@ -1508,6 +1508,18 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "spec_gloss",
+        title: "Specular / Glossiness",
+        category: "Material",
+        inputs: &["base_color", "metalness", "roughness", "dielectric_f0"],
+        fields: &[
+            ("base_color", "Base color", Color([0.5, 0.5, 0.5, 1.0])),
+            ("metalness", "Metalness", N(0.0, 0.0, 1.0)),
+            ("roughness", "Roughness", N(0.5, 0.0, 1.0)),
+            ("dielectric_f0", "Dielectric reflectance", N(0.04, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "dielectric_f0",
         title: "Dielectric F0",
         category: "Material",
@@ -2087,6 +2099,7 @@ impl NodeSpec {
         match self.kind {
             "material_channels" | "material_transform" => MATERIAL_MAPS,
             "crop_maps" => CROP_MAPS,
+            "spec_gloss" => &["diffuse", "specular", "glossiness", "spec_gloss"],
             "albedo_check" => &["out", "diagnostic", "invalid"],
             "material_blend" => &[
                 "base_color",
@@ -2341,6 +2354,9 @@ impl NodeSpec {
             }
             "material_transform" => {
                 "Apply one UV transform to every material map, including adjusting the tangent-space normal for rotation and scale. Unconnected channels use Material Channels defaults."
+            }
+            "spec_gloss" => {
+                "Convert linear metalness/roughness textures to diffuse, specular and glossiness outputs. The packed spec_gloss port stores specular in RGB and glossiness in alpha, not opacity."
             }
             "dielectric_f0" => {
                 "Compute normal-incidence reflectance from the ratio of two non-absorbing indices of refraction. Material indices are illustrative and can vary by wavelength."
@@ -3217,6 +3233,9 @@ impl NodeSpec {
             }
             ("material_selector", "fade") => {
                 "Additional RGB distance over which to fade a near match to zero."
+            }
+            ("spec_gloss", "base_color" | "metalness" | "roughness" | "dielectric_f0") => {
+                "Uniform fallback when the corresponding input map is disconnected."
             }
             ("position_falloff", "axis") => "Select the position-map component used as height.",
             ("position_falloff", "level") => "Position-map value at the middle of the transition.",

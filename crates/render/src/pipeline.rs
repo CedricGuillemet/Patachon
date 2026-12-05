@@ -2228,6 +2228,35 @@ impl Pipeline {
                     )
                 }
             }
+            "spec_gloss" => {
+                let mode = match pass.output {
+                    "specular" => 1,
+                    "glossiness" => 2,
+                    "spec_gloss" => 3,
+                    _ => 0,
+                };
+                surface_params(&[
+                    color(pass, "base_color", [0.5, 0.5, 0.5, 1.0]),
+                    ["base_color", "metalness", "roughness", "dielectric_f0"]
+                        .map(|port| f32::from(pass.inputs.contains_key(port))),
+                ]);
+                unsafe {
+                    self.draw_node(
+                        dest,
+                        88,
+                        mode,
+                        [n("metalness"), n("roughness"), n("dielectric_f0"), 0.0],
+                        z,
+                        &[
+                            input("base_color"),
+                            input("metalness"),
+                            input("roughness"),
+                            input("dielectric_f0"),
+                        ],
+                        false,
+                    )
+                }
+            }
             "material_selector" => {
                 let ids = ["id_a", "id_b", "id_c", "id_d"].map(|key| {
                     let [r, g, b] = color(pass, key, [0.0; 3]);

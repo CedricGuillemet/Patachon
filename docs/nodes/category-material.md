@@ -27,4 +27,5 @@
 - [OpenPBR Surface](pbr.md)
 - [PBR Albedo Check](albedo_check.md) — [example JSON](../examples/albedo_check.json) · [node](images/albedo_check.png) · [graph](images/albedo_check-graph.png) · [output](images/albedo_check-output.png)
 - [Position Falloff](position_falloff.md) — [example JSON](../examples/position_falloff.json) · [node](images/position_falloff.png) · [graph](images/position_falloff-graph.png) · [output](images/position_falloff-output.png)
+- [Specular / Glossiness](spec_gloss.md) — [example JSON](../examples/spec_gloss.json) · [node](images/spec_gloss.png) · [graph](images/spec_gloss-graph.png) · [output](images/spec_gloss-output.png)
 - [World Normal Light](normal_light.md) — [example JSON](../examples/normal_light.json) · [node](images/normal_light.png) · [graph](images/normal_light-graph.png) · [output](images/normal_light-output.png)
