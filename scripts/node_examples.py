@@ -64,6 +64,9 @@ LIBRARY_EXAMPLES = {
         "vec4 material(vec2 uv) { return vec4(vec2(0.3) + uv * 0.4, 0.65, 1); }"
     )}), {"operation": "Normalize"}),
     "mirror": (("shape", {"shape": "Heart", "width": 0.46, "height": 0.54, "x": 0.28}), {}),
+    "symmetry": (("shape", {
+        "shape": "Heart", "width": 0.27, "height": 0.28, "x": 0.15, "y": 0.30,
+    }), {"geometry": "Octant"}),
     "swirl": (("checker", {"columns": 8, "rows": 8}), {"radius": 0.49, "angle": 235}),
     "vector_warp": (("checker", {"columns": 8, "rows": 8}), {"amount": 0.22}),
     "skew": (("checker", {"columns": 6, "rows": 6}), {"amount": 0.65}),

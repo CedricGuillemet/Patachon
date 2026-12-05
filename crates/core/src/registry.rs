@@ -1343,6 +1343,54 @@ pub const NODES: &[NodeSpec] = &[
         )],
     },
     NodeSpec {
+        kind: "symmetry",
+        title: "Symmetry",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            (
+                "geometry",
+                "Geometry",
+                C(
+                    0,
+                    &[
+                        "Vertical",
+                        "Horizontal",
+                        "Rising diagonal",
+                        "Falling diagonal",
+                        "Vertical reversed",
+                        "Corner",
+                        "Diagonal corner",
+                        "Octant",
+                    ],
+                ),
+            ),
+            (
+                "transfer",
+                "Transfer",
+                C(
+                    0,
+                    &[
+                        "Copy",
+                        "Add",
+                        "Subtract",
+                        "Multiply",
+                        "Add / Subtract",
+                        "Max",
+                        "Min",
+                    ],
+                ),
+            ),
+            ("amount", "Amount", N(1.0, 0.0, 1.0)),
+            ("side", "Source side", C(0, &["Default", "Opposite"])),
+            (
+                "corner_side",
+                "Second source side",
+                C(0, &["Default", "Opposite"]),
+            ),
+        ],
+    },
+    NodeSpec {
         kind: "vector_warp",
         title: "Vector Warp",
         category: "Transforms",
@@ -1891,6 +1939,9 @@ impl NodeSpec {
             }
             "mirror" => {
                 "Copy one half of the image into the other by reflecting about the UV midpoint."
+            }
+            "symmetry" => {
+                "Fold the image across an axis, diagonal, corner, or octant. Transfer modes combine the reflected sample with the original on the folded side only."
             }
             "vector_warp" => {
                 "Sample the source at an offset from the vector map's signed RG channels. Clamp gives a non-tiling vector morph."
@@ -2520,6 +2571,19 @@ impl NodeSpec {
             }
             ("mirror", "source") => {
                 "Choose which half remains unchanged; the opposite half is reflected from it."
+            }
+            ("symmetry", "geometry") => {
+                "Vertical keeps the left half, Horizontal the bottom half. Diagonals keep the side below the line. Vertical reversed also flips V on the folded side."
+            }
+            ("symmetry", "transfer") => {
+                "Mix in reflected RGBA with Copy. Other modes combine straight RGB and keep original alpha. Add / Subtract adds twice the reflected RGB minus one; arithmetic is not clamped."
+            }
+            ("symmetry", "amount") => {
+                "Interpolate from the untouched image to the chosen transfer."
+            }
+            ("symmetry", "side") => "Reverse the source half for the first fold.",
+            ("symmetry", "corner_side") => {
+                "Reverse the source half for the second fold in Corner, Diagonal corner, or Octant."
             }
             ("swirl", "radius") => "Distance in UV units beyond which the image is unchanged.",
             ("swirl", "angle") => {

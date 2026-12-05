@@ -1753,6 +1753,20 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "symmetry" => draw(
+                dest,
+                74,
+                choice("geometry"),
+                [
+                    choice("transfer") as f32,
+                    n("amount"),
+                    choice("side") as f32,
+                    choice("corner_side") as f32,
+                ],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
             "vector_warp" => draw(
                 dest,
                 59,

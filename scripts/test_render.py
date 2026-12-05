@@ -818,6 +818,33 @@ def library_regression():
     original = render(ramp)
     mirrored = render(mirror)
     assert mirrored.getpixel((64, 128)) == mirrored.getpixel((191, 128)) == original.getpixel((64, 128))
+    uv_sample = add("glsl", source="vec4 material(vec2 uv) { return vec4(uv, 0.0, uv.x); }")
+    symmetry = add("symmetry")
+    graph.connect(uv_sample, symmetry, "in")
+    source = render(uv_sample)
+    for geometry, source_pixel in {
+        "Vertical": (32, 191),
+        "Horizontal": (223, 191),
+        "Vertical reversed": (32, 64),
+        "Rising diagonal": (223, 191),
+        "Falling diagonal": (191, 223),
+        "Corner": (32, 191),
+        "Diagonal corner": (191, 223),
+        "Octant": (32, 191),
+    }.items():
+        graph.set_parameter(symmetry, "geometry", geometry)
+        assert render(symmetry).getpixel((223, 191)) == source.getpixel(source_pixel), geometry
+    assert render(symmetry).getpixel((191, 223)) == source.getpixel((32, 191))
+    graph.set_parameter(symmetry, "geometry", "Vertical")
+    graph.set_parameter(symmetry, "side", "Opposite")
+    sym = render(symmetry)
+    assert sym.getpixel((32, 191)) == sym.getpixel((223, 191))
+    graph.set_parameter(symmetry, "transfer", "Multiply")
+    graph.set_parameter(symmetry, "amount", 0.5)
+    actual = render(symmetry).getpixel((32, 191))
+    assert all(abs(a - b) <= 1 for a, b in zip(actual, (30, 40, 0, 32))), actual
+    graph.set_parameter(symmetry, "amount", 0)
+    assert graph.node_png(symmetry) == graph.node_png(uv_sample)
     twisted = render(swirl)
     assert twisted.getpixel((0, 0)) == original.getpixel((0, 0))
     assert abs(twisted.getpixel((96, 128))[0] - original.getpixel((96, 128))[0]) > 30

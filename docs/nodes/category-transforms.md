@@ -14,6 +14,7 @@
 - [Shape Mapper](shape_mapper.md) — [example JSON](../examples/shape_mapper.json) · [node](images/shape_mapper.png) · [graph](images/shape_mapper-graph.png) · [output](images/shape_mapper-output.png)
 - [Skew](skew.md) — [example JSON](../examples/skew.json) · [node](images/skew.png) · [graph](images/skew-graph.png) · [output](images/skew-output.png)
 - [Swirl](swirl.md) — [example JSON](../examples/swirl.json) · [node](images/swirl.png) · [graph](images/swirl-graph.png) · [output](images/swirl-output.png)
+- [Symmetry](symmetry.md) — [example JSON](../examples/symmetry.json) · [node](images/symmetry.png) · [graph](images/symmetry-graph.png) · [output](images/symmetry-output.png)
 - [Transform](transform.md)
 - [Trapezoid Transform](trapezoid_transform.md) — [example JSON](../examples/trapezoid_transform.json) · [node](images/trapezoid_transform.png) · [graph](images/trapezoid_transform-graph.png) · [output](images/trapezoid_transform-output.png)
 - [Vector Warp](vector_warp.md) — [example JSON](../examples/vector_warp.json) · [node](images/vector_warp.png) · [graph](images/vector_warp-graph.png) · [output](images/vector_warp-output.png)

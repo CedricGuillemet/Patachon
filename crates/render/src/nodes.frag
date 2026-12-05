@@ -1191,6 +1191,57 @@ vec4 color_match() {
     vec3 result=from_oklab(sample_value+coverage*(targeted-reference));
     return vec4(clamp(result,0.0,1.0),src.a);
 }
+vec4 symmetry() {
+    vec4 src=texture(a,uv);
+    if (p.y==0.0) return src;
+    vec2 point=uv;
+    bool reverse_first=p.z>0.5, reverse_second=p.w>0.5;
+    bool folded=false;
+    if (mode==1) {
+        folded=reverse_first ? point.y<0.5 : point.y>0.5;
+        if (folded) point.y=1.0-point.y;
+    } else if (mode==2 || mode==3 || mode==6) {
+        if (mode!=3 && (reverse_first ? point.y<point.x : point.y>point.x)) {
+            point=point.yx;
+            folded=true;
+        }
+        if (mode!=2 && ((mode==6 ? reverse_second : reverse_first) ? point.x+point.y<1.0 : point.x+point.y>1.0)) {
+            point=1.0-point.yx;
+            folded=true;
+        }
+    } else {
+        if (reverse_first ? point.x<0.5 : point.x>0.5) {
+            point.x=1.0-point.x;
+            if (mode==4) point.y=1.0-point.y;
+            folded=true;
+        }
+        if (mode==5 || mode==7) {
+            if (reverse_second ? point.y<0.5 : point.y>0.5) {
+                point.y=1.0-point.y;
+                folded=true;
+            }
+            if (mode==7) {
+                vec2 quadrant=abs(point-0.5);
+                if (quadrant.y>quadrant.x) {
+                    point=0.5+quadrant.yx*vec2(reverse_first ? 1.0 : -1.0,reverse_second ? 1.0 : -1.0);
+                    folded=true;
+                }
+            }
+        }
+    }
+    if (!folded) return src;
+    vec4 reflected=texture(a,point);
+    int transfer=int(p.x);
+    if (transfer==0) return mix(src,reflected,p.y);
+    vec3 result=src.rgb;
+    if (transfer==1) result+=reflected.rgb;
+    if (transfer==2) result-=reflected.rgb;
+    if (transfer==3) result*=reflected.rgb;
+    if (transfer==4) result+=2.0*reflected.rgb-1.0;
+    if (transfer==5) result=max(result,reflected.rgb);
+    if (transfer==6) result=min(result,reflected.rgb);
+    return vec4(mix(src.rgb,result,p.y),src.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1261,6 +1312,8 @@ void main() {
         color=reaction_diffusion();
     } else if (op==73) {
         color=color_match();
+    } else if (op==74) {
+        color=symmetry();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

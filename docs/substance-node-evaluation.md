@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
-| Filters | 3 | 92 | 24 | 5 | 124 |
+| Filters | 3 | 94 | 22 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **133** | **189** | **19** | **348** |
+| **Total** | **7** | **135** | **187** | **19** | **348** |
 
 ## Texture generators
 
@@ -374,8 +374,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Non-Square Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-square-transform) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Non-Uniform Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/non-uniform-rotation) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
 | [Skew](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/skew) | Now (pass) | Skew shears along either axis about the center or a corner, with transparent, repeat, or clamp boundaries. |
-| [Symmetry](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
-| [Symmetry Slice](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry-slice) | Later | Extend Transform with new inverse UV mappings and explicit wrapping, aspect and sample rules. |
+| [Symmetry](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry) | Now (pass) | [Symmetry](nodes/symmetry.md) folds axes, diagonals, corners, or an octant and offers seven transfer operations. Arithmetic transfers affect the folded side only. |
+| [Symmetry Slice](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/symmetry-slice) | Now (pass) | [Symmetry](nodes/symmetry.md) also offers reversed vertical mirroring, independent source-side flips for corner folds, and an amount to mix back the original image. |
 | [Trapezoid Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/trapezoid-transform) | Now (pass) | Trapezoid Transform projects onto independently scaled top and bottom edges, with sampling and background controls rather than tiling. |
 | [Quad Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/transforms/quad-transform) | Now (pass) | Quad Transform projects onto four convex bounds, editable with preview handles. Crossed or concave quads show the background; no back-face composition or tiling. |
 
