@@ -108,6 +108,14 @@ vec3 hsv(vec3 c) {
 vec3 from_hsv(vec3 c) {
     return c.z*mix(vec3(1),clamp(abs(fract(c.x+vec3(0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0),c.y);
 }
+float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+vec3 with_luminance(vec3 rgb, float target) {
+    float initial=luminance(rgb);
+    vec3 delta=rgb-initial;
+    float minimum=min(delta.r,min(delta.g,delta.b)), maximum=max(delta.r,max(delta.g,delta.b));
+    float fit=min(1.0,min(target/max(-minimum,1e-6),(1.0-target)/max(maximum,1e-6)));
+    return target+fit*delta;
+}
 vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     if (mode==1) return a_rgb*b_rgb;
     if (mode==2) return 1.0-(1.0-a_rgb)*(1.0-b_rgb);
@@ -116,6 +124,8 @@ vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     if (mode==5) return max(a_rgb-b_rgb,vec3(0));
     if (mode==6) return min(a_rgb,b_rgb);
     if (mode==7) return max(a_rgb,b_rgb);
+    if (mode==12) return with_luminance(clamp(b_rgb,0.0,1.0),clamp(luminance(a_rgb),0.0,1.0));
+    if (mode==13) return with_luminance(clamp(a_rgb,0.0,1.0),clamp(luminance(b_rgb),0.0,1.0));
     if (mode>=8 && mode<=11) {
         vec3 x=clamp(a_rgb,0.0,1.0), y=clamp(b_rgb,0.0,1.0);
         if (mode==8) {
@@ -131,7 +141,6 @@ vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     }
     return b_rgb;
 }
-float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
 float scalar_sample(sampler2D tex) {
     vec4 s=texture(tex,uv);
     return clamp(luminance(s.rgb)*s.a,0.0,1.0);
@@ -1488,6 +1497,7 @@ void main() {
     } else if (op==4) {
         vec4 top=texture(b,uv), base=texture(a,uv);
         float t=top.a*p.x, s=base.a;
+        if (mode==14) t=float(random_at(floor(gl_FragCoord.xy)+p.z*vec2(1531,277))<t);
         float alpha=t+s*(1.0-t);
         vec3 pm=s*(1.0-t)*base.rgb + t*((1.0-s)*top.rgb+s*blend_rgb(base.rgb,top.rgb));
         color=vec4(alpha>0.0 ? pm/alpha : vec3(0),alpha);

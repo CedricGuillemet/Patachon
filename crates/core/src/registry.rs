@@ -73,6 +73,9 @@ pub const BLENDS: &[&str] = &[
     "Color Dodge",
     "Difference",
     "Linear Burn",
+    "Color",
+    "Luminosity",
+    "Dissolve",
 ];
 const LEGACY_NODES: &[NodeSpec] = &[
     NodeSpec {
@@ -546,7 +549,10 @@ pub const NODES: &[NodeSpec] = &[
         title: "Layers",
         category: "Compositing",
         inputs: &[],
-        fields: &[("blend", "Blend", C(0, BLENDS))],
+        fields: &[
+            ("blend", "Blend", C(0, BLENDS)),
+            ("seed", "Dissolve seed", N(0.0, 0.0, 65535.0)),
+        ],
     },
     NodeSpec {
         kind: "noise",
@@ -1432,6 +1438,7 @@ pub const NODES: &[NodeSpec] = &[
         fields: &[
             ("blend", "Mode", C(0, BLENDS)),
             ("opacity", "Opacity", N(1.0, 0.0, 1.0)),
+            ("seed", "Dissolve seed", N(0.0, 0.0, 65535.0)),
         ],
     },
     NodeSpec {
@@ -1908,6 +1915,9 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("blend" | "layers", "seed") => {
+                "Controls the deterministic per-pixel pattern in Dissolve mode only."
+            }
             ("flood_fill", "threshold") => {
                 "Threshold for covered luminance. Zero coverage is always background."
             }

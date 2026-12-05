@@ -100,6 +100,25 @@ def library_regression():
         actual = pixel(node)
         assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
 
+    gray_base = add("solid", color=[0.5, 0.5, 0.5, 1])
+    red_top = add("solid", color=[1, 0, 0, 1])
+    blend_test = add("blend", blend="Color")
+    graph.connect(gray_base, blend_test, "base")
+    graph.connect(red_top, blend_test, "top")
+    near(blend_test, (255, 93, 93, 255))
+    graph.set_parameter(blend_test, "blend", "Luminosity")
+    near(blend_test, (54, 54, 54, 255))
+    graph.set_parameter(blend_test, "blend", "Dissolve")
+    graph.set_parameter(blend_test, "opacity", 0.4)
+    mixed = render(blend_test)
+    counts = dict((color, count) for count, color in mixed.getcolors())
+    assert set(counts) == {(255, 0, 0, 255), (128, 128, 128, 255)}
+    assert 0.38 < counts[(255, 0, 0, 255)] / (256*256) < 0.42
+    graph.set_parameter(blend_test, "seed", 7)
+    assert render(blend_test).tobytes() != mixed.tobytes()
+    graph.set_parameter(blend_test, "opacity", 0)
+    near(blend_test, (128, 128, 128, 255))
+
     for mode, level in (("Desaturation", 128), ("Average", 106), ("Max", 255), ("Min", 0)):
         graph.set_parameter(gray, "mode", mode)
         near(gray, (level, level, level, 128))

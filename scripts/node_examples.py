@@ -93,7 +93,7 @@ LIBRARY_EXAMPLES = {
         "shape": "Disk", "width": 0.42, "height": 0.42,
     }), {"angle": 30, "distance": 0.44}),
     "curvature_smooth": (None, {"radius": 4, "strength": 8}),
-    "blend": (None, {"blend": "Difference"}),
+    "blend": (None, {"blend": "Color"}),
     "fractal_noise": (None, {"profile": "Clouds", "seed": 21, "scale": 6, "gain": 0.64}),
     "gaussian_noise": (None, {"seed": 11, "scale": 13, "deviation": 0.28}),
     "cell_scatter": (None, {"profile": "Gaussian", "seed": 35, "scale": 10, "radius": 0.57, "variation": 0.6}),
@@ -285,7 +285,9 @@ def library_example(kind, add, connect):
     elif kind == "blend":
         inputs.extend([
             ("base", "checker", {"columns": 6, "rows": 6, "color_a": [0.4, 0.05, 0.12, 1]}),
-            ("top", "linear_gradient", {"angle": 24}),
+            ("top", "checker", {"columns": 4, "rows": 4,
+                               "color_a": [0.08, 0.45, 0.87, 1],
+                               "color_b": [0.92, 0.31, 0.04, 1]}),
         ])
     elif kind == "multi_switch":
         inputs.extend([("a", "noise", {}), ("c", "weave", {"columns": 4, "rows": 4})])

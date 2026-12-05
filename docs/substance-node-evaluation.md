@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
-| Filters | 3 | 87 | 29 | 5 | 124 |
+| Filters | 3 | 90 | 26 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **128** | **194** | **19** | **348** |
+| **Total** | **7** | **131** | **191** | **19** | **348** |
 
 ## Texture generators
 
@@ -253,13 +253,13 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Color (Blend Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/color-blend-node) | Later | Extend Blend with color-space, coverage and seed rules for these modes; existing modes are different. |
+| [Color (Blend Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/color-blend-node) | Now (pass) | Blend and Layers take RGB chroma from the top image while holding Rec. 709 luminance from the base, reducing chroma as needed to stay in gamut. |
 | [Color Burn](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/color-burn) | Now (pass) | Blend and Layers offer a linear RGB Color Burn mode, with existing straight-alpha compositing. |
 | [Color Dodge](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/color-dodge) | Now (pass) | Blend and Layers offer a linear RGB Color Dodge mode, with existing straight-alpha compositing. |
 | [Difference](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/difference) | Now (pass) | Blend and Layers can take the absolute RGB difference, then apply existing straight-alpha compositing. |
-| [Dissolve](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/dissolve) | Later | Extend Blend with color-space, coverage and seed rules for these modes; existing modes are different. |
+| [Dissolve](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/dissolve) | Now (pass) | Blend and Layers choose top or base per texel using seeded coverage from top alpha and opacity. |
 | [Linear Burn](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/linear-burn) | Now (pass) | Blend and Layers offer a clamped linear RGB Linear Burn mode. |
-| [Luminosity (Blend Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/luminosity-blend-node) | Later | Extend Blend with color-space, coverage and seed rules for these modes; existing modes are different. |
+| [Luminosity (Blend Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/luminosity-blend-node) | Now (pass) | Blend and Layers take top luminance while retaining the base chroma direction, with gamut compression in linear RGB. |
 | [Multi Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/multi-switch) | Now (pass) | Multi Switch forwards a selected image without blending; this implementation exposes four fixed sockets. |
 | [Switch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/blending/switch) | Now (pass) | Switch forwards one of two image inputs and uses transparency for a missing selection. |
 
