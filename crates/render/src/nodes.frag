@@ -1744,6 +1744,37 @@ vec4 mosaic_warp() {
     }
     return texture(a,uv+p.z*vec2(at-origin)/vec2(size));
 }
+float height_horizon(float azimuth, float height) {
+    vec2 step_uv=vec2(cos(azimuth),sin(azimuth))/vec2(textureSize(a,0));
+    int count=min(int(round(p.y)),int(ceil(p.x)));
+    float horizon=0.0;
+    for (int i=1;i<=count;++i) {
+        vec2 offset=step_uv*(p.x*float(i)/float(count));
+        vec2 point=uv+offset;
+        if (q.w==0.0 && (any(lessThan(point,vec2(0))) || any(greaterThanEqual(point,vec2(1))))) break;
+        vec4 blocker=q.w>0.0 ? sample_repeat_tex(a,point,true) : texture(a,point);
+        if (blocker.a<=0.0) continue;
+        float rise=(luminance(blocker.rgb)-height-q.y)*q.x;
+        horizon=max(horizon,rise/max(length(offset),1e-6));
+    }
+    return horizon;
+}
+float height_shadow_visibility() {
+    vec4 receiver=texture(a,uv);
+    if (receiver.a<=0.0 || p.x<=0.0 || q.x<=0.0) return 1.0;
+    float height=luminance(receiver.rgb);
+    if (q.z<=0.0) return step(height_horizon(p.z,height),tan(p.w));
+    float visibility=0.0;
+    for (int i=-2;i<=2;++i) {
+        float offset=float(i)*0.4;
+        float elevation=atan(height_horizon(p.z+q.z*offset,height));
+        float span=q.z*sqrt(1.0-offset*offset);
+        float bottom=max(0.0,p.w-span);
+        float top=min(1.5707963,p.w+span);
+        visibility+=1.0-smoothstep(bottom,top,elevation);
+    }
+    return visibility/5.0;
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1885,6 +1916,8 @@ void main() {
         color=vec4(max(vec3(0.0),src.rgb+correction*p.x),src.a);
     } else if (op==97) {
         color=mosaic_warp();
+    } else if (op==98) {
+        color=vec4(vec3(height_shadow_visibility()),1.0);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

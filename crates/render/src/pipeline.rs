@@ -1113,6 +1113,25 @@ impl Pipeline {
                     false,
                 )
             }
+            "height_shadows" => draw(
+                dest,
+                98,
+                0,
+                [
+                    n("distance"),
+                    n("steps"),
+                    n("azimuth").to_radians(),
+                    n("elevation").to_radians(),
+                ],
+                [
+                    n("height_scale"),
+                    n("bias"),
+                    n("softness").to_radians(),
+                    f32::from(value(pass, "wrap").and_then(|v| v.as_bool()) == Some(true)),
+                ],
+                [input("in"), empty, empty],
+                false,
+            ),
             "ao_cancellation" => draw(
                 dest,
                 93,

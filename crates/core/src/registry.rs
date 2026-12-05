@@ -764,6 +764,22 @@ pub const NODES: &[NodeSpec] = &[
         fields: &[("strength", "Strength", N(1.0, 0.0, 16.0))],
     },
     NodeSpec {
+        kind: "height_shadows",
+        title: "Height Shadows",
+        category: "Material",
+        inputs: &["in"],
+        fields: &[
+            ("azimuth", "Light azimuth", N(35.0, -180.0, 180.0)),
+            ("elevation", "Light elevation", N(30.0, 1.0, 89.0)),
+            ("softness", "Light angular radius", N(0.0, 0.0, 35.0)),
+            ("height_scale", "Height scale", N(0.2, 0.0, 1.0)),
+            ("distance", "Trace distance (pixels)", N(64.0, 0.0, 256.0)),
+            ("steps", "Steps per ray", N(64.0, 1.0, 96.0)),
+            ("bias", "Height bias", N(0.002, 0.0, 0.1)),
+            ("wrap", "Tile the height map", Boolean(false)),
+        ],
+    },
+    NodeSpec {
         kind: "ao_cancellation",
         title: "AO Cancellation",
         category: "Material",
@@ -2526,6 +2542,9 @@ impl NodeSpec {
             "white_balance" => {
                 "Apply Bradford chromatic adaptation between two blackbody white points, with optional green or magenta tint. Preserves alpha; linear mode retains HDR headroom."
             }
+            "height_shadows" => {
+                "Measure height-field occlusion toward a distant light and output an opaque grayscale visibility mask (white is lit). This estimates shadows within the 2D height map, not visibility on a 3D mesh."
+            }
             "ao_cancellation" => {
                 "Remove estimated ambient-occlusion shading from linear base color using a separate AO map (white means unoccluded). Gain is bounded in deep shadows; transparent or missing AO leaves the base color unchanged."
             }
@@ -2750,6 +2769,28 @@ impl NodeSpec {
             }
             ("white_balance", "space") => {
                 "Process linear RGB directly or decode, clamp to the display gamut, and re-encode sRGB."
+            }
+            ("height_shadows", "azimuth") => {
+                "Direction from the surface toward the light, in degrees. Zero is right; positive turns upward."
+            }
+            ("height_shadows", "elevation") => "Angle above the surface plane in degrees.",
+            ("height_shadows", "softness") => {
+                "Angular radius of a soft light in degrees. Zero traces a single hard direction."
+            }
+            ("height_shadows", "height_scale") => {
+                "Physical rise of a unit height across a UV tile."
+            }
+            ("height_shadows", "distance") => {
+                "Maximum horizontal trace distance. Zero disables shadows."
+            }
+            ("height_shadows", "steps") => {
+                "Number of samples per trace; increase for long traces or thin blockers."
+            }
+            ("height_shadows", "bias") => {
+                "Minimum height rise considered, to limit self-shadowing."
+            }
+            ("height_shadows", "wrap") => {
+                "Continue tracing across tile boundaries rather than stopping at the image edge."
             }
             ("ao_cancellation", "strength") => {
                 "Interpolate between the original color and the bounded inverse-AO correction."

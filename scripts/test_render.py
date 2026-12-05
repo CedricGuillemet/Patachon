@@ -1495,6 +1495,49 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def height_shadows_regression():
+    graph = patachon.Graph()
+    height = graph.add_node("glsl")
+    graph.set_parameter(height, "source", (
+        "vec4 material(vec2 uv){float h=step(.5,uv.x)*(1.0-step(.5625,uv.x));"
+        "return vec4(vec3(h),1);}"
+    ))
+    shadows = graph.add_node("height_shadows")
+    graph.connect(height, shadows, "in")
+    graph.set_parameter(shadows, "azimuth", 0)
+    graph.set_parameter(shadows, "elevation", 20)
+
+    def render():
+        return decoded(graph.node_png(shadows))
+
+    right = render()
+    assert right.getpixel((96, 128)) == (0, 0, 0, 255)
+    assert right.getpixel((136, 128)) == (255, 255, 255, 255)
+    assert right.getpixel((160, 128))[0] == 255
+    graph.set_parameter(shadows, "azimuth", 180)
+    left = render()
+    assert left.getpixel((96, 128))[0] == 255
+    assert left.getpixel((160, 128))[0] == 0
+    graph.set_parameter(shadows, "distance", 8)
+    assert render().getpixel((160, 128))[0] == 255
+    graph.set_parameter(shadows, "distance", 64)
+    graph.set_parameter(shadows, "azimuth", 0)
+    graph.set_parameter(height, "source", (
+        "vec4 material(vec2 uv){return vec4(vec3(1.0-step(.08,uv.x)),1);}"
+    ))
+    assert render().getpixel((246, 128))[0] == 255
+    graph.set_parameter(shadows, "wrap", True)
+    assert render().getpixel((246, 128))[0] == 0
+    graph.set_parameter(shadows, "wrap", False)
+    graph.set_parameter(shadows, "height_scale", 1)
+    graph.set_parameter(shadows, "elevation", 30)
+    graph.set_parameter(shadows, "softness", 10)
+    graph.set_parameter(height, "source", (
+        "vec4 material(vec2 uv){return vec4(vec3(0.57735*uv.x),1);}"
+    ))
+    assert 115 <= render().getpixel((128, 128))[0] <= 140
+
+
 def mosaic_warp_regression():
     graph = patachon.Graph()
     source = graph.add_node("glsl")
@@ -1733,6 +1776,7 @@ def regression(work, store):
     height_frequencies_regression()
     lighting_cancel_regression()
     mosaic_warp_regression()
+    height_shadows_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 104 | 12 | 5 | 124 |
+| Filters | 3 | 105 | 11 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **194** | **128** | **19** | **348** |
+| **Total** | **7** | **195** | **127** | **19** | **348** |
 
 ## Texture generators
 
@@ -320,7 +320,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Multi Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/multi-directional-warp) | Now (pass) | Multi Directional Warp samples opposing directions on one, two, or four axes with Average, Min, and Max modes; no Chain mode. |
 | [Non Uniform Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/non-uniform-directional-warp) | Now (pass) | Directional Warp accepts angle and intensity maps and can accumulate fading trails along their displacement field. |
 | [Reaction Diffusion Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/reaction-diffusion-fast) | Now (pass) | Reaction Diffusion runs a bounded Gray-Scott simulation from a luminance seed on the GPU; it uses an original solver. |
-| [RT Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-shadow) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
+| [RT Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-shadow) | Now (pass) | [Height Shadows](nodes/height_shadows.md) traces hard or soft visibility to a distant light over a 2D height field. Outputs visibility only; no shaded composite, mesh traversal, or rectangular emitter. |
 | [RT Irradiance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/rt-irradiance) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
 | [Shadows (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shadows-filter-node) | Now (pass) | [Shadow Mask](nodes/shadow_mask.md) isolates an opaque grayscale distance-field shadow with adjustable displacement and edge softness. It does not composite the source or trace height-field lighting. |
 | [Shape Drop Shadow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/shape-drop-shadow) | Now (pass) | Shape Effect composites a translated, fading shadow behind mask or alpha inputs. |

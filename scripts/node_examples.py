@@ -19,6 +19,12 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 LIBRARY_EXAMPLES = {
     "ao_cancellation": (None, {"strength": 0.86, "max_gain": 4}),
     "mosaic_warp": (None, {"radius": 28, "steps": 12}),
+    "height_shadows": (("glsl", {"source": (
+        "vec4 material(vec2 uv){vec2 p=uv-vec2(.60,.60);"
+        "float ridge=1.0-smoothstep(.025,.072,length(vec2(p.x*2.3,p.y*.39)));"
+        "vec2 d=uv-vec2(.35,.40);float dome=max(0.0,1.0-length(d)*11.0);"
+        "return vec4(vec3(max(ridge,.67*dome)),1);}"
+    )}), {"azimuth": 35, "elevation": 18, "softness": 10, "height_scale": 0.17, "distance": 96}),
     "hald_clut": (("checker", {
         "color_a": [0.11, 0.44, 0.76, 1], "color_b": [0.83, 0.43, 0.13, 1],
     }), {"path": "assets/hald-cinema.png", "amount": 0.9}),
