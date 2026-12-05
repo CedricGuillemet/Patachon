@@ -102,6 +102,10 @@ vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     return b_rgb;
 }
 float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+float covered_luminance(vec2 point) {
+    vec4 src=texture(a,point);
+    return luminance(src.rgb)*src.a;
+}
 float shape_distance(vec2 pos, vec2 extent) {
     if (mode==1) {
         float r=min(q.x,min(extent.x,extent.y));
@@ -158,6 +162,72 @@ void main() {
         color=vec4(vec3(shade),1.0-smoothstep(0.994,1.006,length(d)));
     } else if (op==2) {
         color=p;
+    } else if (op==18) {
+        vec2 cells=uv*p.xy;
+        vec2 local=fract(cells);
+        vec2 side=1.0-2.0*mod(floor(cells),2.0);
+        vec2 fade=smoothstep(vec2(0),max(0.5*fwidth(cells),vec2(0.000001)),min(local,1.0-local));
+        float t=0.5-0.5*side.x*side.y*fade.x*fade.y;
+        vec4 c0=surface[0], c1=surface[1];
+        float alpha=mix(c0.a,c1.a,t);
+        vec3 premul=mix(c0.rgb*c0.a,c1.rgb*c1.a,t);
+        color=vec4(alpha>0.0 ? premul/alpha : vec3(0),alpha);
+    } else if (op==19) {
+        vec2 cells=uv*p.xy;
+        vec2 aa=max(0.5*fwidth(cells),vec2(0.000001));
+        if (mode==0) cells.x+=0.5*mod(floor(cells.y),2.0);
+        vec2 local=fract(cells);
+        vec2 dist=min(local,1.0-local)-0.5*p.z;
+        vec2 face=smoothstep(-aa,max(vec2(p.w),aa),dist);
+        float v=p.z==0.0 && p.w==0.0 ? 1.0 : min(face.x,face.y);
+        color=vec4(vec3(v),1);
+    } else if (op==20) {
+        float v=clamp(0.5+(dot(uv-0.5,p.xy)-p.w)/p.z,0.0,1.0);
+        color=vec4(vec3(v),1);
+    } else if (op==21) {
+        vec2 delta=uv-p.xy;
+        float dist=length(delta);
+        float v=1.0-clamp(dist/p.z,0.0,1.0);
+        if (mode==1) {
+            float turns=delta.x==0.0 ? 0.25*sign(delta.y) : atan(delta.y,delta.x)/6.2831853;
+            v=dist>0.0 ? fract(turns-q.x) : 0.0;
+        }
+        color=vec4(vec3(pow(v,p.w)),1);
+    } else if (op==22) {
+        vec4 src=texture(a,uv);
+        color=vec4(src.a>0.0 ? mix(src.rgb,1.0-src.rgb,p.x) : src.rgb,src.a);
+    } else if (op==23) {
+        vec4 src=texture(a,uv);
+        color=vec4(vec3(luminance(src.rgb)),src.a);
+    } else if (op==24) {
+        vec2 t=p.x/vec2(textureSize(a,0));
+        vec2 x=vec2(t.x,0), y=vec2(0,t.y);
+        float bl=covered_luminance(uv-x-y), br=covered_luminance(uv+x-y);
+        float tl=covered_luminance(uv-x+y), tr=covered_luminance(uv+x+y);
+        float dx=(br+2.0*covered_luminance(uv+x)+tr)-(bl+2.0*covered_luminance(uv-x)+tl);
+        float dy=(tl+2.0*covered_luminance(uv+y)+tr)-(bl+2.0*covered_luminance(uv-y)+br);
+        float v=clamp(0.25*p.y*length(vec2(dx,dy)),0.0,1.0);
+        color=vec4(vec3(v),texture(a,uv).a);
+    } else if (op==25) {
+        vec2 t=p.x/vec2(textureSize(a,0));
+        vec2 x=vec2(t.x,0), y=vec2(0,t.y);
+        vec4 src=texture(a,uv);
+        vec4 l=texture(a,uv-x), r=texture(a,uv+x);
+        vec4 d=texture(a,uv-y), u=texture(a,uv+y);
+        float weight=l.a+r.a+d.a+u.a;
+        vec3 mean=weight>0.0 ? (l.rgb*l.a+r.rgb*r.a+d.rgb*d.a+u.rgb*u.a)/weight : src.rgb;
+        color=vec4(clamp(src.rgb+p.y*(src.rgb-mean),0.0,1.0),src.a);
+    } else if (op==26) {
+        vec4 src=texture(a,uv);
+        vec3 rgb=src.rgb;
+        if (mode==0) rgb=clamp(rgb,min(p.x,p.y),max(p.x,p.y));
+        else if (mode==1) rgb=pow(max(rgb,vec3(0)),vec3(p.x));
+        else if (mode==2) rgb=floor(clamp(rgb,0.0,1.0)*p.x+0.5)/p.x;
+        else if (mode==3) rgb=linear_rgb(rgb);
+        else if (mode==4) rgb=srgb(rgb);
+        else if (mode==5) rgb*=src.a;
+        else if (mode==6) rgb=src.a>0.0 ? rgb/src.a : vec3(0);
+        color=vec4(rgb,src.a);
     } else if (op==3) {
         vec4 src=texture(a,uv);
         float v=luminance(src.rgb)*src.a;

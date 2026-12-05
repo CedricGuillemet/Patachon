@@ -52,6 +52,34 @@ pub fn picture(
             [31, 42, 55, 255],
         );
     }
+    for rug in doc.graph.rugs.values() {
+        let [x, y] = rug.position;
+        let [w, h] = rug.size;
+        let a = point([x, y]);
+        let z = point([x + w, y + h]);
+        fill(&mut image, a, z, [78, 87, 99, 255]);
+        fill(
+            &mut image,
+            [a[0] + 1, a[1] + 1],
+            [z[0] - 1, z[1] - 1],
+            [39, 43, 48, 255],
+        );
+        if scale >= 0.65 {
+            let mut row = a[1] + 8;
+            let column = a[0] + 8;
+            let columns = ((z[0] - column - 8) / 8).max(0) as usize;
+            'blocks: for block in patachon_core::rug_markdown::blocks(&rug.markdown) {
+                for line in block.text.lines() {
+                    if row + 8 > z[1] {
+                        break 'blocks;
+                    }
+                    label(&mut image, [column, row], line, columns);
+                    row += 11;
+                }
+                row += 4;
+            }
+        }
+    }
     let mut ports = BTreeMap::new();
     for node in doc.graph.nodes.values() {
         for (i, key) in node.output_names(&doc.definitions).into_iter().enumerate() {

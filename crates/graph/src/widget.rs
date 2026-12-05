@@ -27,6 +27,9 @@ pub enum Action {
     Disconnect(Port),
     Delete(BTreeSet<Id>),
     Inspect(Id),
+    EditRug(Id),
+    MoveRug { id: Id, delta: Point, resize: bool },
+    DeleteRug(Id),
 }
 
 enum Gesture {
@@ -34,6 +37,10 @@ enum Gesture {
     Pan,
     Minimap(Minimap),
     Move,
+    Rug {
+        id: Id,
+        resize: bool,
+    },
     Select {
         start: Point,
         base: BTreeSet<Id>,
@@ -52,6 +59,7 @@ enum Gesture {
 pub struct GraphEditor {
     pub selected: BTreeSet<Id>,
     selected_link: Option<Port>,
+    selected_rug: Option<Id>,
     pub insert_position: Point,
     pan: Point,
     zoom: f32,
@@ -81,6 +89,7 @@ impl Default for GraphEditor {
         Self {
             selected: BTreeSet::new(),
             selected_link: None,
+            selected_rug: None,
             insert_position: [36.0, 38.0],
             pan: [18.0, 14.0],
             zoom: 1.0,
@@ -137,6 +146,9 @@ impl GraphEditor {
         let mut result = Interaction::default();
         self.selected
             .retain(|id| canvas.graph.nodes.contains_key(id));
+        self.selected_rug = self
+            .selected_rug
+            .filter(|id| canvas.graph.rugs.contains_key(id));
         self.selected_link = self.selected_link.take().filter(|p| {
             canvas
                 .graph
@@ -226,6 +238,12 @@ impl GraphEditor {
                     .map(|n| card(n, origin, self.zoom, &canvas))
                     .collect();
                 let covered = cards.iter().rev().find(|c| c.rect.contains(mouse));
+                let rugs: Vec<_> = canvas.graph.rugs.iter().map(|(&id, rug)| {
+                    let min = plus(origin, scale(rug.position, self.zoom));
+                    let max = plus(min, scale(rug.size, self.zoom));
+                    (id, rug, Bounds { min, max })
+                }).collect();
+                let hit_rug = rugs.iter().rev().find(|(_, _, bounds)| bounds.contains(mouse));
                 let ports: BTreeMap<_, _> = cards
                     .iter()
                     .flat_map(|c| {
@@ -296,6 +314,7 @@ impl GraphEditor {
                     && ui.is_mouse_clicked(MouseButton::Left)
                     && matches!(self.gesture, Gesture::None)
                 {
+                    self.selected_rug = None;
                     if let Some((port, output)) = pin.clone().filter(|_| canvas.editable) {
                         self.selected_link = None;
                         self.gesture = match canvas.graph.nodes[&port.node].inputs.get(&port.port) {
@@ -325,6 +344,19 @@ impl GraphEditor {
                     } else if let Some(link) = hit_link.clone() {
                         self.selected.clear();
                         self.selected_link = Some(link);
+                    } else if let Some(&(id, _, bounds)) = hit_rug
+                        && !state.key_shift() && !state.key_ctrl()
+                    {
+                        self.selected.clear();
+                        self.selected_link = None;
+                        self.selected_rug = Some(id);
+                        if ui.is_mouse_double_clicked(MouseButton::Left) {
+                            result.actions.push(Action::EditRug(id));
+                        } else if canvas.editable {
+                            let resize = minus(bounds.max, mouse).iter().all(|d| *d <= 16.0);
+                            result.actions.push(Action::BeginMove);
+                            self.gesture = Gesture::Rug { id, resize };
+                        }
                     } else {
                         self.selected_link = None;
                         if !state.key_shift() {
@@ -335,6 +367,13 @@ impl GraphEditor {
                             base: self.selected.clone(),
                         };
                     }
+                }
+                if let Gesture::Rug { id, resize } = self.gesture
+                    && ui.is_mouse_down(MouseButton::Left)
+                    && delta != [0.0; 2]
+                    && !result.actions.iter().any(|a| matches!(a, Action::BeginMove))
+                {
+                    result.actions.push(Action::MoveRug { id, resize, delta: scale(delta, 1.0 / self.zoom) });
                 }
                 if let Gesture::Select { start, base } = &self.gesture
                     && (ui.is_mouse_down(MouseButton::Left)
@@ -372,7 +411,7 @@ impl GraphEditor {
                             WindowHoveredFlags::ALLOW_WHEN_BLOCKED_BY_ACTIVE_ITEM,
                         );
                     match std::mem::replace(&mut self.gesture, Gesture::None) {
-                        Gesture::Move => result.actions.push(Action::EndMove),
+                        Gesture::Move | Gesture::Rug { .. } => result.actions.push(Action::EndMove),
                         Gesture::Rewire { input, dragged: true, .. }
                             if ui.is_mouse_released(MouseButton::Left) =>
                         {
@@ -427,6 +466,8 @@ impl GraphEditor {
                             result.actions.push(Action::Disconnect(link));
                         } else if !self.selected.is_empty() {
                             result.actions.push(Action::Delete(self.selected.clone()));
+                        } else if let Some(id) = self.selected_rug.take() {
+                            result.actions.push(Action::DeleteRug(id));
                         }
                     }
                 }
@@ -442,6 +483,21 @@ impl GraphEditor {
                 {
                     let _clip = draw.push_clip_rect(rect.min, rect.max, true);
                     grid(&draw, &rect, origin, self.zoom);
+                    for &(id, rug, bounds) in &rugs {
+                        if !bounds.overlaps(&rect) {
+                            continue;
+                        }
+                        draw.add_rect(bounds.min, bounds.max, 0xFF302B27u32).rounding(5.0).filled(true).build();
+                        let selected = self.selected_rug == Some(id);
+                        let shade = if selected { rgba(ACCENT) } else { 0xFF63574Eu32 };
+                        draw.add_rect(bounds.min, bounds.max, shade).rounding(5.0).build();
+                        crate::rug::text(ui, &draw, bounds.min, bounds.max, self.zoom, &rug.markdown);
+                        if canvas.editable && self.zoom > 0.35 {
+                            let [x, y] = bounds.max;
+                            draw.add_line([x - 13.0, y - 3.0], [x - 3.0, y - 13.0], shade).build();
+                            draw.add_line([x - 8.0, y - 3.0], [x - 3.0, y - 8.0], shade).build();
+                        }
+                    }
                     for (dest, a, b) in &edges {
                         if !matches!(&self.gesture, Gesture::Rewire { input, dragged: true, .. } if input == dest) {
                             link(&draw, *a, *b, self.zoom, drop_link.as_ref() == Some(dest) || self.selected_link.as_ref() == Some(dest));

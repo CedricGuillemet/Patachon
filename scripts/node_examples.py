@@ -6,6 +6,45 @@ from PIL import Image
 import patachon
 
 
+LIBRARY_EXAMPLES = {
+    "checker": (None, {
+        "columns": 8, "rows": 8,
+        "color_a": [0.032, 0.075, 0.21, 1], "color_b": [0.93, 0.62, 0.23, 1],
+    }),
+    "brick": (None, {"columns": 5, "rows": 10, "mortar": 0.13, "bevel": 0.11}),
+    "linear_gradient": (None, {"angle": 35, "width": 0.9, "offset": -0.08}),
+    "radial_gradient": (None, {"mode": "Circular", "angle": -35, "falloff": 1.35}),
+    "invert": (("checker", {
+        "columns": 4, "rows": 4,
+        "color_a": [0.13, 0.54, 0.77, 1], "color_b": [0.7, 0.24, 0.05, 0.7],
+    }), {"amount": 0.92}),
+    "grayscale": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(floor(uv.x * 4.0) / 3.0, "
+        "floor(uv.y * 4.0) / 3.0, 0.5, 1.0); }"
+    )}), {}),
+    "edge_detect": (("shape", {
+        "shape": "Heart", "width": 0.79, "height": 0.78, "softness": 0.04,
+    }), {"radius": 5, "strength": 2.2}),
+    "sharpen": (("brick", {"bevel": 0.14, "mortar": 0.15}), {"radius": 6, "amount": 2.4}),
+    "clamp": (("linear_gradient", {"angle": 20}), {"minimum": 0.24, "maximum": 0.74}),
+    "pow": (("linear_gradient", {"angle": 32}), {"exponent": 2.4}),
+    "quantize": (("radial_gradient", {"radius": 0.75}), {"levels": 6}),
+    "color_space": (("linear_gradient", {"angle": 22}), {"direction": "Linear to sRGB"}),
+    "alpha_association": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(0.95, 0.55, 0.24, uv.x); }"
+    )}), {"direction": "Straight to premultiplied"}),
+}
+
+
+def library_example(kind, add, connect):
+    upstream, params = LIBRARY_EXAMPLES[kind]
+    source = add(*upstream, [0, 20]) if upstream else None
+    target = add(kind, params, [236 if upstream else 0, 20])
+    if source is not None:
+        connect(source, target, "in")
+    return target
+
+
 def image_fixture(directory: Path) -> Path:
     path = directory / "file-example.png"
     image = Image.new("RGBA", (32, 32))
@@ -19,6 +58,18 @@ def image_fixture(directory: Path) -> Path:
 
 def example(kind: str, fixture: Path):
     graph = patachon.Graph()
+
+    if kind in LIBRARY_EXAMPLES:
+        def add(kind, params, position):
+            node = graph.add_node(kind, *position)
+            for key, value in params.items():
+                graph.set_parameter(node, key, value)
+            return node
+
+        target = library_example(kind, add, graph.connect)
+        graph.set_output(target)
+        return graph, target
+
     target = graph.add_node(kind, 510, 20)
     graph.set_output(target)
     if kind == "file":

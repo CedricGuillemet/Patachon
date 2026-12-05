@@ -1,5 +1,7 @@
 pub mod live_edit;
+pub mod options;
 mod registry;
+pub mod rug_markdown;
 pub use registry::*;
 mod layout;
 pub use layout::*;
@@ -162,11 +164,51 @@ pub fn layer_slots<'a>(inputs: impl IntoIterator<Item = &'a String>) -> Vec<u32>
 pub struct Graph {
     #[serde(default)]
     pub nodes: BTreeMap<Id, Node>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub rugs: BTreeMap<Id, Rug>,
     #[serde(flatten)]
     pub extra: Extra,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rug {
+    pub position: [f32; 2],
+    pub size: [f32; 2],
+    pub markdown: String,
+}
+
+impl Rug {
+    pub const MIN_SIZE: [f32; 2] = [120.0, 72.0];
+    pub const DEFAULT_SIZE: [f32; 2] = [420.0, 260.0];
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self
+            .position
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > 1_000_000.0)
+            || self
+                .size
+                .iter()
+                .zip(Self::MIN_SIZE)
+                .any(|(v, min)| !(min..=1_000_000.0).contains(v))
+        {
+            return Err("Rug position or size is outside the canvas limits".into());
+        }
+        if self.markdown.contains('\0') || self.markdown.len() > 64 * 1024 {
+            return Err("Rug Markdown must be at most 64 KiB and contain no NUL bytes".into());
+        }
+        Ok(())
+    }
+}
+
 impl Graph {
+    pub fn add_rug(&mut self, rug: Rug) -> Result<Id, String> {
+        rug.validate()?;
+        let id = (1..).find(|id| !self.rugs.contains_key(id)).unwrap();
+        self.rugs.insert(id, rug);
+        Ok(id)
+    }
+
     pub fn add(&mut self, kind: &str, position: [f32; 2]) -> Id {
         let id = (1..).find(|i| !self.nodes.contains_key(i)).unwrap();
         self.nodes.insert(id, Node::new(id, kind, position));
@@ -529,6 +571,10 @@ type Boundary<'a> = (
 );
 
 fn migrate(graph: &mut Graph, warnings: &mut Vec<String>) -> Result<(), String> {
+    for (id, rug) in &graph.rugs {
+        rug.validate()
+            .map_err(|error| format!("Rug {id}: {error}"))?;
+    }
     for (id, node) in &mut graph.nodes {
         let tag = format!("Node {id} ({})", node.kind);
         if node.id != *id {

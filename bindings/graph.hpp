@@ -20,6 +20,10 @@ inline std::string nodes_json() { return owned_string(pata_nodes_json()); }
 inline std::string parameters_json(const std::string &kind) {
     return owned_string(pata_parameters_json(kind.c_str()));
 }
+inline std::string get_app_options_json() { return owned_string(pata_app_get_options_json()); }
+inline void set_app_options_json(const std::string &patch) {
+    check(pata_app_set_options_json(patch.c_str()));
+}
 
 class Graph {
     PataGraph *graph_;

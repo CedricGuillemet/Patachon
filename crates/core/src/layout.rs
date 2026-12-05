@@ -34,6 +34,10 @@ pub fn bounds(
             let [x, y] = node.position;
             [x, y, x + w, y + h]
         })
+        .chain(graph.rugs.values().map(|rug| {
+            let [x, y] = rug.position;
+            [x, y, x + rug.size[0], y + rug.size[1]]
+        }))
         .reduce(|a, b| {
             [
                 a[0].min(b[0]),

@@ -24,6 +24,17 @@ void pata_graph_destroy(PataGraph *);
 void pata_string_free(char *);
 void pata_buffer_free(PataBuffer);
 
+/* Read or patch options.json in PATACHON_CONFIG_DIR (or the platform default).
+   No graph, editor, or OpenGL context is needed. Set accepts a partial JSON
+   object; omitted fields stay unchanged. Invalid changes are not saved.
+   Close the editor and coordinate other writers before calling Set. It does
+   not update an already running editor; use set_app_options over MCP for that.
+   Get returns an owned string (free with pata_string_free); a missing file
+   returns defaults. To re-enable MCP, set mcp_enabled to true before
+   launching the editor. */
+char *pata_app_get_options_json(void);
+int32_t pata_app_set_options_json(const char *json_patch);
+
 int32_t pata_graph_load_json(PataGraph *, const char *json, const char *base_directory);
 char *pata_graph_save_json(PataGraph *);
 int32_t pata_graph_load_file(PataGraph *, const char *path);

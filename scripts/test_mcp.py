@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import struct
 import tempfile
+import time
 from urllib import error, request
 
 
@@ -60,7 +61,47 @@ class Client:
         return result.get("structuredContent", result["content"])
 
 
-def smoke(url):
+def check_app_options(client, options_file=None):
+    before = client.call("get_app_options")
+    patch = {
+        "windows": {"palette": not before["windows"]["palette"]},
+        "colors": {"active_title": [0.25, 0.5, 0.75, 1]},
+        "preview_3d": {"grid_line_thickness": 3.25,
+                       "mesh": "box" if before["preview_3d"]["mesh"] == "sphere" else "sphere",
+                       "show_grid": not before["preview_3d"]["show_grid"]},
+    }
+    try:
+        updated = client.call("set_app_options", patch)
+        for group, leaves in patch.items():
+            assert updated[group] == {**before[group], **leaves}, updated
+        assert client.call("get_app_options") == updated
+        client.call("set_app_options", {"windows": {"palette": before["windows"]["palette"]},
+                                        "preview_3d": {"grid_line_thickness": 6}}, "between 0.5 and 5")
+        assert client.call("get_app_options") == updated
+        if options_file is not None:
+            assert json.loads(options_file.read_text()) == updated
+    finally:
+        assert client.call("set_app_options", before) == before
+
+
+def disable_mcp(url, options_file=None):
+    client = Client(url)
+    updated = client.call("set_app_options", {"mcp_enabled": False})
+    assert updated["mcp_enabled"] is False
+    if options_file is not None:
+        assert json.loads(options_file.read_text()) == updated
+    for _ in range(50):
+        try:
+            Client(url)
+        except error.HTTPError:
+            raise
+        except error.URLError:
+            return
+        time.sleep(0.1)
+    raise AssertionError("MCP server still accepts connections")
+
+
+def smoke(url, options_file=None):
     # An arbitrary web page must not be able to use the local server.
     web_request = request.Request(url, b"{}", {
         "Origin": "https://example.invalid", "Content-Type": "application/json",
@@ -76,7 +117,8 @@ def smoke(url):
 
     client = Client(url)
     tools = {tool["name"]: tool for tool in client.rpc("tools/list")["tools"]}
-    assert len(tools) == 18 and "type" in tools["create_node"]["inputSchema"]["required"]
+    assert {"get_app_options", "set_app_options"} <= tools.keys()
+    assert "type" in tools["create_node"]["inputSchema"]["required"]
     types = {node["type"]: node for node in client.call("list_node_types")["node_types"]}
     assert "Multiply" in types["blend"]["params"]["blend"]["enum"]
 
@@ -92,8 +134,17 @@ def smoke(url):
     previous = material()["graph"]
     client.call("new_graph")
     assert not material()["graph"]["nodes"]
+    check_app_options(client, options_file)
     assert client.call("undo")["changed"] and material()["graph"] == previous
     assert client.call("redo")["changed"] and not material()["graph"]["nodes"]
+    assert "create_rug" in tools
+    position = [-30, -90]
+    markdown = "# Example\n\nA live graph built through MCP."
+    client.call("create_rug", {"position": position, "size": [5, 10]}, "canvas limits")
+    rug = client.call("create_rug", {"position": position, "markdown": markdown})["id"]
+    assert material()["graph"]["rugs"][str(rug)]["markdown"] == markdown
+    assert client.call("undo")["changed"] and "rugs" not in material()["graph"]
+    assert client.call("redo")["changed"] and str(rug) in material()["graph"]["rugs"]
     client.call("create_node", {"type": "does_not_exist"}, "Unknown built-in node type")
     shape = client.call("create_node", {"type": "shape", "params": {"shape": "Heart"}})["id"]
     noise = client.call("create_node", {"type": "noise"})["id"]
@@ -129,6 +180,7 @@ def smoke(url):
         client.call("new_graph")
         client.call("load", {"path": path})
         assert material()["graph"]["nodes"] == nodes
+        assert material()["graph"]["rugs"][str(rug)]["position"] == position
         assert client.call("undo")["changed"] and not material()["graph"]["nodes"]
         assert client.call("redo")["changed"] and material()["graph"]["nodes"] == nodes
 
@@ -143,8 +195,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:7878/mcp")
     parser.add_argument("--preview", type=Path)
+    parser.add_argument("--options-file", type=Path, help="Verify the isolated editor's options.json")
+    parser.add_argument("--disable-mcp", action="store_true",
+                        help="Finally stop the isolated server and persist its disabled state")
     args = parser.parse_args()
-    png = smoke(args.url)
+    png = smoke(args.url, args.options_file)
     if args.preview:
         args.preview.write_bytes(png)
+    if args.disable_mcp:
+        disable_mcp(args.url, args.options_file)
     print("MCP initialized, listed tools, built and rendered a graph, and verified undo/redo.")

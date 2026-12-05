@@ -53,6 +53,7 @@ impl Field {
 pub struct NodeSpec {
     pub kind: &'static str,
     pub title: &'static str,
+    pub category: &'static str,
     pub inputs: &'static [&'static str],
     pub fields: &'static [(&'static str, &'static str, Field)],
 }
@@ -66,6 +67,7 @@ const LEGACY_NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "rectangle",
         title: "Rectangle (legacy)",
+        category: "Legacy",
         inputs: &[],
         fields: &[
             ("width", "Width", N(0.65, 0.01, 1.0)),
@@ -80,6 +82,7 @@ const LEGACY_NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "sphere",
         title: "Sphere (legacy)",
+        category: "Legacy",
         inputs: &[],
         fields: &[
             ("radius", "Radius", N(0.36, 0.01, 0.75)),
@@ -97,6 +100,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "shape",
         title: "Shape",
+        category: "Generators",
         inputs: &[],
         fields: &[
             ("shape", "Shape", C(1, SHAPES)),
@@ -110,8 +114,59 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "checker",
+        title: "Checker",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Columns", N(8.0, 1.0, 64.0)),
+            ("rows", "Rows", N(8.0, 1.0, 64.0)),
+            ("color_a", "Color A", Color([0.035, 0.035, 0.035, 1.0])),
+            ("color_b", "Color B", Color([0.92, 0.92, 0.92, 1.0])),
+        ],
+    },
+    NodeSpec {
+        kind: "brick",
+        title: "Brick",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("pattern", "Pattern", C(0, &["Staggered", "Stacked"])),
+            ("columns", "Columns", N(4.0, 1.0, 64.0)),
+            ("rows", "Rows", N(8.0, 1.0, 64.0)),
+            ("mortar", "Mortar width", N(0.08, 0.0, 0.9)),
+            ("bevel", "Bevel width", N(0.055, 0.0, 0.5)),
+        ],
+    },
+    NodeSpec {
+        kind: "linear_gradient",
+        title: "Linear Gradient",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+            ("width", "Width", N(1.0, 0.01, 2.0)),
+            ("offset", "Offset", N(0.0, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "radial_gradient",
+        title: "Radial Gradient",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("mode", "Mode", C(0, &["Radial", "Circular"])),
+            ("x", "Center X", N(0.5, 0.0, 1.0)),
+            ("y", "Center Y", N(0.5, 0.0, 1.0)),
+            ("radius", "Radius", N(0.5, 0.01, 2.0)),
+            ("falloff", "Falloff", N(1.0, 0.1, 8.0)),
+            ("angle", "Seam angle", N(0.0, -180.0, 180.0)),
+        ],
+    },
+    NodeSpec {
         kind: "transform",
         title: "Transform",
+        category: "Transforms",
         inputs: &["in"],
         fields: &[
             ("x", "Offset X", N(0.0, -0.5, 0.5)),
@@ -124,6 +179,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "sine",
         title: "Sine",
+        category: "Generators",
         inputs: &[],
         fields: &[
             ("frequency", "Frequency", N(4.0, 0.01, 128.0)),
@@ -133,12 +189,14 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "normalize",
         title: "Normalize",
+        category: "Material",
         inputs: &["in"],
         fields: &[("strength", "Strength", N(1.0, 0.0, 16.0))],
     },
     NodeSpec {
         kind: "ambient_occlusion",
         title: "Ambient Occlusion",
+        category: "Material",
         inputs: &["in"],
         fields: &[
             ("radius", "Radius (texels)", N(24.0, 1.0, 96.0)),
@@ -150,6 +208,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "perturb",
         title: "Perturb",
+        category: "Transforms",
         inputs: &["in", "u", "v"],
         fields: &[
             ("strength_u", "U strength", N(0.15, -2.0, 2.0)),
@@ -159,12 +218,14 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "layers",
         title: "Layers",
+        category: "Compositing",
         inputs: &[],
         fields: &[("blend", "Blend", C(0, BLENDS))],
     },
     NodeSpec {
         kind: "noise",
         title: "Noise",
+        category: "Generators",
         inputs: &[],
         fields: &[
             (
@@ -191,6 +252,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "blur",
         title: "Blur",
+        category: "Filters",
         inputs: &["in"],
         fields: &[
             ("blur", "Type", C(1, &["Box", "Gaussian", "Directional"])),
@@ -201,6 +263,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "threshold",
         title: "Threshold",
+        category: "Filters",
         inputs: &["in"],
         fields: &[
             ("level", "Level", N(0.5, 0.0, 1.0)),
@@ -208,20 +271,106 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "invert",
+        title: "Invert",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[("amount", "Amount", N(1.0, 0.0, 1.0))],
+    },
+    NodeSpec {
+        kind: "grayscale",
+        title: "Grayscale",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "edge_detect",
+        title: "Edge Detect",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("radius", "Radius (texels)", N(1.0, 1.0, 16.0)),
+            ("strength", "Strength", N(1.0, 0.0, 8.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "sharpen",
+        title: "Sharpen",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("radius", "Radius (texels)", N(1.0, 1.0, 16.0)),
+            ("amount", "Amount", N(1.0, 0.0, 4.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "clamp",
+        title: "Clamp",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("minimum", "Minimum", N(0.0, 0.0, 1.0)),
+            ("maximum", "Maximum", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "pow",
+        title: "Power",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[("exponent", "Exponent", N(1.0, 0.05, 16.0))],
+    },
+    NodeSpec {
+        kind: "quantize",
+        title: "Quantize",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[("levels", "Levels", N(4.0, 2.0, 256.0))],
+    },
+    NodeSpec {
+        kind: "color_space",
+        title: "Color Space",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[(
+            "direction",
+            "Direction",
+            C(0, &["sRGB to linear", "Linear to sRGB"]),
+        )],
+    },
+    NodeSpec {
+        kind: "alpha_association",
+        title: "Alpha Association",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[(
+            "direction",
+            "Direction",
+            C(
+                0,
+                &["Straight to premultiplied", "Premultiplied to straight"],
+            ),
+        )],
+    },
+    NodeSpec {
         kind: "solid",
         title: "Solid Color",
+        category: "Generators",
         inputs: &[],
         fields: &[("color", "Color", Color([0.12, 0.45, 0.82, 1.0]))],
     },
     NodeSpec {
         kind: "multiply",
         title: "Multiply",
+        category: "Compositing",
         inputs: &["base", "top"],
         fields: &[],
     },
     NodeSpec {
         kind: "blend",
         title: "Blend",
+        category: "Compositing",
         inputs: &["base", "top"],
         fields: &[
             ("blend", "Mode", C(0, BLENDS)),
@@ -231,6 +380,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "file",
         title: "File",
+        category: "Sources",
         inputs: &[],
         fields: &[
             ("path", "File path", Text("")),
@@ -243,12 +393,14 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "glsl",
         title: "GLSL",
+        category: "Sources",
         inputs: &["in", "b", "c"],
         fields: &[("source", "Fragment source", Text(DEFAULT_GLSL))],
     },
     NodeSpec {
         kind: "pbr",
         title: "OpenPBR Surface",
+        category: "Material",
         inputs: &[
             "base_color",
             "specular_roughness",
@@ -355,6 +507,7 @@ pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "interpolate",
         title: "Interpolate",
+        category: "Compositing",
         inputs: &["a", "b", "mask"],
         fields: &[
             (
@@ -381,6 +534,31 @@ impl NodeSpec {
                 "Translate, rotate, and scale an input about its UV center. Areas outside the input become transparent."
             }
             "sine" => "Generate an opaque sine wave remapped from -1..1 to 0..1.",
+            "checker" => "Tile two alternating linear RGBA colors in an antialiased grid.",
+            "brick" => "Generate an opaque grayscale brick height map with recessed mortar.",
+            "linear_gradient" => "Generate an opaque grayscale ramp along a line.",
+            "radial_gradient" => {
+                "Generate an opaque grayscale ramp by distance from a center or by angle around it."
+            }
+            "invert" => "Mix an input with its linear RGB inverse, preserving alpha.",
+            "grayscale" => "Convert linear RGB to Rec. 709 luminance, preserving alpha.",
+            "edge_detect" => {
+                "Find edges in alpha-weighted luminance with a Sobel filter, preserving alpha."
+            }
+            "sharpen" => {
+                "Increase local linear RGB contrast using alpha-weighted neighbors, preserving alpha."
+            }
+            "clamp" => "Limit each RGB channel to the specified range, preserving alpha.",
+            "pow" => "Raise each nonnegative RGB channel to a power, preserving alpha.",
+            "quantize" => {
+                "Round each RGB channel to evenly spaced levels in [0, 1], preserving alpha."
+            }
+            "color_space" => {
+                "Apply the sRGB transfer function or its inverse to RGB, preserving alpha. This does not change texture metadata."
+            }
+            "alpha_association" => {
+                "Convert RGB between straight and premultiplied alpha. Downstream nodes still expect straight alpha unless you convert back."
+            }
             "normalize" => {
                 "Convert a grayscale height map to an OpenGL tangent-space normal map (+X right, +Y up, +Z out)."
             }
@@ -435,6 +613,59 @@ impl NodeSpec {
             ("shape", "height") => "Total shape height in UV units.",
             ("shape", "radius") => "Corner radius in UV units for Rectangle.",
             ("shape", "softness") => "Width of the edge transition in UV units.",
+            ("checker" | "brick", "columns") => {
+                "Horizontal cell count, rounded to the nearest integer."
+            }
+            ("checker" | "brick", "rows") => "Vertical cell count, rounded to the nearest integer.",
+            ("checker", "color_a") => "Linear RGBA color of the first cell at the lower left.",
+            ("checker", "color_b") => "Linear RGBA color of its neighbors.",
+            ("brick", "pattern") => {
+                "Staggered shifts alternate rows by half a brick; Stacked aligns their joints. Use an even row count for vertically seamless Staggered tiling."
+            }
+            ("brick", "mortar") => "Gap width as a fraction of each cell dimension.",
+            ("brick", "bevel") => "Inward height transition as a fraction of a cell dimension.",
+            ("linear_gradient", "angle") => {
+                "Direction toward white, in degrees counterclockwise from positive U."
+            }
+            ("linear_gradient", "width") => "Distance in UV units from black to white.",
+            ("linear_gradient", "offset") => {
+                "Displace the ramp midpoint along its direction, in UV units."
+            }
+            ("radial_gradient", "mode") => {
+                "Radial varies with distance; Circular sweeps black to white counterclockwise."
+            }
+            ("radial_gradient", "radius") => {
+                "Distance from the center to black in UV units (Radial only)."
+            }
+            ("radial_gradient", "falloff") => {
+                "Ramp exponent; larger values concentrate brightness near the bright end."
+            }
+            ("radial_gradient", "angle") => {
+                "Circular seam direction in degrees counterclockwise from positive U."
+            }
+            ("invert", "amount") => "Fraction of the inverse to mix in; zero keeps the input.",
+            ("edge_detect" | "sharpen", "radius") => {
+                "Distance to neighboring samples in texture pixels."
+            }
+            ("edge_detect", "strength") => "Multiplier applied to the Sobel gradient magnitude.",
+            ("sharpen", "amount") => {
+                "Multiplier for the local contrast correction; zero keeps the input."
+            }
+            ("clamp", "minimum" | "maximum") => {
+                "One endpoint of the range; endpoints are sorted before use."
+            }
+            ("pow", "exponent") => {
+                "Values above one darken midtones; positive exponents below one brighten them."
+            }
+            ("quantize", "levels") => {
+                "Number of distinct values per RGB channel, rounded to the nearest integer."
+            }
+            ("color_space", "direction") => {
+                "Decode sRGB-encoded values for filtering, or encode linear RGB for output."
+            }
+            ("alpha_association", "direction") => {
+                "Multiply RGB by alpha or divide it out. A zero-alpha pixel becomes transparent black when divided."
+            }
             ("transform", "x") => "Horizontal translation in UV units, positive to the right.",
             ("transform", "y") => "Vertical translation in UV units, positive upward.",
             ("transform", "angle") => "Counterclockwise rotation in degrees.",

@@ -19,6 +19,7 @@ use glutin::{
     surface::{GlSurface, Surface, SurfaceAttributesBuilder, SwapInterval, WindowSurface},
 };
 use image::ImageEncoder;
+use patachon_core::options::Options;
 use patachon_render::{Pipeline, Preview};
 use raw_window_handle::HasWindowHandle;
 use std::{
@@ -38,6 +39,14 @@ use winit::{
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+fn app_options_reply(options: &Options) -> std::result::Result<mcp::Reply, String> {
+    // Serialize f32 colors the same way as options.json, without widening them first.
+    serde_json::to_vec(options)
+        .and_then(|json| serde_json::from_slice(&json))
+        .map(mcp::Reply::Json)
+        .map_err(|error| error.to_string())
+}
+
 enum Event {
     Script(script::Event),
     McpRequest(mcp::Request),
@@ -51,6 +60,7 @@ struct McpControl {
     listener: Option<mcp::Listener>,
     generation: u64,
     listening: bool,
+    stopping: bool,
 }
 
 impl McpControl {
@@ -58,14 +68,12 @@ impl McpControl {
         mcp::url(self.port)
     }
 
-    fn enabled(&self) -> bool {
-        self.listener.is_some()
-    }
-
     fn status_label(&self) -> &'static str {
         if self.listening {
             "MCP server is running"
-        } else if self.enabled() {
+        } else if self.stopping {
+            "MCP server is stopping"
+        } else if self.listener.is_some() {
             "MCP server is starting"
         } else {
             "MCP server is stopped"
@@ -81,10 +89,14 @@ impl McpControl {
     }
 
     fn set_enabled(&mut self, enabled: bool, editor: &mut editor::Editor) {
-        self.generation += 1;
-        self.listening = false;
-        self.listener = None;
-        if enabled {
+        if !enabled {
+            self.listening = false;
+            if let Some(listener) = &self.listener {
+                self.stopping = true;
+                listener.stop_after_response();
+            }
+        } else if self.listener.is_none() {
+            self.generation += 1;
             match mcp::Listener::start(self.port, self.events.clone(), self.generation) {
                 Ok(listener) => self.listener = Some(listener),
                 Err(error) => self.status(
@@ -93,8 +105,6 @@ impl McpControl {
                     editor,
                 ),
             }
-        } else {
-            editor.message("[MCP] Server stopped");
         }
     }
 
@@ -104,13 +114,25 @@ impl McpControl {
         }
         match status {
             mcp::Status::Listening => {
-                self.listening = true;
-                editor.message(format!("[MCP] Listening at {}", mcp::url(self.port)));
+                if !self.stopping {
+                    self.listening = true;
+                    editor.message(format!("[MCP] Listening at {}", mcp::url(self.port)));
+                }
             }
             mcp::Status::ClientConnected => editor.message("[MCP] Client initialized"),
+            mcp::Status::Stopped => {
+                self.listener = None;
+                self.listening = false;
+                self.stopping = false;
+                editor.message("[MCP] Server stopped");
+                if editor.options.mcp_enabled {
+                    self.set_enabled(true, editor);
+                }
+            }
             mcp::Status::Failed(error) => {
                 self.listener = None;
                 self.listening = false;
+                self.stopping = false;
                 editor.message(format!(
                     "[MCP] Could not serve {}: {error}",
                     mcp::url(self.port)
@@ -146,10 +168,10 @@ impl Desktop {
         mcp_port: NonZeroU16,
     ) -> Result<Self> {
         let mut editor = editor::Editor::new(events.clone());
-        let options_path = match options::Options::path() {
+        let options_path = match Options::path() {
             Ok(path) => {
-                match options::Options::load(&path) {
-                    Ok(options) => editor.options = options,
+                match Options::load(&path) {
+                    Ok(value) => editor.options = options::Options(value),
                     Err(error) => {
                         editor.message(format!("Could not load {}: {error}", path.display()))
                     }
@@ -214,7 +236,7 @@ impl Desktop {
             ]
         };
         imgui.font_atlas().add_font(&fonts);
-        applied_options.colors.apply(imgui.style_mut());
+        options::apply_colors(&applied_options.colors, imgui.style_mut());
         imgui.io_mut().set_config_flags(ConfigFlags::DOCKING_ENABLE);
         imgui.io_mut().set_config_input_text_cursor_blink(false);
         let mut platform = WinitPlatform::new(&mut imgui)?;
@@ -252,8 +274,9 @@ impl Desktop {
             listener: None,
             generation: 0,
             listening: false,
+            stopping: false,
         };
-        mcp.set_enabled(true, &mut editor);
+        mcp.set_enabled(applied_options.mcp_enabled, &mut editor);
         Ok(Self {
             pipeline,
             renderer,
@@ -278,14 +301,48 @@ impl Desktop {
         if request.reply.is_closed() || request.shutdown.is_cancelled() {
             return;
         }
+        let was_enabled = self.applied_options.mcp_enabled;
         let result = match request.command {
             mcp::Command::Render { node, size } => self.mcp_render(node, size),
+            mcp::Command::GetAppOptions => app_options_reply(&self.editor.options),
+            mcp::Command::SetAppOptions(patch) => self.set_app_options(patch),
             command => self.editor.mcp_command(command),
         };
         let status = result.as_ref().err().map_or("ok", String::as_str);
         self.editor
             .message(format!("[MCP] {}: {status}", request.name));
         let _ = request.reply.send(result);
+        let enabled = self.applied_options.mcp_enabled;
+        if enabled != was_enabled {
+            self.mcp.set_enabled(enabled, &mut self.editor);
+        }
+    }
+
+    fn set_app_options(
+        &mut self,
+        patch: serde_json::Value,
+    ) -> std::result::Result<mcp::Reply, String> {
+        let set_mesh = patch.pointer("/preview_3d/mesh").is_some();
+        let candidate = self
+            .editor
+            .options
+            .patched(patch)
+            .map_err(|e| e.to_string())?;
+        let path = self
+            .options_path
+            .as_ref()
+            .ok_or("Could not locate options.json")?;
+        let reply = app_options_reply(&candidate)?;
+        candidate
+            .save(path)
+            .map_err(|e| format!("Could not save {}: {e}", path.display()))?;
+        options::apply_colors(&candidate.colors, self.imgui.style_mut());
+        self.editor.options = options::Options(candidate);
+        if set_mesh {
+            self.editor.use_builtin_preview_mesh();
+        }
+        self.applied_options = self.editor.options.clone();
+        Ok(reply)
     }
 
     fn mcp_render(
@@ -337,13 +394,18 @@ impl Desktop {
             .set_delta_time((now - self.last_frame).as_secs_f32().max(0.00001));
         self.last_frame = now;
         if self.applied_options != self.editor.options {
-            self.editor.options.colors.apply(self.imgui.style_mut());
+            options::apply_colors(&self.editor.options.colors, self.imgui.style_mut());
+            let old_enabled = self.applied_options.mcp_enabled;
             self.applied_options = self.editor.options.clone();
             if let Some(path) = &self.options_path
                 && let Err(error) = self.applied_options.save(path)
             {
                 self.editor
                     .message(format!("Could not save {}: {error}", path.display()));
+            }
+            let enabled = self.applied_options.mcp_enabled;
+            if enabled != old_enabled {
+                self.mcp.set_enabled(enabled, &mut self.editor);
             }
         }
         if let Some(path) = self.editor.take_mesh_import() {
@@ -396,7 +458,7 @@ impl Desktop {
             &previews,
             self.texture_ids[&view].texture_id(),
             &self.thumbnails,
-            &mut self.mcp,
+            &self.mcp,
         )?;
         let title = self.editor.title();
         if title != self.title {

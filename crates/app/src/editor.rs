@@ -2,6 +2,7 @@ use crate::mcp::{Command as McpCommand, Reply as McpReply};
 use dear_imgui_rs::{
     Condition, DockLayout, DockLayoutApply, DockSplit, Key, TextureId, Ui, WindowKey,
 };
+use patachon_core::options::PreviewMesh;
 use patachon_core::{
     Address, Evaluation, Field, History, Id, Material, NODES, Port, Revision, layer_index, spec,
 };
@@ -39,6 +40,17 @@ fn toolbar(ui: &Ui, icon: &str, label: &str, selected: bool) -> bool {
 enum PaletteEntry {
     Builtin(&'static str),
     Published(Revision),
+    Rug,
+}
+
+impl PaletteEntry {
+    fn category(&self) -> &'static str {
+        match self {
+            Self::Builtin(kind) => spec(kind).expect("Known palette type").category,
+            Self::Published(_) => "Published",
+            Self::Rug => "Annotations",
+        }
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -50,6 +62,7 @@ enum Discard {
 
 enum ScriptTab {
     Shader(Address),
+    Rug(Address),
     Scratch {
         id: u64,
         python: bool,
@@ -60,6 +73,7 @@ enum ScriptTab {
 #[derive(Clone, PartialEq)]
 enum ScriptKey {
     Shader(Address),
+    Rug(Address),
     Scratch(u64),
 }
 
@@ -67,6 +81,7 @@ impl ScriptTab {
     fn key(&self) -> ScriptKey {
         match self {
             Self::Shader(address) => ScriptKey::Shader(address.clone()),
+            Self::Rug(address) => ScriptKey::Rug(address.clone()),
             Self::Scratch { id, .. } => ScriptKey::Scratch(*id),
         }
     }
@@ -85,10 +100,9 @@ pub struct Editor {
     windows: [WindowKey; 5],
     search: String,
     published_name: String,
-    mesh: usize,
+    using_imported_mesh: bool,
     yaw: f32,
     pitch: f32,
-    grid: bool,
     orbit: bool,
     zoom: f32,
     import_mesh: Option<PathBuf>,
@@ -192,10 +206,9 @@ impl Editor {
             windows,
             search: String::new(),
             published_name: String::new(),
-            mesh: 0,
+            using_imported_mesh: false,
             yaw: 0.48,
             pitch: 0.44,
-            grid: false,
             orbit: false,
             zoom: 1.0,
             import_mesh: None,
@@ -260,17 +273,20 @@ impl Editor {
 
     pub fn preview(&self) -> Preview {
         Preview {
-            mesh: [
-                Mesh::Plane,
-                Mesh::Sphere,
-                Mesh::Box,
-                Mesh::Flat,
-                Mesh::Suzanne,
-                Mesh::Imported,
-            ][self.mesh],
+            mesh: if self.using_imported_mesh {
+                Mesh::Imported
+            } else {
+                match self.options.preview_3d.mesh {
+                    PreviewMesh::Plane => Mesh::Plane,
+                    PreviewMesh::Sphere => Mesh::Sphere,
+                    PreviewMesh::Box => Mesh::Box,
+                    PreviewMesh::Flat => Mesh::Flat,
+                    PreviewMesh::Suzanne => Mesh::Suzanne,
+                }
+            },
             yaw: self.yaw,
             pitch: self.pitch,
-            grid: self.grid,
+            grid: self.options.preview_3d.show_grid,
             grid_color: self.options.preview_3d.grid_color,
             grid_fill_color: self.options.preview_3d.grid_fill_color,
             grid_line_thickness: self.options.preview_3d.grid_line_thickness,
@@ -282,11 +298,16 @@ impl Editor {
         self.import_mesh.take()
     }
 
+    pub fn use_builtin_preview_mesh(&mut self) {
+        self.using_imported_mesh = false;
+        self.import_mesh = None;
+    }
+
     pub fn mesh_imported(&mut self, path: &std::path::Path, result: Result<(), String>) {
         match result {
             Ok(()) => {
                 self.imported_mesh = true;
-                self.mesh = 5;
+                self.using_imported_mesh = true;
                 self.zoom = 1.0;
                 self.message(format!("Preview mesh: {}", path.display()));
             }
@@ -481,6 +502,9 @@ impl Editor {
             }
             Undo { redo } => json!({"changed": self.undo(redo)}),
             Render { .. } => return Err("Preview requests must be handled by the renderer".into()),
+            GetAppOptions | SetAppOptions(_) => {
+                return Err("Options requests must be handled by the desktop".into());
+            }
         };
         Ok(McpReply::Json(value))
     }
@@ -624,7 +648,7 @@ impl Editor {
         previews: &BTreeMap<Address, TextureId>,
         view: TextureId,
         thumbnails: &BTreeMap<&'static str, TextureId>,
-        mcp: &mut crate::McpControl,
+        mcp: &crate::McpControl,
     ) -> Result<(), String> {
         let mut open_options = false;
         ui.main_menu_bar(|| {
@@ -712,10 +736,11 @@ impl Editor {
                     ui.set_tooltip(format!("{}\n{}", mcp.status_label(), mcp.url()));
                 }
                 ui.popup("MCP server", || {
-                    let mut enabled = mcp.enabled();
-                    if ui.menu_item_toggle_no_shortcut("Enable local server", &mut enabled, true) {
-                        mcp.set_enabled(enabled, self);
-                    }
+                    ui.menu_item_toggle_no_shortcut(
+                        "Enable local server",
+                        &mut self.options.mcp_enabled,
+                        true,
+                    );
                     ui.text(mcp.url());
                 });
             }
@@ -767,34 +792,42 @@ impl Editor {
         if self.options.windows.preview {
             ui.window(&preview).build(|| {
                 let modes = [
-                    ("Plane", "\u{f5fd}"),
-                    ("Sphere", "\u{f0ac}"),
-                    ("Box", "\u{f1b2}"),
-                    ("2D", "\u{f111}"),
-                    ("Suzanne", "\u{f6be}"),
-                    ("Imported", "\u{f1c5}"),
+                    (Some(PreviewMesh::Plane), "Plane", "\u{f5fd}"),
+                    (Some(PreviewMesh::Sphere), "Sphere", "\u{f0ac}"),
+                    (Some(PreviewMesh::Box), "Box", "\u{f1b2}"),
+                    (Some(PreviewMesh::Flat), "2D", "\u{f111}"),
+                    (Some(PreviewMesh::Suzanne), "Suzanne", "\u{f6be}"),
+                    (None, "Imported", "\u{f1c5}"),
                 ];
                 let count = if self.imported_mesh { 6 } else { 5 };
-                for (i, &(mode, icon)) in modes[..count].iter().enumerate() {
+                for (i, &(mesh, mode, icon)) in modes[..count].iter().enumerate() {
                     if i != 0 {
                         ui.same_line();
                     }
-                    if toolbar(ui, icon, mode, self.mesh == i) {
-                        self.mesh = i;
+                    let selected =
+                        (!self.using_imported_mesh).then_some(self.options.preview_3d.mesh);
+                    if toolbar(ui, icon, mode, selected == mesh) {
+                        self.using_imported_mesh = mesh.is_none();
+                        if let Some(mesh) = mesh {
+                            self.options.preview_3d.mesh = mesh;
+                        }
                     }
                 }
                 ui.same_line();
+                let flat =
+                    !self.using_imported_mesh && self.options.preview_3d.mesh == PreviewMesh::Flat;
                 let mut toggle_grid = false;
-                ui.with_disabled_if(self.mesh == 3, || {
+                let show_grid = self.options.preview_3d.show_grid;
+                ui.with_disabled_if(flat, || {
                     toggle_grid = toolbar(
                         ui,
-                        if self.grid { "\u{f00a}" } else { "\u{f070}" },
-                        if self.grid { "Hide grid" } else { "Show grid" },
-                        self.grid,
+                        if show_grid { "\u{f00a}" } else { "\u{f070}" },
+                        if show_grid { "Hide grid" } else { "Show grid" },
+                        show_grid,
                     );
                 });
                 if toggle_grid {
-                    self.grid = !self.grid;
+                    self.options.preview_3d.show_grid = !show_grid;
                 }
                 ui.same_line();
                 if toolbar(ui, "\u{f07c}", "Load glTF...", false)
@@ -817,12 +850,12 @@ impl Editor {
                     if ui.is_item_hovered() && ui.is_mouse_clicked(left) {
                         self.orbit = true;
                     }
-                    if ui.is_item_hovered() && self.mesh != 3 {
+                    if ui.is_item_hovered() && !flat {
                         self.zoom =
                             (self.zoom * 1.12f32.powf(-ui.io().mouse_wheel())).clamp(0.45, 3.5);
                     }
                     self.orbit &= ui.is_mouse_down(left);
-                    if self.orbit && self.mesh != 3 {
+                    if self.orbit && !flat {
                         let [dx, dy] = ui.io().mouse_delta();
                         self.yaw = (self.yaw - 0.008 * dx).rem_euclid(std::f32::consts::TAU);
                         self.pitch = (self.pitch + 0.008 * dy).clamp(-1.48, 1.48);
@@ -921,9 +954,13 @@ impl Editor {
                     .active_script
                     .as_ref()
                     .filter(|key| self.scripts.iter().any(|tab| tab.key() == **key));
-                ui.with_disabled_if(active.is_none() || self.script_running, || {
-                    run = toolbar(ui, "\u{f04b}", "Run active script", false);
-                });
+                ui.with_disabled_if(
+                    active.is_none_or(|key| matches!(key, ScriptKey::Rug(_)))
+                        || self.script_running,
+                    || {
+                        run = toolbar(ui, "\u{f04b}", "Run active script", false);
+                    },
+                );
                 let mut language = None;
                 ui.popup("New script", || {
                     if ui.menu_item("Python") {
@@ -972,6 +1009,17 @@ impl Editor {
                             ScriptTab::Scratch { id, python, .. } => {
                                 format!("{id}.{}###scratch{id}", if *python { "py" } else { "lua" })
                             }
+                            ScriptTab::Rug(address) => {
+                                let (&id, path) = address.split_last().expect("Rug address");
+                                if !self
+                                    .doc
+                                    .scope(path)
+                                    .is_some_and(|(g, _)| g.rugs.contains_key(&id))
+                                {
+                                    continue;
+                                }
+                                format!("Rug {id}.md###rug{address:?}")
+                            }
                         };
                         let mut keep = true;
                         use dear_imgui_rs::{TabItemFlags, TabItemOptions};
@@ -989,6 +1037,7 @@ impl Editor {
                                 self.active_script = Some(tab.key());
                             }
                             match &mut tab {
+                                ScriptTab::Rug(address) => self.rug_tab(ui, address),
                                 ScriptTab::Shader(address) => {
                                     self.shader_tab(ui, address);
                                     if run {
@@ -1060,6 +1109,41 @@ impl Editor {
             {
                 target.params.insert("source".into(), json!(source));
                 self.changed = true;
+            }
+        }
+        if ui.is_item_deactivated() {
+            self.history.commit(&self.doc);
+        }
+    }
+
+    fn rug_tab(&mut self, ui: &Ui, address: &[Id]) {
+        let (&id, path) = address.split_last().expect("Rug address");
+        let Some(mut rug) = self
+            .doc
+            .scope(path)
+            .and_then(|(g, _)| g.rugs.get(&id))
+            .cloned()
+        else {
+            return;
+        };
+        let editable = self.editable_scope(path);
+        let changed = ui
+            .input_text_multiline("##markdown", &mut rug.markdown, ui.content_region_avail())
+            .read_only(!editable)
+            .build();
+        if ui.is_item_activated() && editable {
+            self.history.commit(&self.doc);
+            self.history.begin(&self.doc);
+        }
+        if changed && editable {
+            match rug.validate() {
+                Ok(()) => {
+                    self.history.begin(&self.doc);
+                    if let Some((g, _)) = self.doc.edit_scope(path) {
+                        g.rugs.insert(id, rug);
+                    }
+                }
+                Err(error) => self.message(error),
             }
         }
         if ui.is_item_deactivated() {
@@ -1145,7 +1229,14 @@ impl Editor {
                 .enter_returns_true(true)
                 .build();
             let entries = self.entries(&self.search);
+            let mut category = None;
             for (i, (name, entry)) in entries.into_iter().enumerate() {
+                if category != Some(entry.category()) {
+                    category = Some(entry.category());
+                    ui.separator();
+                    ui.text_disabled(entry.category());
+                }
+                let _id = ui.push_id(i);
                 if let PaletteEntry::Builtin(kind) = entry
                     && let Some(&image) = thumbnails.get(kind)
                 {
@@ -1219,6 +1310,45 @@ impl Editor {
                 }
             }
             Action::EndMove => self.history.commit(&self.doc),
+            Action::EditRug(id) => {
+                self.history.commit(&self.doc);
+                let mut address = path;
+                address.push(id);
+                let key = ScriptKey::Rug(address.clone());
+                self.scripts.retain(|tab| tab.key() != key);
+                self.scripts.push(ScriptTab::Rug(address));
+                self.options.windows.script = true;
+                self.focus_script = true;
+            }
+            Action::MoveRug { id, delta, resize } => {
+                if let Some(rug) = self
+                    .doc
+                    .edit_scope(&path)
+                    .and_then(|(g, _)| g.rugs.get_mut(&id))
+                {
+                    if resize {
+                        for (i, value) in rug.size.iter_mut().enumerate() {
+                            *value = (*value + delta[i])
+                                .clamp(patachon_core::Rug::MIN_SIZE[i], 1_000_000.0);
+                        }
+                    } else {
+                        for (value, delta) in rug.position.iter_mut().zip(delta) {
+                            *value = (*value + delta).clamp(-1_000_000.0, 1_000_000.0);
+                        }
+                    }
+                }
+            }
+            Action::DeleteRug(id) => {
+                self.transact(|doc| {
+                    let (graph, _) = doc.edit_scope(&path).ok_or("Graph is read-only")?;
+                    graph.rugs.remove(&id).ok_or("Rug no longer exists")?;
+                    Ok(())
+                });
+                let mut address = path;
+                address.push(id);
+                let key = ScriptKey::Rug(address);
+                self.scripts.retain(|tab| tab.key() != key);
+            }
             Action::Inspect(id) => {
                 self.history.commit(&self.doc);
                 self.path.push(id);
@@ -1284,10 +1414,16 @@ impl Editor {
                 PaletteEntry::Published(d.revision.clone()),
             )
         });
-        builtins
+        let mut entries: Vec<_> = builtins
             .chain(published)
-            .filter(|(name, _)| name.to_lowercase().contains(&query))
-            .collect()
+            .chain(std::iter::once(("Rug".into(), PaletteEntry::Rug)))
+            .filter(|(name, entry)| {
+                name.to_lowercase().contains(&query)
+                    || entry.category().to_lowercase().contains(&query)
+            })
+            .collect();
+        entries.sort_by_key(|(_, entry)| entry.category());
+        entries
     }
 
     fn insert(&mut self, entry: PaletteEntry, at_cursor: bool) {
@@ -1309,6 +1445,18 @@ impl Editor {
 
     fn insert_at(&mut self, entry: PaletteEntry, position: [f32; 2], link: Option<Port>) {
         let path = self.path.clone();
+        if matches!(entry, PaletteEntry::Rug) {
+            self.transact(|doc| {
+                let (graph, _) = doc.edit_scope(&path).ok_or("Graph is read-only")?;
+                graph.add_rug(patachon_core::Rug {
+                    position,
+                    size: patachon_core::Rug::DEFAULT_SIZE,
+                    markdown: "# Rug\n\nDouble-click to edit Markdown.".into(),
+                })?;
+                Ok(())
+            });
+            return;
+        }
         let mut added = None;
         self.transact(|doc| {
             let mut first_output = None;
@@ -1322,6 +1470,7 @@ impl Editor {
             let defs = doc.definitions.clone();
             let (graph, boundary) = doc.edit_scope(&path).ok_or("Graph is read-only")?;
             let id = match entry {
+                PaletteEntry::Rug => unreachable!(),
                 PaletteEntry::Builtin(kind) => {
                     first_output = Some("out".into());
                     graph.add(kind, position)
@@ -1371,7 +1520,7 @@ impl Editor {
             ui.text_disabled("Return to an editable graph to add nodes.");
         }
         let editable = self.editable();
-        let mut published_header = false;
+        let mut category = None;
         let mut column = 0;
         let width = ui.content_region_avail()[0].max(1.0);
         let gap = 4.0;
@@ -1387,11 +1536,11 @@ impl Editor {
             _ => cell + text_height + inset,
         };
         for (index, (name, entry)) in self.entries("").into_iter().enumerate() {
-            if !published_header && matches!(entry, PaletteEntry::Published(_)) {
+            if category != Some(entry.category()) {
                 ui.separator();
-                ui.text_disabled("Published nodes");
+                ui.text_disabled(entry.category());
                 column = 0;
-                published_header = true;
+                category = Some(entry.category());
             }
             if column != 0 {
                 ui.same_line_with_spacing(0.0, gap);
@@ -1447,6 +1596,9 @@ impl Editor {
                         format!("{label}\n{}", spec(kind).unwrap().help())
                     }
                     PaletteEntry::Published(_) => label.into(),
+                    PaletteEntry::Rug => {
+                        "Rug\nA Markdown annotation behind the graph nodes.".into()
+                    }
                 };
                 ui.set_tooltip(help);
             }

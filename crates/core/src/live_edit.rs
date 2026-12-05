@@ -21,6 +21,7 @@ pub enum LiveEdit {
     Publish(Vec<Id>, String),
     SetOutput(Port),
     AutoLayout,
+    CreateRug(Rug),
 }
 
 impl LiveEdit {
@@ -125,6 +126,7 @@ impl LiveEdit {
                 layout(&mut doc)?;
                 serde_json::json!({"laid_out": doc.graph.nodes.len()})
             }
+            Self::CreateRug(rug) => serde_json::json!({"id": doc.graph.add_rug(rug)?}),
         };
         Ok((doc, result))
     }
@@ -135,6 +137,38 @@ fn node_mut(doc: &mut Material, id: Id) -> Result<&mut Node, String> {
         .nodes
         .get_mut(&id)
         .ok_or_else(|| format!("Unknown root node {id}"))
+}
+
+#[cfg(test)]
+#[test]
+fn rugs_round_trip_and_undo_without_becoming_nodes() {
+    let old = r#"{"format":"patachon.material","version":1,"graph":{"nodes":{}}}"#;
+    let (mut doc, _) = Material::from_json(old).unwrap();
+    let mut history = History::default();
+    let rug = Rug {
+        position: [-10.0, 20.0],
+        size: Rug::DEFAULT_SIZE,
+        markdown: "# Annotated material".into(),
+    };
+    assert!(
+        LiveEdit::CreateRug(Rug {
+            size: [0.0, 0.0],
+            ..rug.clone()
+        })
+        .apply(&doc)
+        .is_err()
+    );
+    history.begin(&doc);
+    let (with_rug, result) = LiveEdit::CreateRug(rug.clone()).apply(&doc).unwrap();
+    doc = with_rug;
+    history.commit(&doc);
+    assert!(doc.graph.nodes.is_empty());
+    assert_eq!(doc.graph.rugs[&(result["id"].as_u64().unwrap() as Id)], rug);
+    assert_eq!(Material::from_json(&doc.to_json().unwrap()).unwrap().0, doc);
+    assert!(history.undo(&mut doc));
+    assert!(doc.graph.rugs.is_empty());
+    assert!(history.redo(&mut doc));
+    assert_eq!(doc.graph.rugs.len(), 1);
 }
 
 fn set_params(node: &mut Node, params: Params) -> Result<(), String> {

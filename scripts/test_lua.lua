@@ -24,4 +24,12 @@ assert(copy:node_png(filter) == node)
 copy:remove_node(filter)
 local ok = pcall(function() copy:node_png(filter) end)
 assert(not ok)
+if os.getenv("PATACHON_TEST_OPTIONS") == "1" then
+    assert(os.getenv("PATACHON_CONFIG_DIR"), "Set an isolated PATACHON_CONFIG_DIR for the options test")
+    assert(api.set_app_options_json('{"preview_3d":{"mesh":"sphere","show_grid":true}}'))
+    assert(api.get_app_options_json():find('"mesh":"sphere"', 1, true))
+    local accepted, reason = api.set_app_options_json('{"preview_3d":{"mesh":"imported"}}')
+    assert(accepted == nil and reason:find("imported", 1, true))
+    assert(api.get_app_options_json():find('"mesh":"sphere"', 1, true))
+end
 print("Lua bindings: render, PNG bytes, JSON round-trip, and error propagation passed.")

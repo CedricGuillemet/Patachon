@@ -31,6 +31,97 @@ def compare(name, frame, update):
         assert max(mean) <= 1.75 and outliers <= 50, (name, mean, outliers)
 
 
+def library_regression():
+    graph = patachon.Graph()
+
+    def add(kind, **params):
+        node = graph.add_node(kind)
+        for key, value in params.items():
+            graph.set_parameter(node, key, value)
+        return node
+
+    def render(node):
+        return decoded(graph.node_png(node))
+
+    checker = add("checker", columns=2, rows=2, color_a=[1, 0, 0, 0.5], color_b=[0, 1, 0, 1])
+    frame = render(checker)
+    assert frame.getpixel((40, 180)) == (255, 0, 0, 128)
+    assert frame.getpixel((180, 180)) == frame.getpixel((40, 40)) == (0, 255, 0, 255)
+    brick = add("brick", columns=2, rows=2, mortar=0.2, bevel=0)
+    frame = render(brick)
+    assert frame.getpixel((5, 192))[0] == 0 and frame.getpixel((5, 64))[0] == 255
+    graph.set_parameter(brick, "pattern", "Stacked")
+    assert render(brick).getpixel((5, 64))[0] == 0
+
+    ramp = add("linear_gradient", angle=90, width=0.5)
+    frame = render(ramp)
+    assert frame.getpixel((128, 32)) == (255, 255, 255, 255)
+    assert frame.getpixel((128, 224)) == (0, 0, 0, 255)
+    assert 126 <= frame.getpixel((128, 128))[0] <= 129
+    radial = add("radial_gradient", radius=0.35)
+    frame = render(radial)
+    assert frame.getpixel((127, 127))[0] >= 252 and frame.getpixel((0, 0))[0] == 0
+    graph.set_parameter(radial, "mode", "Circular")
+    graph.set_parameter(radial, "angle", 90)
+    frame = render(radial)
+    assert 61 <= frame.getpixel((64, 127))[0] <= 65   # left, one quarter turn from the seam
+    assert 190 <= frame.getpixel((192, 128))[0] <= 194
+
+    rgb = add("solid", color=[1, 0.25, 0, 0.5])
+    invert = add("invert")
+    gray = add("grayscale")
+    for node in (invert, gray):
+        graph.connect(rgb, node, "in")
+    assert render(invert).getpixel((80, 80)) == (0, 191, 255, 128)
+    assert render(gray).getpixel((80, 80)) == (100, 100, 100, 128)
+    graph.set_parameter(invert, "amount", 0)
+    assert graph.node_png(invert) == graph.node_png(rgb)
+
+    step = add("glsl", source="vec4 material(vec2 uv) { return vec4(vec3(mix(0.25, 0.75, step(0.5, uv.x))), 0.5); }")
+    edge = add("edge_detect")
+    sharp = add("sharpen")
+    for node in (edge, sharp):
+        graph.connect(step, node, "in")
+    frame = render(edge)
+    assert frame.getpixel((32, 64)) == (0, 0, 0, 128)
+    assert frame.getpixel((127, 64)) == (64, 64, 64, 128)
+    frame = render(sharp)
+    assert frame.getpixel((32, 64)) == (64, 64, 64, 128)
+    assert 30 <= frame.getpixel((127, 64))[0] <= 34
+    assert 221 <= frame.getpixel((128, 64))[0] <= 225
+    graph.set_parameter(sharp, "amount", 0)
+    assert graph.node_png(sharp) == graph.node_png(step)
+
+    def pixel(node):
+        return render(node).getpixel((80, 80))
+
+    def near(node, expected):
+        actual = pixel(node)
+        assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
+
+    swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
+    clamp = add("clamp", minimum=0.75, maximum=0.25)
+    power = add("pow", exponent=2)
+    quantize = add("quantize", levels=3)
+    encode = add("color_space", direction="Linear to sRGB")
+    premultiply = add("alpha_association")
+    for node in (clamp, power, quantize, encode, premultiply):
+        graph.connect(swatch, node, "in")
+    near(clamp, (64, 128, 191, 128))
+    near(power, (4, 64, 195, 128))
+    near(quantize, (0, 128, 255, 128))
+    near(encode, (99, 188, 240, 128))
+    near(premultiply, (16, 64, 112, 128))
+    decode = add("color_space")
+    unpremultiply = add("alpha_association", direction="Premultiplied to straight")
+    graph.connect(encode, decode, "in")
+    graph.connect(premultiply, unpremultiply, "in")
+    near(decode, pixel(swatch))
+    near(unpremultiply, pixel(swatch))
+    graph.set_parameter(swatch, "color", [1, 0.5, 0.25, 0])
+    assert pixel(unpremultiply) == (0, 0, 0, 0)
+
+
 def regression(work, store):
     fixture = image_fixture(work)
     registry = patachon.nodes()
@@ -49,6 +140,8 @@ def regression(work, store):
         assert decoded(graph.screenshot_png()).width > 0
         if kind == "transform":
             assert graph.screenshot_png(bounds) != graph.screenshot_png(bounds, show_input_names=False)
+
+    library_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")
@@ -248,5 +341,5 @@ def regression(work, store):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update", action="store_true", help="Replace the checked-in references.")
-    with TemporaryDirectory() as work:
+    with TemporaryDirectory(dir=REFS.parents[1] / "target") as work:
         regression(Path(work), parser.parse_args().update)

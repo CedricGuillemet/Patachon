@@ -10,9 +10,9 @@ use std::{
 };
 
 pub const IMAGE_SIZE: u32 = 256;
-pub const DEFAULT_GRID_COLOR: [f32; 3] = [0.52; 3];
-pub const DEFAULT_GRID_FILL_COLOR: [f32; 3] = [0.95, 0.935, 0.915];
-pub const DEFAULT_GRID_LINE_THICKNESS: f32 = 1.0;
+pub use patachon_core::options::{
+    DEFAULT_GRID_COLOR, DEFAULT_GRID_FILL_COLOR, DEFAULT_GRID_LINE_THICKNESS,
+};
 const SIZE: i32 = IMAGE_SIZE as i32;
 const VIEW: i32 = 768;
 
@@ -558,6 +558,110 @@ impl Pipeline {
                 blank,
                 false,
             ),
+            "checker" => {
+                let rgba = |name| match field(pass, name) {
+                    Some(Field::Color(default)) => color(pass, name, default),
+                    _ => unreachable!("Missing RGBA field {name}"),
+                };
+                let colors = [rgba("color_a"), rgba("color_b")];
+                unsafe {
+                    self.gl.uniform_4_f32_slice(
+                        self.gl
+                            .get_uniform_location(self.node_shader.name, "surface[0]")
+                            .as_ref(),
+                        colors.as_flattened(),
+                    );
+                }
+                draw(
+                    dest,
+                    18,
+                    0,
+                    [n("columns").round(), n("rows").round(), 0.0, 0.0],
+                    z,
+                    blank,
+                    false,
+                )
+            }
+            "brick" => draw(
+                dest,
+                19,
+                choice("pattern"),
+                [
+                    n("columns").round(),
+                    n("rows").round(),
+                    n("mortar"),
+                    n("bevel"),
+                ],
+                z,
+                blank,
+                false,
+            ),
+            "linear_gradient" => {
+                let (s, c) = n("angle").to_radians().sin_cos();
+                draw(
+                    dest,
+                    20,
+                    0,
+                    [c, s, n("width"), n("offset")],
+                    z,
+                    blank,
+                    false,
+                )
+            }
+            "radial_gradient" => draw(
+                dest,
+                21,
+                choice("mode"),
+                [n("x"), n("y"), n("radius"), n("falloff")],
+                [n("angle") / 360.0, 0.0, 0.0, 0.0],
+                blank,
+                false,
+            ),
+            "invert" => draw(
+                dest,
+                22,
+                0,
+                [n("amount"), 0.0, 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "grayscale" => draw(dest, 23, 0, z, z, [input("in"), empty, empty], false),
+            "edge_detect" | "sharpen" => {
+                let edge = pass.kind == "edge_detect";
+                draw(
+                    dest,
+                    if edge { 24 } else { 25 },
+                    0,
+                    [
+                        n("radius"),
+                        n(if edge { "strength" } else { "amount" }),
+                        0.0,
+                        0.0,
+                    ],
+                    z,
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
+            "clamp" | "pow" | "quantize" | "color_space" | "alpha_association" => {
+                let (mode, parameters) = match pass.kind.as_str() {
+                    "clamp" => (0, [n("minimum"), n("maximum"), 0.0, 0.0]),
+                    "pow" => (1, [n("exponent"), 0.0, 0.0, 0.0]),
+                    "quantize" => (2, [n("levels").round() - 1.0, 0.0, 0.0, 0.0]),
+                    "color_space" => (3 + choice("direction"), z),
+                    _ => (5 + choice("direction"), z),
+                };
+                draw(
+                    dest,
+                    26,
+                    mode,
+                    parameters,
+                    z,
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
             "transform" => {
                 let (s, c) = n("angle").to_radians().sin_cos();
                 draw(

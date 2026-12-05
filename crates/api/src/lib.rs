@@ -5,6 +5,7 @@ mod headless;
 mod screenshot;
 
 use image::{ImageEncoder, RgbaImage};
+use patachon_core::options::Options;
 use patachon_core::{Evaluation, Field, Id, Material, NODES, Port, layer_index, spec};
 use patachon_render::{Mesh, Preview};
 use serde_json::{Value, json};
@@ -15,11 +16,15 @@ use std::{
     panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
     ptr,
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
 };
 
 type Result<T> = std::result::Result<T, String>;
 static ID: AtomicU64 = AtomicU64::new(1);
+static OPTIONS_WRITE: Mutex<()> = Mutex::new(());
 thread_local! { static ERROR:RefCell<CString> = RefCell::new(CString::default()); }
 
 pub struct PataGraph {
@@ -107,6 +112,32 @@ fn status(f: impl FnOnce() -> Result<()>) -> i32 {
     call(0, || {
         f()?;
         Ok(1)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pata_app_get_options_json() -> *mut c_char {
+    call(ptr::null_mut(), || {
+        let path = Options::path().map_err(|error| error.to_string())?;
+        let options =
+            Options::load(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+        c_string(serde_json::to_string(&options).map_err(|error| error.to_string())?)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pata_app_set_options_json(patch: *const c_char) -> i32 {
+    status(|| {
+        let patch =
+            serde_json::from_str(unsafe { string(patch)? }).map_err(|error| error.to_string())?;
+        let _guard = OPTIONS_WRITE
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let path = Options::path().map_err(|error| error.to_string())?;
+        Options::load(&path)
+            .and_then(|options| options.patched(patch))
+            .and_then(|options| options.save(&path))
+            .map_err(|error| format!("{}: {error}", path.display()))
     })
 }
 
@@ -287,7 +318,7 @@ pub extern "C" fn pata_nodes_json() -> *mut c_char {
     call(ptr::null_mut(), || {
         c_string(
             json!(NODES.iter().map(|s|json!({
-        "type":s.kind,"title":s.title,"help":s.help(),"inputs":s.inputs,"outputs":["out"],
+        "type":s.kind,"title":s.title,"category":s.category,"help":s.help(),"inputs":s.inputs,"outputs":["out"],
         "variable_inputs":s.kind=="layers"
     })).collect::<Vec<_>>())
             .to_string(),

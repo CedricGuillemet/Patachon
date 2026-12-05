@@ -24,6 +24,8 @@ use crate::Event;
 pub enum Command {
     ListNodeTypes,
     GetGraph,
+    GetAppOptions,
+    SetAppOptions(Value),
     Edit(LiveEdit),
     New,
     Save(PathBuf),
@@ -47,6 +49,7 @@ pub struct Request {
 pub enum Status {
     Listening,
     ClientConnected,
+    Stopped,
     Failed(String),
 }
 
@@ -78,6 +81,18 @@ struct Create {
 struct PublishedRevision {
     id: Id,
     revision: u32,
+}
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct CreateRug {
+    #[schemars(description = "Top-left [x, y] in graph coordinates")]
+    position: [f32; 2],
+    #[schemars(description = "Optional [width, height]; default [420, 260], minimum [120, 72]")]
+    size: Option<[f32; 2]>,
+    #[serde(default)]
+    #[schemars(description = "Markdown to display inside the annotation (up to 64 KiB)")]
+    markdown: String,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -193,9 +208,33 @@ fn tools() -> Vec<ToolEntry> {
         ),
         entry!(
             "get_graph",
-            "Read the live root material, including IDs, positions, parameters, links (each node's inputs), group bodies, published definitions, and material output.",
+            "Read the live root material, including IDs, positions, parameters, links (each node's inputs), Markdown rugs, group bodies, published definitions, and material output.",
             Empty,
             |_| Ok(GetGraph)
+        ),
+        entry!(
+            "get_app_options",
+            "Read all live desktop options (panel visibility, UI colors, the built-in preview mesh and grid settings, and whether the local MCP server is enabled).",
+            Empty,
+            |_| Ok(GetAppOptions)
+        ),
+        ToolEntry {
+            tool: Tool::new(
+                "set_app_options",
+                "Apply and persist a partial patch of desktop options. Omitted fields stay unchanged. Returns the full updated options. This does not affect graph undo history. Setting mcp_enabled to false stops the server after this reply; re-enable it locally or through offline native settings.",
+                Arc::new(patachon_core::options::Options::patch_schema()),
+            ),
+            decode: |patch| Ok(SetAppOptions(patch)),
+        },
+        entry!(
+            "create_rug",
+            "Add a movable Markdown annotation behind the root graph's nodes, in one undo step. Returns the rug ID, separate from node IDs.",
+            CreateRug,
+            |a: CreateRug| Ok(Edit(LiveEdit::CreateRug(patachon_core::Rug {
+                position: a.position,
+                size: a.size.unwrap_or(patachon_core::Rug::DEFAULT_SIZE),
+                markdown: a.markdown
+            })))
         ),
         entry!(
             "create_node",
@@ -336,7 +375,7 @@ pub fn node_types() -> Value {
             inputs = json!(["layer_1"]);
             params.insert("opacity_N".into(), json!({"type":"number", "minimum":0, "maximum":1, "default":1, "description":"Replace N with an available layer number, e.g. opacity_1."}));
         }
-        json!({"type":node.kind, "title":node.title, "description":node.help(),
+        json!({"type":node.kind, "title":node.title, "category":node.category, "description":node.help(),
             "inputs":inputs, "outputs":["out"], "params":params,
             "input_rule":(node.kind == "layers").then_some("Connect layer_1 first. The spare input is always one more than the highest connected layer number.")})
     }).collect::<Vec<_>>()})
@@ -359,7 +398,7 @@ struct Server {
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_instructions("Controls the live Patachon material editor. Inspect list_node_types and get_graph first. Mutations operate on the root material and are individually undoable. Render the output after connecting nodes.")
+            .with_instructions("Controls the live Patachon material editor. Inspect list_node_types and get_graph first. Graph mutations operate on the root material and are individually undoable. Render the output after connecting nodes. Use get_app_options and set_app_options to read or persist desktop preferences outside graph undo history.")
     }
 
     async fn on_initialized(&self, _: NotificationContext<RoleServer>) {
@@ -437,7 +476,10 @@ impl Server {
     }
 }
 
-pub struct Listener(CancellationToken);
+pub struct Listener {
+    shutdown: CancellationToken,
+    drain: CancellationToken,
+}
 
 impl Listener {
     pub fn start(
@@ -446,6 +488,8 @@ impl Listener {
         generation: u64,
     ) -> std::io::Result<Self> {
         let shutdown = CancellationToken::new();
+        let drain = CancellationToken::new();
+        let serve_drain = drain.clone();
         let server = Server {
             events: events.clone(),
             generation,
@@ -459,25 +503,28 @@ impl Listener {
                 let result = tokio::runtime::Builder::new_current_thread()
                     .enable_all()
                     .build()
-                    .and_then(|rt| rt.block_on(serve(server, port)));
-                if let Err(error) = result {
-                    let _ = events.send_event(Event::McpStatus(
-                        generation,
-                        Status::Failed(error.to_string()),
-                    ));
-                }
+                    .and_then(|rt| rt.block_on(serve(server, port, serve_drain)));
+                let status = match result {
+                    Ok(()) => Status::Stopped,
+                    Err(error) => Status::Failed(error.to_string()),
+                };
+                let _ = events.send_event(Event::McpStatus(generation, status));
             })?;
-        Ok(Self(shutdown))
+        Ok(Self { shutdown, drain })
+    }
+
+    pub fn stop_after_response(&self) {
+        self.drain.cancel();
     }
 }
 
 impl Drop for Listener {
     fn drop(&mut self) {
-        self.0.cancel();
+        self.shutdown.cancel();
     }
 }
 
-async fn serve(server: Server, port: NonZeroU16) -> std::io::Result<()> {
+async fn serve(server: Server, port: NonZeroU16, drain: CancellationToken) -> std::io::Result<()> {
     let listener =
         tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, port.get())).await?;
     let token = server.shutdown.clone();
@@ -495,9 +542,17 @@ async fn serve(server: Server, port: NonZeroU16) -> std::io::Result<()> {
         config,
     );
     let router = axum::Router::new().route_service("/mcp", service);
+    // Stop accepting connections without cancelling the in-flight disabling call.
+    let accept =
+        axum::serve(listener, router).with_graceful_shutdown(drain.clone().cancelled_owned());
     tokio::select! {
-        result = axum::serve(listener, router) => result,
+        result = accept => result,
         _ = token.cancelled() => Ok(()),
+        _ = async {
+            drain.cancelled().await;
+            // Bound shutdown when a client keeps an SSE stream open.
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        } => Ok(()),
     }
 }
 

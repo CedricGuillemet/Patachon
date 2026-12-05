@@ -5,5 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+pulldown-cmark = { version = "0.13", default-features = false }
+schemars = "1"
 serde.workspace = true
 serde_json.workspace = true
