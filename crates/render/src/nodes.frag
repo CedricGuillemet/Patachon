@@ -1715,6 +1715,35 @@ vec4 hald_clut() {
     vec3 result=mode==1 ? linear_rgb(graded.rgb) : graded.rgb;
     return vec4(mix(src.rgb,result,p.x*(p.y>0.5 ? graded.a : 1.0)),src.a);
 }
+float mosaic_height(ivec2 at) {
+    vec4 sample_value=texelFetch(b,at,0);
+    return luminance(sample_value.rgb)*sample_value.a;
+}
+vec4 mosaic_warp() {
+    int steps=int(round(p.y));
+    if (steps==0 || p.x<1.0 || p.z<=0.0) return texture(a,uv);
+    const ivec2 offsets[8]=ivec2[8](ivec2(1,0),ivec2(0,1),ivec2(-1,0),ivec2(0,-1),
+        ivec2(1,1),ivec2(-1,1),ivec2(-1,-1),ivec2(1,-1));
+    ivec2 size=textureSize(b,0);
+    ivec2 origin=ivec2(gl_FragCoord.xy), at=origin;
+    float highest=mosaic_height(at);
+    int stride=int(ceil(p.x/float(steps)));
+    for (int step_id=0;step_id<steps;++step_id) {
+        ivec2 best=at;
+        for (int k=0;k<8;++k) {
+            ivec2 next=clamp(at+offsets[k]*stride,ivec2(0),size-1);
+            vec2 delta=vec2(next-origin);
+            if (dot(delta,delta)>p.x*p.x) continue;
+            float value=mosaic_height(next);
+            if (value>highest+0.000001) { highest=value; best=next; }
+        }
+        if (all(equal(best,at))) {
+            if (stride==1) break;
+            stride/=2;
+        } else at=best;
+    }
+    return texture(a,uv+p.z*vec2(at-origin)/vec2(size));
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1854,6 +1883,8 @@ void main() {
         float coarse=luminance(texture(b,uv).rgb);
         float correction=mode==0 ? p.y-coarse : coarse-luminance(src.rgb);
         color=vec4(max(vec3(0.0),src.rgb+correction*p.x),src.a);
+    } else if (op==97) {
+        color=mosaic_warp();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

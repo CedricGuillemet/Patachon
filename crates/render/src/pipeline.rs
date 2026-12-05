@@ -805,6 +805,23 @@ impl Pipeline {
                     )
                 }
             }
+            "mosaic_warp" => {
+                let source = input("in");
+                let driver = if pass.inputs.contains_key("driver") {
+                    input("driver")
+                } else {
+                    source
+                };
+                draw(
+                    dest,
+                    97,
+                    0,
+                    [n("radius"), n("steps"), n("strength"), 0.0],
+                    z,
+                    [source, driver, empty],
+                    false,
+                )
+            }
             "shadow_mask" => {
                 let field = self.mask_distance(input("in"), n("threshold"), false)?;
                 let angle = n("angle").to_radians();

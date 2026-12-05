@@ -1067,6 +1067,17 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "mosaic_warp",
+        title: "Mosaic Warp",
+        category: "Filters",
+        inputs: &["in", "driver"],
+        fields: &[
+            ("radius", "Reach (pixels)", N(24.0, 0.0, 64.0)),
+            ("steps", "Steps", N(8.0, 0.0, 16.0)),
+            ("strength", "Strength", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "shadow_mask",
         title: "Shadow Mask",
         category: "Filters",
@@ -2313,6 +2324,9 @@ impl NodeSpec {
             "region_mapper" => {
                 "Project a copy of the pattern into every Flood Fill region's bounding rectangle."
             }
+            "mosaic_warp" => {
+                "Facet an image by sampling it uphill in a luminance driver. Nearby pixels can converge on the same ridge or peak. With no driver connected it uses the source image."
+            }
             "shadow_mask" => {
                 "Generate only the opaque grayscale shadow mask from an alpha-weighted luminance silhouette. The shifted shadow can have hard or soft edges and is clipped at the image boundary."
             }
@@ -2952,6 +2966,13 @@ impl NodeSpec {
             }
             ("region_mapper", "scale") => {
                 "Pattern size relative to each region, centered in its bounds."
+            }
+            ("mosaic_warp", "radius") => "Maximum search distance from the original pixel.",
+            ("mosaic_warp", "steps") => {
+                "Number of uphill search steps, rounded to an integer. Zero disables the warp."
+            }
+            ("mosaic_warp", "strength") => {
+                "Scale the displacement toward the selected location before sampling the source."
             }
             ("shadow_mask", "distance") => {
                 "Move the shadow by this many pixels, rounded to whole-pixel offsets."

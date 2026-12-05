@@ -1495,6 +1495,46 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def mosaic_warp_regression():
+    graph = patachon.Graph()
+    source = graph.add_node("glsl")
+    graph.set_parameter(source, "source", "vec4 material(vec2 uv){return vec4(uv.x,0,0,0.6);}")
+    warp = graph.add_node("mosaic_warp")
+    graph.set_parameter(warp, "radius", 16)
+    graph.set_parameter(warp, "steps", 8)
+    graph.connect(source, warp, "in")
+
+    def draw(node=warp):
+        return decoded(graph.node_png(node))
+
+    original = draw(source)
+
+    def shifted(frame, x, from_x):
+        actual, expected = frame.getpixel((x, 128)), original.getpixel((from_x, 128))
+        assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
+
+    warped = draw()
+    shifted(warped, 64, 80)
+    shifted(warped, 250, 255)
+    graph.set_parameter(warp, "strength", 0.5)
+    shifted(draw(), 64, 72)
+    graph.set_parameter(warp, "strength", 1)
+    driver = graph.add_node("glsl")
+    graph.set_parameter(driver, "source", (
+        "vec4 material(vec2 uv){float h=1.0-abs(floor(uv.x*256.0)-96.0)/256.0;"
+        "return vec4(vec3(h),1);}"
+    ))
+    graph.connect(driver, warp, "driver")
+    faceted = draw()
+    for x in (88, 94, 96, 98, 104):
+        shifted(faceted, x, 96)
+    graph.set_parameter(driver, "source", "vec4 material(vec2 uv){return vec4(1);}")
+    assert draw().tobytes() == original.tobytes()
+    graph.set_parameter(warp, "steps", 0)
+    graph.set_parameter(driver, "source", "vec4 material(vec2 uv){return vec4(vec3(1.0-uv.x),1);}")
+    assert draw().tobytes() == original.tobytes()
+
+
 def lighting_cancel_regression():
     graph = patachon.Graph()
     source = graph.add_node("glsl")
@@ -1692,6 +1732,7 @@ def regression(work, store):
     ao_cancellation_regression()
     height_frequencies_regression()
     lighting_cancel_regression()
+    mosaic_warp_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

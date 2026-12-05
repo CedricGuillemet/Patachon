@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 103 | 13 | 5 | 124 |
+| Filters | 3 | 104 | 12 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **193** | **129** | **19** | **348** |
+| **Total** | **7** | **194** | **128** | **19** | **348** |
 
 ## Texture generators
 
@@ -316,7 +316,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Flood Fill to Random Grayscale](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/flood-fill-to-random-grayscale) | Now (pass) | Region Color has a grayscale mode with adjustable bias and variation. |
 | [FXAA](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/fxaa) | Now (pass) | FXAA smooths stair-stepped edges with contrast-gated directional sampling in premultiplied linear color; it is not a pixel match for Adobe's implementation. |
 | [Glow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/glow) | Now (pass) | Shape Effect applies a colored fading glow to binary or grayscale luminance masks. |
-| [Mosaic](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/mosaic) | Later | Add a cell/region representation and sample or aggregate within each cell. |
+| [Mosaic](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/mosaic) | Now (pass) | [Mosaic Warp](nodes/mosaic_warp.md) facets the source by tracing bounded uphill steps on a grayscale driver. Flat drivers cause no movement; it does not reproduce Adobe’s warp kernel. |
 | [Multi Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/multi-directional-warp) | Now (pass) | Multi Directional Warp samples opposing directions on one, two, or four axes with Average, Min, and Max modes; no Chain mode. |
 | [Non Uniform Directional Warp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/non-uniform-directional-warp) | Now (pass) | Directional Warp accepts angle and intensity maps and can accumulate fading trails along their displacement field. |
 | [Reaction Diffusion Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/reaction-diffusion-fast) | Now (pass) | Reaction Diffusion runs a bounded Gray-Scott simulation from a luminance seed on the GPU; it uses an original solver. |

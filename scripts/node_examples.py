@@ -18,6 +18,7 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 LIBRARY_EXAMPLES = {
     "ao_cancellation": (None, {"strength": 0.86, "max_gain": 4}),
+    "mosaic_warp": (None, {"radius": 28, "steps": 12}),
     "hald_clut": (("checker", {
         "color_a": [0.11, 0.44, 0.76, 1], "color_b": [0.83, 0.43, 0.13, 1],
     }), {"path": "assets/hald-cinema.png", "amount": 0.9}),
@@ -305,6 +306,16 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "mosaic_warp":
+        driver = add("fractal_noise", {"scale": 9, "seed": 71, "octaves": 2}, [0, 305])
+        color = add("glsl", {"source": (
+            "vec4 material(vec2 uv){return vec4(mix(vec3(.16,.07,.37),"
+            "vec3(.93,.65,.15),uv.x)*(.55+.45*sin(uv.y*7.0)*sin(uv.y*7.0)),1);}"
+        )}, [0, 20])
+        target = add(kind, params, [300, 20])
+        connect(driver, target, "driver")
+        connect(color, target, "in")
+        return target
     if kind == "ao_cancellation":
         ao = add("glsl", {"source": (
             "vec4 material(vec2 uv){float ao=0.28+0.72*smoothstep(0.04,0.42,abs(uv.x-0.5));"

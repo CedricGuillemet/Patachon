@@ -36,6 +36,7 @@
 - [Lighting Cancellation](lighting_cancel.md) — [example JSON](../examples/lighting_cancel.json) · [node](images/lighting_cancel.png) · [graph](images/lighting_cancel-graph.png) · [output](images/lighting_cancel-output.png)
 - [Mask Distance](mask_distance.md) — [example JSON](../examples/mask_distance.json) · [node](images/mask_distance.png) · [graph](images/mask_distance-graph.png) · [output](images/mask_distance-output.png)
 - [Min Max](min_max.md) — [example JSON](../examples/min_max.json) · [node](images/min_max.png) · [graph](images/min_max-graph.png) · [output](images/min_max-output.png)
+- [Mosaic Warp](mosaic_warp.md) — [example JSON](../examples/mosaic_warp.json) · [node](images/mosaic_warp.png) · [graph](images/mosaic_warp-graph.png) · [output](images/mosaic_warp-output.png)
 - [Non-Uniform Blur](nonuniform_blur.md) — [example JSON](../examples/nonuniform_blur.json) · [node](images/nonuniform_blur.png) · [graph](images/nonuniform_blur-graph.png) · [output](images/nonuniform_blur-output.png)
 - [Power](pow.md) — [example JSON](../examples/pow.json) · [node](images/pow.png) · [graph](images/pow-graph.png) · [output](images/pow-output.png)
 - [Quantize](quantize.md) — [example JSON](../examples/quantize.json) · [node](images/quantize.png) · [graph](images/quantize-graph.png) · [output](images/quantize-output.png)
