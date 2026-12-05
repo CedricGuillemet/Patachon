@@ -99,6 +99,19 @@ vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     if (mode==5) return max(a_rgb-b_rgb,vec3(0));
     if (mode==6) return min(a_rgb,b_rgb);
     if (mode==7) return max(a_rgb,b_rgb);
+    if (mode>=8 && mode<=11) {
+        vec3 x=clamp(a_rgb,0.0,1.0), y=clamp(b_rgb,0.0,1.0);
+        if (mode==8) {
+            vec3 burn=1.0-clamp((1.0-x)/max(y,vec3(0.000001)),0.0,1.0);
+            return mix(burn,vec3(1),greaterThanEqual(x,vec3(1)));
+        }
+        if (mode==9) {
+            vec3 dodge=clamp(x/max(1.0-y,vec3(0.000001)),0.0,1.0);
+            return mix(dodge,vec3(0),lessThanEqual(x,vec3(0)));
+        }
+        if (mode==10) return abs(x-y);
+        return max(x+y-1.0,vec3(0));
+    }
     return b_rgb;
 }
 float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
@@ -227,7 +240,33 @@ void main() {
         else if (mode==4) rgb=srgb(rgb);
         else if (mode==5) rgb*=src.a;
         else if (mode==6) rgb=src.a>0.0 ? rgb/src.a : vec3(0);
+        else if (mode==7) rgb=clamp((rgb-0.5)*p.x+0.5+p.y,0.0,1.0);
         color=vec4(rgb,src.a);
+    } else if (op==27) {
+        color=texture(a,uv);
+        if (mode==1 && has_mask!=0) {
+            vec4 mask=texture(b,uv);
+            color.a=clamp(luminance(mask.rgb)*mask.a,0.0,1.0);
+        } else if (mode>=2) {
+            vec3 n=2.0*color.rgb-1.0;
+            if (mode==2) n=normal_or(n,vec3(0,0,1));
+            if (mode==3 || mode==5) n.x=-n.x;
+            if (mode==4 || mode==5) n.y=-n.y;
+            color.rgb=0.5+0.5*n;
+        }
+    } else if (op==28) {
+        vec2 pos=uv;
+        if (mode==0) pos.x=min(uv.x,1.0-uv.x);
+        else if (mode==1) pos.x=max(uv.x,1.0-uv.x);
+        else if (mode==2) pos.y=min(uv.y,1.0-uv.y);
+        else if (mode==3) pos.y=max(uv.y,1.0-uv.y);
+        else {
+            vec2 d=uv-p.xy;
+            float angle=-p.w*(1.0-smoothstep(0.0,p.z,length(d)));
+            float s=sin(angle), c=cos(angle);
+            pos=p.xy+mat2(c,s,-s,c)*d;
+        }
+        color=any(lessThan(pos,vec2(0))) || any(greaterThan(pos,vec2(1))) ? vec4(0) : texture(a,pos);
     } else if (op==3) {
         vec4 src=texture(a,uv);
         float v=luminance(src.rgb)*src.a;

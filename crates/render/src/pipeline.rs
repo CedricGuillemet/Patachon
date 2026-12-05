@@ -662,6 +662,64 @@ impl Pipeline {
                     false,
                 )
             }
+            "contrast_luminosity" => draw(
+                dest,
+                26,
+                7,
+                [n("contrast"), n("luminosity"), 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "switch" => draw(
+                dest,
+                27,
+                0,
+                z,
+                z,
+                [
+                    input(if choice("source") == 0 { "a" } else { "b" }),
+                    empty,
+                    empty,
+                ],
+                false,
+            ),
+            "alpha_merge" => draw(
+                dest,
+                27,
+                1,
+                z,
+                z,
+                [input("in"), input("alpha"), empty],
+                pass.inputs.contains_key("alpha"),
+            ),
+            "normal_adjust" => draw(
+                dest,
+                27,
+                2 + choice("operation"),
+                z,
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "mirror" => draw(
+                dest,
+                28,
+                choice("source"),
+                z,
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "swirl" => draw(
+                dest,
+                28,
+                4,
+                [n("x"), n("y"), n("radius"), n("angle").to_radians()],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
             "transform" => {
                 let (s, c) = n("angle").to_radians().sin_cos();
                 draw(

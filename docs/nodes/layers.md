@@ -10,5 +10,5 @@ Composite ordered inputs back to front using one blend mode and independent laye
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
-| `blend` | choice | `"Normal"` | RGB operation applied where the base and top images overlap. Choices: `Normal`, `Multiply`, `Screen`, `Add`, `Overlay`, `Subtract`, `Min`, `Max`. |
+| `blend` | choice | `"Normal"` | RGB operation applied where the base and top images overlap. Choices: `Normal`, `Multiply`, `Screen`, `Add`, `Overlay`, `Subtract`, `Min`, `Max`, `Color Burn`, `Color Dodge`, `Difference`, `Linear Burn`. |
 | `opacity_N` | number | `1.0` | Coverage multiplier for this input layer. |

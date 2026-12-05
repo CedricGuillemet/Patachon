@@ -121,6 +121,59 @@ def library_regression():
     graph.set_parameter(swatch, "color", [1, 0.5, 0.25, 0])
     assert pixel(unpremultiply) == (0, 0, 0, 0)
 
+    base = add("solid", color=[0.25, 0.5, 0.75, 1])
+    top = add("solid", color=[0.5, 0.25, 0.75, 1])
+    contrast = add("contrast_luminosity", contrast=2, luminosity=0.1)
+    graph.connect(base, contrast, "in")
+    near(contrast, (26, 153, 255, 255))
+
+    switch = add("switch", source="B")
+    graph.connect(base, switch, "a")
+    assert pixel(switch) == (0, 0, 0, 0)
+    graph.connect(top, switch, "b")
+    assert pixel(switch) == pixel(top)
+    graph.set_parameter(switch, "source", "A")
+    assert pixel(switch) == pixel(base)
+
+    alpha = add("alpha_merge")
+    graph.connect(base, alpha, "in")
+    assert pixel(alpha) == pixel(base)
+    mask = add("solid", color=[0.5, 0.5, 0.5, 0.5])
+    graph.connect(mask, alpha, "alpha")
+    near(alpha, (64, 128, 191, 64))
+
+    normal = add("normal_adjust")
+    encoded = add("solid", color=[0.5, 0.5, 0.5, 0.5])
+    graph.connect(encoded, normal, "in")
+    near(normal, (128, 128, 255, 128))
+    graph.connect(base, normal, "in")
+    graph.set_parameter(normal, "operation", "Invert X and Y")
+    near(normal, (191, 128, 191, 255))
+
+    ramp = add("linear_gradient")
+    mirror = add("mirror")
+    swirl = add("swirl", radius=0.42, angle=180)
+    graph.connect(ramp, mirror, "in")
+    graph.connect(ramp, swirl, "in")
+    original = render(ramp)
+    mirrored = render(mirror)
+    assert mirrored.getpixel((64, 128)) == mirrored.getpixel((191, 128)) == original.getpixel((64, 128))
+    twisted = render(swirl)
+    assert twisted.getpixel((0, 0)) == original.getpixel((0, 0))
+    assert abs(twisted.getpixel((96, 128))[0] - original.getpixel((96, 128))[0]) > 30
+
+    blend = add("blend")
+    graph.connect(base, blend, "base")
+    graph.connect(top, blend, "top")
+    for mode, rgb in {
+        "Color Burn": (0, 0, 170),
+        "Color Dodge": (128, 170, 255),
+        "Difference": (64, 64, 0),
+        "Linear Burn": (0, 0, 128),
+    }.items():
+        graph.set_parameter(blend, "blend", mode)
+        near(blend, (*rgb, 255))
+
 
 def regression(work, store):
     fixture = image_fixture(work)

@@ -6,6 +6,7 @@
 - [Blur](blur.md)
 - [Clamp](clamp.md) — [example JSON](../examples/clamp.json) · [node](images/clamp.png) · [graph](images/clamp-graph.png) · [output](images/clamp-output.png)
 - [Color Space](color_space.md) — [example JSON](../examples/color_space.json) · [node](images/color_space.png) · [graph](images/color_space-graph.png) · [output](images/color_space-output.png)
+- [Contrast / Luminosity](contrast_luminosity.md) — [example JSON](../examples/contrast_luminosity.json) · [node](images/contrast_luminosity.png) · [graph](images/contrast_luminosity-graph.png) · [output](images/contrast_luminosity-output.png)
 - [Edge Detect](edge_detect.md) — [example JSON](../examples/edge_detect.json) · [node](images/edge_detect.png) · [graph](images/edge_detect-graph.png) · [output](images/edge_detect-output.png)
 - [Grayscale](grayscale.md) — [example JSON](../examples/grayscale.json) · [node](images/grayscale.png) · [graph](images/grayscale-graph.png) · [output](images/grayscale-output.png)
 - [Invert](invert.md) — [example JSON](../examples/invert.json) · [node](images/invert.png) · [graph](images/invert-graph.png) · [output](images/invert-output.png)

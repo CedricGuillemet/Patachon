@@ -33,15 +33,35 @@ LIBRARY_EXAMPLES = {
     "alpha_association": (("glsl", {"source": (
         "vec4 material(vec2 uv) { return vec4(0.95, 0.55, 0.24, uv.x); }"
     )}), {"direction": "Straight to premultiplied"}),
+    "contrast_luminosity": (("linear_gradient", {"angle": 30}), {"contrast": 1.65, "luminosity": -0.08}),
+    "switch": (None, {"source": "B"}),
+    "alpha_merge": (("checker", {"color_a": [0.03, 0.3, 0.8, 1], "color_b": [1, 0.4, 0.06, 1]}), {}),
+    "normal_adjust": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(vec2(0.3) + uv * 0.4, 0.65, 1); }"
+    )}), {"operation": "Normalize"}),
+    "mirror": (("shape", {"shape": "Heart", "width": 0.46, "height": 0.54, "x": 0.28}), {}),
+    "swirl": (("checker", {"columns": 8, "rows": 8}), {"radius": 0.49, "angle": 235}),
+    "blend": (None, {"blend": "Difference"}),
 }
 
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
-    source = add(*upstream, [0, 20]) if upstream else None
-    target = add(kind, params, [236 if upstream else 0, 20])
-    if source is not None:
-        connect(source, target, "in")
+    inputs = [("in", *upstream)] if upstream else []
+    if kind == "switch":
+        inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
+    elif kind == "alpha_merge":
+        inputs.append(("alpha", "radial_gradient", {"radius": 0.6}))
+    elif kind == "blend":
+        inputs.extend([
+            ("base", "checker", {"columns": 6, "rows": 6, "color_a": [0.4, 0.05, 0.12, 1]}),
+            ("top", "linear_gradient", {"angle": 24}),
+        ])
+    sources = [(port, add(source, settings, [0, 20 + 215 * i]))
+               for i, (port, source, settings) in enumerate(inputs)]
+    target = add(kind, params, [236 if sources else 0, 20])
+    for port, source in sources:
+        connect(source, target, port)
     return target
 
 
@@ -59,7 +79,7 @@ def image_fixture(directory: Path) -> Path:
 def example(kind: str, fixture: Path):
     graph = patachon.Graph()
 
-    if kind in LIBRARY_EXAMPLES:
+    if kind in LIBRARY_EXAMPLES and kind != "blend":
         def add(kind, params, position):
             node = graph.add_node(kind, *position)
             for key, value in params.items():

@@ -61,7 +61,18 @@ pub struct NodeSpec {
 use Field::{Boolean, Choice as C, Color, Color3, Number as N, Text, Vector3};
 pub const DEFAULT_GLSL: &str = "vec4 material(vec2 uv) {\n    return vec4(uv, 0.4, 1.0);\n}\n";
 pub const BLENDS: &[&str] = &[
-    "Normal", "Multiply", "Screen", "Add", "Overlay", "Subtract", "Min", "Max",
+    "Normal",
+    "Multiply",
+    "Screen",
+    "Add",
+    "Overlay",
+    "Subtract",
+    "Min",
+    "Max",
+    "Color Burn",
+    "Color Dodge",
+    "Difference",
+    "Linear Burn",
 ];
 const LEGACY_NODES: &[NodeSpec] = &[
     NodeSpec {
@@ -354,6 +365,64 @@ pub const NODES: &[NodeSpec] = &[
         )],
     },
     NodeSpec {
+        kind: "contrast_luminosity",
+        title: "Contrast / Luminosity",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("contrast", "Contrast", N(1.0, 0.0, 4.0)),
+            ("luminosity", "Luminosity", N(0.0, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "switch",
+        title: "Switch",
+        category: "Compositing",
+        inputs: &["a", "b"],
+        fields: &[("source", "Source", C(0, &["A", "B"]))],
+    },
+    NodeSpec {
+        kind: "alpha_merge",
+        title: "Alpha Merge",
+        category: "Compositing",
+        inputs: &["in", "alpha"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "normal_adjust",
+        title: "Normal Adjust",
+        category: "Material",
+        inputs: &["in"],
+        fields: &[(
+            "operation",
+            "Operation",
+            C(0, &["Normalize", "Invert X", "Invert Y", "Invert X and Y"]),
+        )],
+    },
+    NodeSpec {
+        kind: "mirror",
+        title: "Mirror",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[(
+            "source",
+            "Keep side",
+            C(0, &["Left", "Right", "Bottom", "Top"]),
+        )],
+    },
+    NodeSpec {
+        kind: "swirl",
+        title: "Swirl",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("x", "Center X", N(0.5, 0.0, 1.0)),
+            ("y", "Center Y", N(0.5, 0.0, 1.0)),
+            ("radius", "Radius", N(0.5, 0.01, 1.5)),
+            ("angle", "Angle", N(180.0, -720.0, 720.0)),
+        ],
+    },
+    NodeSpec {
         kind: "solid",
         title: "Solid Color",
         category: "Generators",
@@ -582,6 +651,24 @@ impl NodeSpec {
                 "Filter a texture in straight alpha using a box, Gaussian, or directional kernel."
             }
             "threshold" => "Convert input luminance into a hard or smoothly ramped mask.",
+            "contrast_luminosity" => {
+                "Scale linear RGB around middle gray, apply a brightness offset, and clamp to [0, 1]. Preserves alpha."
+            }
+            "switch" => {
+                "Output exactly one of two inputs. An unconnected selected input is transparent."
+            }
+            "alpha_merge" => {
+                "Keep straight RGB from the color input and replace its alpha with the mask input's linear luminance times coverage. Without a mask, keep the original alpha."
+            }
+            "normal_adjust" => {
+                "Renormalize an RGB-encoded tangent-space normal or flip its X and/or Y direction. Preserves alpha."
+            }
+            "mirror" => {
+                "Copy one half of the image into the other by reflecting about the UV midpoint."
+            }
+            "swirl" => {
+                "Twist the input in a circular region. The rotation decreases smoothly to zero at the radius."
+            }
             "solid" => "Fill the texture with a constant linear RGBA color.",
             "multiply" => "Multiply RGB by a top texture, using its alpha as coverage.",
             "blend" => {
@@ -605,6 +692,21 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("contrast_luminosity", "contrast") => {
+                "Scale around 0.5. One leaves contrast unchanged; zero flattens it."
+            }
+            ("contrast_luminosity", "luminosity") => "RGB offset to apply after changing contrast.",
+            ("switch", "source") => "Choose the input to forward to the output.",
+            ("normal_adjust", "operation") => {
+                "Decode, adjust, then encode a tangent-space vector. Normalize maps near-zero vectors to +Z; flips leave the other components unchanged."
+            }
+            ("mirror", "source") => {
+                "Choose which half remains unchanged; the opposite half is reflected from it."
+            }
+            ("swirl", "radius") => "Distance in UV units beyond which the image is unchanged.",
+            ("swirl", "angle") => {
+                "Counterclockwise rotation in degrees at the center; negative angles twist clockwise."
+            }
             ("shape", "shape") => {
                 "Signed distance shape to draw. Unequal dimensions stretch the shape."
             }
