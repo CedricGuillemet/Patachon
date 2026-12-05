@@ -23,6 +23,7 @@
 - [Gradient Map](gradient_map.md) — [example JSON](../examples/gradient_map.json) · [node](images/gradient_map.png) · [graph](images/gradient_map-graph.png) · [output](images/gradient_map-output.png)
 - [Grayscale](grayscale.md) — [example JSON](../examples/grayscale.json) · [node](images/grayscale.png) · [graph](images/grayscale-graph.png) · [output](images/grayscale-output.png)
 - [HDR Range Viewer](hdr_viewer.md) — [example JSON](../examples/hdr_viewer.json) · [node](images/hdr_viewer.png) · [graph](images/hdr_viewer-graph.png) · [output](images/hdr_viewer-output.png)
+- [Hald CLUT](hald_clut.md) — [example JSON](../examples/hald_clut.json) · [node](images/hald_clut.png) · [graph](images/hald_clut-graph.png) · [output](images/hald_clut-output.png)
 - [Highpass](highpass.md) — [example JSON](../examples/highpass.json) · [node](images/highpass.png) · [graph](images/highpass-graph.png) · [output](images/highpass-output.png)
 - [Histogram Range](histogram_range.md) — [example JSON](../examples/histogram_range.json) · [node](images/histogram_range.png) · [graph](images/histogram_range-graph.png) · [output](images/histogram_range-output.png)
 - [Histogram Scan](histogram_scan.md) — [example JSON](../examples/histogram_scan.json) · [node](images/histogram_scan.png) · [graph](images/histogram_scan-graph.png) · [output](images/histogram_scan-output.png)

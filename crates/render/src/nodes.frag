@@ -1690,6 +1690,31 @@ float plasma() {
     float valley=abs(field)/p.w;
     return 1.0-exp(-valley*valley);
 }
+vec4 hald_texel(ivec3 coord, int side, int width) {
+    // Native PNG rows are uploaded top-first, unlike a graph texture.
+    int index=coord.x+side*(coord.y+side*coord.z);
+    return texelFetch(b,ivec2(index%width,index/width),0);
+}
+vec4 hald_clut() {
+    vec4 src=texture(a,uv);
+    if (has_mask==0 || p.x<=0.0) return src;
+    int width=textureSize(b,0).x;
+    int level=int(round(pow(float(width),1.0/3.0)));
+    int side=level*level;
+    vec3 rgb=clamp(src.rgb,0.0,1.0);
+    vec3 point=(mode==1 ? srgb(rgb) : rgb)*float(side-1);
+    ivec3 lo=ivec3(floor(point)), hi=min(lo+1,ivec3(side-1));
+    vec3 f=fract(point);
+    vec4 z0=mix(
+        mix(hald_texel(lo,side,width),hald_texel(ivec3(hi.x,lo.yz),side,width),f.x),
+        mix(hald_texel(ivec3(lo.x,hi.y,lo.z),side,width),hald_texel(ivec3(hi.xy,lo.z),side,width),f.x),f.y);
+    vec4 z1=mix(
+        mix(hald_texel(ivec3(lo.xy,hi.z),side,width),hald_texel(ivec3(hi.x,lo.y,hi.z),side,width),f.x),
+        mix(hald_texel(ivec3(lo.x,hi.yz),side,width),hald_texel(hi,side,width),f.x),f.y);
+    vec4 graded=mix(z0,z1,f.z);
+    vec3 result=mode==1 ? linear_rgb(graded.rgb) : graded.rgb;
+    return vec4(mix(src.rgb,result,p.x*(p.y>0.5 ? graded.a : 1.0)),src.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1796,6 +1821,8 @@ void main() {
         color=vec4(vec3(blue_noise()),1);
     } else if (op==91) {
         color=vec4(vec3(plasma()),1);
+    } else if (op==92) {
+        color=hald_clut();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

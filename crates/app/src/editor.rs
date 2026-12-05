@@ -1927,17 +1927,20 @@ impl Editor {
         if ui.is_item_deactivated() {
             self.history.commit(&self.doc);
         }
-        if node.kind == "file"
+        if matches!(node.kind.as_str(), "file" | "hald_clut")
             && key == "path"
             && ui.small_button("Browse...")
-            && let Some(file) = rfd::FileDialog::new()
-                .add_filter(
+            && let Some(file) = if node.kind == "hald_clut" {
+                rfd::FileDialog::new().add_filter("Hald PNG", &["png"])
+            } else {
+                rfd::FileDialog::new().add_filter(
                     "Images",
                     &[
                         "png", "jpg", "jpeg", "bmp", "tga", "gif", "tif", "tiff", "webp",
                     ],
                 )
-                .pick_file()
+            }
+            .pick_file()
         {
             let value = file
                 .strip_prefix(self.document_directory())

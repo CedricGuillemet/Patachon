@@ -17,6 +17,9 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "hald_clut": (("checker", {
+        "color_a": [0.11, 0.44, 0.76, 1], "color_b": [0.83, 0.43, 0.13, 1],
+    }), {"path": "assets/hald-cinema.png", "amount": 0.9}),
     "caustics": (("glsl", {"source": (
         "vec4 material(vec2 uv) { vec2 p=6.2831853*uv; "
         "float h=0.5+0.19*cos(3.0*p.x+0.55*sin(2.0*p.y))"
@@ -507,6 +510,8 @@ def example(kind: str, fixture: Path):
         def add(kind, params, position):
             node = graph.add_node(kind, *position)
             for key, value in params.items():
+                if kind == "hald_clut" and key == "path":
+                    value = str(Path(__file__).resolve().parents[1] / "docs" / "examples" / value)
                 graph.set_parameter(node, key, value)
             return node
 

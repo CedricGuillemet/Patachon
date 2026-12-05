@@ -1473,6 +1473,67 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def hald_regression(work):
+    graph = patachon.Graph()
+    source = graph.add_node("solid")
+    lut = graph.add_node("hald_clut")
+    graph.connect(source, lut, "in")
+    graph.set_parameter(source, "color", [0.2, 0.4, 0.7, 0.6])
+
+    def pixel(expected):
+        actual = decoded(graph.node_png(lut)).getpixel((128, 128))
+        assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
+
+    pixel((51, 102, 179, 153))
+    for name, mapping, expected in (
+        ("identity", lambda r, g, b: (r, g, b, 255), (51, 102, 179, 153)),
+        ("permuted", lambda r, g, b: (b, 255-r, g, 85), (179, 204, 102, 153)),
+    ):
+        image = Image.new("RGBA", (8, 8))
+        image.putdata([mapping(r, g, b) for b in range(0, 256, 85)
+                       for g in range(0, 256, 85) for r in range(0, 256, 85)])
+        path = work / f"hald-{name}.png"
+        image.save(path)
+        graph.set_parameter(lut, "path", str(path.resolve()))
+        pixel(expected)
+    graph.set_parameter(lut, "alpha_weight", True)
+    pixel((94, 136, 153, 153))
+    graph.set_parameter(lut, "alpha_weight", False)
+    graph.set_parameter(lut, "color_space", "sRGB")
+    pixel((179, 58, 102, 153))
+    graph.set_parameter(lut, "color_space", "Linear")
+
+    # At level 16, the red axis spans every byte and one blue slice fills 16 rows.
+    path = work / "hald-level16.png"
+    row = b"".join(bytes((r, g)) for g in range(256) for r in range(256))
+    data = bytearray(4096 * 4096 * 3)
+    data[::3] = row[::2] * 256
+    data[1::3] = row[1::2] * 256
+    data[2::3] = b"".join(bytes((b,)) * (256 * 256) for b in range(256))
+    Image.frombytes("RGB", (4096, 4096), bytes(data)).save(path)
+    graph.set_parameter(lut, "path", str(path.resolve()))
+    pixel((51, 102, 179, 153))
+
+    path = work / "hald-16bit.png"
+    Image.frombytes("I;16", (8, 8), b"\x80\x00" * 64).save(path)
+    graph.set_parameter(lut, "path", str(path.resolve()))
+    exposure = graph.add_node("exposure")
+    graph.set_parameter(exposure, "stops", 8)
+    graph.connect(lut, exposure, "in")
+    actual = decoded(graph.node_png(exposure)).getpixel((128, 128))
+    assert all(abs(a - b) <= 1 for a, b in zip(actual, (128, 128, 128, 153))), actual
+
+    invalid = work / "hald-invalid.png"
+    Image.new("RGB", (9, 9)).save(invalid)
+    for path, error in ((invalid, "square level"), (work / "absent.png", "absent.png")):
+        graph.set_parameter(lut, "path", str(path.resolve()))
+        graph.node_png(lut)
+        assert error in str(graph.diagnostics()["render"])
+    graph.set_parameter(lut, "path", "")
+    pixel((51, 102, 179, 153))
+    assert not graph.diagnostics()["render"]
+
+
 def regression(work, store):
     fixture = image_fixture(work)
     registry = patachon.nodes()
@@ -1493,6 +1554,7 @@ def regression(work, store):
             assert graph.screenshot_png(bounds) != graph.screenshot_png(bounds, show_input_names=False)
 
     library_regression()
+    hald_regression(work)
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

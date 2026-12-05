@@ -40,6 +40,13 @@ def mcp_example(client, kind, path, output):
         client.call("connect", {"source": socket(source, output), "destination": socket(target, slot)})
 
     client.call("new_graph")
+    if kind == "hald_clut":
+        with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".json", delete=False) as draft:
+            draft_path = Path(draft.name)
+        try:
+            client.call("save", {"path": str(draft_path.resolve())})
+        finally:
+            draft_path.unlink()
     node = library_example(kind, add, connect)
     port = primary_output(kind)
     client.call("set_output", socket(node, port))
@@ -137,6 +144,16 @@ def generate(markdown: Path, mcp_url=None, mcp_kinds=()):
                 lines += [
                     "## Example", "",
                     f"[Open the editable example graph](../examples/{kind}.json) in Patachon.", "",
+                ]
+                if kind == "hald_clut":
+                    lines += [
+                        "Keep the [example LUT](../examples/assets/hald-cinema.png) at "
+                        "`assets/hald-cinema.png` relative to the graph. The node reads 8- and "
+                        "16-bit PNG lookup tables and interpolates between eight lattice entries "
+                        "with red varying fastest. Lookup coordinates clamp to 0–1. A missing "
+                        "or malformed table blocks evaluation; an empty path bypasses grading.", "",
+                    ]
+                lines += [
                     f"![Example graph for {title}](images/{kind}-graph.png)", "",
                     f"![Rendered output from {title}](images/{kind}-output.png)", "",
                 ]

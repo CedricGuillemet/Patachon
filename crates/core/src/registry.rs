@@ -2043,6 +2043,18 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "hald_clut",
+        title: "Hald CLUT",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("path", "Hald PNG path", Text("")),
+            ("color_space", "LUT color space", C(0, &["Linear", "sRGB"])),
+            ("amount", "Intensity", N(1.0, 0.0, 1.0)),
+            ("alpha_weight", "Use LUT alpha", Boolean(false)),
+        ],
+    },
+    NodeSpec {
         kind: "file",
         title: "File",
         category: "Sources",
@@ -2615,6 +2627,9 @@ impl NodeSpec {
             }
             "interpolate" => {
                 "Interpolate two colors in the selected color space. A connected mask overrides the factor."
+            }
+            "hald_clut" => {
+                "Grade RGB using a lossless Hald PNG without resizing the lookup table. Supports square level 2 to 16 Hald images (8 to 4096 pixels per side) and preserves the input image's alpha."
             }
             "file" => {
                 "Load PNG, JPEG, BMP, TGA, GIF (first frame), TIFF, or WebP as a linear RGBA texture. Relative paths resolve from the material file."
@@ -3683,6 +3698,16 @@ impl NodeSpec {
                 "Amount of B, from zero (A) to one (B), when no mask is connected."
             }
             ("file", "path") => "Absolute path or location relative to the saved graph.",
+            ("hald_clut", "path") => {
+                "Hald PNG path relative to the saved graph, or an absolute path. Empty keeps the input unchanged."
+            }
+            ("hald_clut", "color_space") => {
+                "Match the LUT's RGB encoding. sRGB encodes the lookup coordinates and decodes the interpolated result; alpha remains linear."
+            }
+            ("hald_clut", "amount") => "Mix between the input and graded linear RGB.",
+            ("hald_clut", "alpha_weight") => {
+                "Multiply the intensity by the interpolated alpha from the LUT."
+            }
             ("file", "fit") => {
                 "Stretch fills the square, Expand preserves ratio and crops, Fit adds opaque black bars."
             }

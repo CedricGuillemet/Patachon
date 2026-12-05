@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 98 | 18 | 5 | 124 |
+| Filters | 3 | 99 | 17 | 5 | 124 |
 | Material filters | 0 | 14 | 20 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **187** | **135** | **19** | **348** |
+| **Total** | **7** | **188** | **134** | **19** | **348** |
 
 ## Texture generators
 
@@ -229,7 +229,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Convert To Linear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/convert-to-linear) | Now (pass) | Color Space decodes sRGB RGB samples to linear values and preserves alpha. |
 | [Convert to sRGB](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/convert-to-srgb) | Now (pass) | Color Space encodes linear RGB samples to sRGB and preserves alpha. |
 | [Grayscale Conversion Advanced](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/grayscale-conversion-advanced) | Now (pass) | Grayscale offers HSL desaturation, Rec. 709 luma, average, maximum, and minimum while preserving alpha. |
-| [Hald CLUT](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/hald-clut) | Later | Needs a resolution-preserving LUT resource: the documented 4096 × 4096 table loses its lattice when a File node resamples it to the 256 × 256 graph target. |
+| [Hald CLUT](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/hald-clut) | Now (pass) | [Hald CLUT](nodes/hald_clut.md) reads 8- or 16-bit level 2–16 PNGs at native resolution and interpolates in linear or sRGB space, with optional LUT-alpha weighting. Uses a file path, not a graph texture port. |
 | [HDR Range Viewer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/hdr-range-viewer) | Now (pass) | HDR Range Viewer highlights negative and above-one channels before the output preview clamps them to 8-bit. |
 | [Height Map Frequencies Mapper](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/height-map-frequencies-mapper) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
 | [Highpass](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/highpass) | Now (pass) | Highpass subtracts a separable Gaussian low-frequency component from RGB or luminance. |

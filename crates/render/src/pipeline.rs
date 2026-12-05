@@ -39,6 +39,7 @@ pub struct Diagnostic {
 enum Asset {
     File {
         path: PathBuf,
+        is_lut: bool,
         result: Result<Texture, String>,
     },
     Shader {
@@ -468,13 +469,14 @@ impl Pipeline {
         let live: BTreeSet<_> = plan
             .passes
             .iter()
-            .filter(|p| matches!(p.kind.as_str(), "glsl" | "file"))
+            .filter(|p| matches!(p.kind.as_str(), "glsl" | "file" | "hald_clut"))
             .map(|p| &p.key)
             .collect();
         self.assets.retain(|key, _| live.contains(key));
         self.diagnostics.clear();
         for pass in &plan.passes {
-            if pass.kind == "file" {
+            if matches!(pass.kind.as_str(), "file" | "hald_clut") {
+                let is_lut = pass.kind == "hald_clut";
                 let path = value(pass, "path")
                     .and_then(|v| v.as_str())
                     .unwrap_or_default();
@@ -483,11 +485,21 @@ impl Pipeline {
                     continue;
                 }
                 let path = base.join(path);
-                if !matches!(self.assets.get(&pass.key), Some(Asset::File { path: old, .. }) if old == &path)
+                if !matches!(self.assets.get(&pass.key), Some(Asset::File { path: old, is_lut: old_kind, .. }) if old == &path && *old_kind == is_lut)
                 {
-                    let result = load_file(&self.gl, &path);
-                    self.assets
-                        .insert(pass.key.clone(), Asset::File { path, result });
+                    let result = if is_lut {
+                        load_hald(&self.gl, &path)
+                    } else {
+                        load_file(&self.gl, &path)
+                    };
+                    self.assets.insert(
+                        pass.key.clone(),
+                        Asset::File {
+                            path,
+                            is_lut,
+                            result,
+                        },
+                    );
                     files_changed = true;
                 }
                 if let Some(Asset::File {
@@ -2633,6 +2645,27 @@ impl Pipeline {
                 [input("a"), input("b"), input("mask")],
                 pass.inputs.contains_key("mask"),
             ),
+            "hald_clut" => {
+                let lut = match self.assets.get(&pass.key) {
+                    Some(Asset::File {
+                        result: Ok(texture),
+                        ..
+                    }) => Some(texture.name),
+                    _ => None,
+                };
+                let alpha_weight = value(pass, "alpha_weight")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false);
+                draw(
+                    dest,
+                    92,
+                    choice("color_space"),
+                    [n("amount"), f32::from(alpha_weight), 0.0, 0.0],
+                    z,
+                    [input("in"), lut.unwrap_or(empty), empty],
+                    lut.is_some(),
+                )
+            }
             "file" => {
                 let source = match self.assets.get(&pass.key) {
                     Some(Asset::File {
@@ -3239,6 +3272,72 @@ fn load_file(gl: &Rc<glow::Context>, path: &Path) -> Result<Texture, String> {
     }
 }
 
+fn load_hald(gl: &Rc<glow::Context>, path: &Path) -> Result<Texture, String> {
+    use image::{ColorType, ImageDecoder, ImageFormat, ImageReader};
+    let load = || -> Result<Texture, String> {
+        let reader = ImageReader::open(path)
+            .and_then(ImageReader::with_guessed_format)
+            .map_err(|e| e.to_string())?;
+        if reader.format() != Some(ImageFormat::Png) {
+            return Err("Hald lookup table is not a PNG".into());
+        }
+        let decoder = reader.into_decoder().map_err(|e| e.to_string())?;
+        let (width, height) = decoder.dimensions();
+        if width != height || !(2u32..=16).any(|level| level.pow(3) == width) {
+            return Err(format!(
+                "Expected a square level 2–16 Hald PNG, got {width} × {height}"
+            ));
+        }
+        let size = width as i32;
+        let max = unsafe { gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) };
+        if size > max {
+            return Err(format!(
+                "Hald PNG exceeds this GPU's {max}-pixel texture limit"
+            ));
+        }
+        let depth = decoder.color_type();
+        let image = image::DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
+        let texture = unsafe {
+            if matches!(
+                depth,
+                ColorType::Rgb16 | ColorType::Rgba16 | ColorType::L16 | ColorType::La16
+            ) {
+                let pixels = image.into_rgba16();
+                let data = std::slice::from_raw_parts(
+                    pixels.as_raw().as_ptr().cast::<u8>(),
+                    pixels.as_raw().len() * 2,
+                );
+                upload_texture(
+                    gl,
+                    size,
+                    size,
+                    Some(data),
+                    glow::RGBA16,
+                    glow::UNSIGNED_SHORT,
+                )
+            } else {
+                let pixels = image.into_rgba8();
+                upload_texture(
+                    gl,
+                    size,
+                    size,
+                    Some(pixels.as_raw()),
+                    glow::RGBA8,
+                    glow::UNSIGNED_BYTE,
+                )
+            }
+        }?;
+        let status = unsafe { gl.get_error() };
+        if status != glow::NO_ERROR {
+            return Err(format!(
+                "Could not upload Hald texture (OpenGL 0x{status:x})"
+            ));
+        }
+        Ok(texture)
+    };
+    load().map_err(|error| format!("{}: {error}", path.display()))
+}
+
 fn cube() -> Vec<[f32; 8]> {
     let mut result = Vec::new();
     for (n, right, up) in [
@@ -3352,6 +3451,22 @@ unsafe fn rectangular_texture(
     pixel: Option<&[u8]>,
     format: u32,
 ) -> Result<Texture, String> {
+    let pixel_type = if pixel.is_some() {
+        glow::UNSIGNED_BYTE
+    } else {
+        glow::FLOAT
+    };
+    unsafe { upload_texture(gl, width, height, pixel, format, pixel_type) }
+}
+
+unsafe fn upload_texture(
+    gl: &Rc<glow::Context>,
+    width: i32,
+    height: i32,
+    pixel: Option<&[u8]>,
+    format: u32,
+    pixel_type: u32,
+) -> Result<Texture, String> {
     unsafe {
         let name = gl.create_texture()?;
         gl.bind_texture(glow::TEXTURE_2D, Some(name));
@@ -3371,11 +3486,7 @@ unsafe fn rectangular_texture(
             height,
             0,
             glow::RGBA,
-            if pixel.is_some() {
-                glow::UNSIGNED_BYTE
-            } else {
-                glow::FLOAT
-            },
+            pixel_type,
             glow::PixelUnpackData::Slice(pixel),
         );
         Ok(Texture {
