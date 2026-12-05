@@ -59,10 +59,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 50 | 82 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
-| Material filters | 0 | 9 | 25 | 0 | 34 |
+| Material filters | 0 | 12 | 22 | 0 | 34 |
 | Mesh based generators | 0 | 10 | 26 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **170** | **152** | **19** | **348** |
+| **Total** | **7** | **173** | **149** | **19** | **348** |
 
 ## Texture generators
 
@@ -435,14 +435,14 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Atlas Splitter](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/atlas-splitter) | Later | Build on region labeling, UV remapping and stable per-element outputs; Atlas Splitter also needs bounds. |
 | [Clone Patch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/clone-patch) | Later | Add GPU region remapping with original aspect/border and patch-blending behavior. |
 | [Color Equalizer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/color-equalizer) | Later | Add regional/reference color estimation and correction with defined color space. |
-| [Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/crop) | Later | Add GPU region remapping with original aspect/border and patch-blending behavior. |
+| [Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/crop) | Now (pass) | Crop Maps resamples a positioned, rotated rectangle from a source map, with configurable background and normal handling. It does not change the graph texture dimensions or recover the original aspect of a resampled input. |
 | [Material Clone Patch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/material-clone-patch) | Later | Apply a shared patch, crop or color operation across multiple registered inputs and expose independent outputs. |
-| [Material Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/material-crop) | Later | Apply a shared patch, crop or color operation across multiple registered inputs and expose independent outputs. |
+| [Material Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/material-crop) | Now (pass) | Route up to eight registered material textures through Crop Maps and select the normal-map slot. Ports are independent, not packed or semantically named. |
 | [Multi-Angle to Albedo](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/multi-angle-to-albedo) | Later | Define a calibrated image-set/lighting contract and a GPU reconstruction pass; no capture system is assumed. |
 | [Multi-Angle to Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/multi-angle-to-normal) | Later | Define a calibrated image-set/lighting contract and a GPU reconstruction pass; no capture system is assumed. |
 | [Multi Clone Patch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/multi-clone-patch) | Later | Apply a shared patch, crop or color operation across multiple registered inputs and expose independent outputs. |
 | [Multi Color Equalizer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/multi-color-equalizer) | Later | Apply a shared patch, crop or color operation across multiple registered inputs and expose independent outputs. |
-| [Multi Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/multi-crop) | Later | Apply a shared patch, crop or color operation across multiple registered inputs and expose independent outputs. |
+| [Multi Crop](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/multi-crop) | Now (pass) | Crop Maps applies one region transform to up to eight independently routable maps, with a common background and one optional normal slot. |
 | [Smart Auto Tile](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/scan-processing/smart-auto-tile) | Later | Add GPU seam/patch matching and blending, reusing the tile synthesis family. |
 
 ## Mesh based generators

@@ -121,6 +121,7 @@ const LEGACY_NODES: &[NodeSpec] = &[
 ];
 
 pub const SHAPES: &[&str] = &["Disk", "Rectangle", "NGon", "Heart", "Diamond", "Capsule"];
+pub const CROP_MAPS: &[&str] = &["a", "b", "c", "d", "e", "f", "g", "h"];
 pub const QUAD_CORNERS: [(&str, &str); 4] = [
     ("bl_x", "bl_y"),
     ("br_x", "br_y"),
@@ -582,6 +583,26 @@ pub const NODES: &[NodeSpec] = &[
             ("angle", "Rotation", N(0.0, -180.0, 180.0)),
             ("scale_x", "Scale X", N(1.0, 0.05, 4.0)),
             ("scale_y", "Scale Y", N(1.0, 0.05, 4.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "crop_maps",
+        title: "Crop Maps",
+        category: "Transforms",
+        inputs: CROP_MAPS,
+        fields: &[
+            ("x", "Region center X", N(0.5, 0.0, 1.0)),
+            ("y", "Region center Y", N(0.5, 0.0, 1.0)),
+            ("width", "Region width", N(0.5, 0.01, 2.0)),
+            ("height", "Region height", N(0.5, 0.01, 2.0)),
+            ("angle", "Region rotation", N(0.0, -180.0, 180.0)),
+            ("background", "Background", Color([0.0; 4])),
+            (
+                "normal_slot",
+                "Normal map input",
+                C(0, &["None", "A", "B", "C", "D", "E", "F", "G", "H"]),
+            ),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
         ],
     },
     NodeSpec {
@@ -2042,6 +2063,7 @@ impl NodeSpec {
     pub fn outputs(&self) -> &'static [&'static str] {
         match self.kind {
             "material_channels" | "material_transform" => MATERIAL_MAPS,
+            "crop_maps" => CROP_MAPS,
             "albedo_check" => &["out", "diagnostic", "invalid"],
             "material_blend" => &[
                 "base_color",
@@ -2236,6 +2258,9 @@ impl NodeSpec {
             }
             "transform" => {
                 "Translate, rotate, and scale an input about its UV center. Areas outside the input become transparent."
+            }
+            "crop_maps" => {
+                "Resample a rectangular region into the full output. Use A alone for a single image or crop up to eight aligned maps at once. The selected normal map is reoriented and renormalized. Output size is unchanged."
             }
             "tile_safe_transform" => {
                 "Repeat, rotate, reflect, and shift an image on the graph's texel grid. Integer repeats, quadrant rotations, and nearest sampling preserve periodic boundaries without interpolation."
@@ -3192,6 +3217,22 @@ impl NodeSpec {
             ("normal_light", "elevation") => "Angle above the XZ plane; 90 degrees faces +Y.",
             ("normal_light", "focus") => "Exponent for the positive light/normal dot product.",
             ("normal_light", "level") => "Maximum brightness of the light mask.",
+            ("crop_maps", "x" | "y") => "Center of the selected region in source UV coordinates.",
+            ("crop_maps", "width" | "height") => {
+                "Extent of the selected region in source UV units before rotation."
+            }
+            ("crop_maps", "angle") => {
+                "Counterclockwise rotation of the selected region in the source image."
+            }
+            ("crop_maps", "background") => {
+                "Color used outside the source and for disconnected color maps. The selected normal output instead uses a flat normal with matching alpha."
+            }
+            ("crop_maps", "normal_slot") => {
+                "Reorient and renormalize this tangent-space normal map; all other maps are sampled as-is."
+            }
+            ("crop_maps", "format") => {
+                "Choose the Y convention of the selected normal input and output."
+            }
             ("tile_safe_transform", "tiles") => {
                 "Number of repeats on both axes, rounded to an integer."
             }

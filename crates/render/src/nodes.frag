@@ -1600,6 +1600,19 @@ float deposition_mask() {
     }
     return value*p.w*coverage*(has_mask!=0 ? map_at(emission_tex,uv) : 1.0);
 }
+vec4 crop_maps() {
+    if (has_mask==0) return surface[0];
+    mat2 rotation=mat2(q.y,q.x,-q.x,q.y);
+    vec2 point=p.xy+rotation*((uv-0.5)*p.zw);
+    if (any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))) return surface[0];
+    vec4 src=texture(a,point);
+    if (mode==1) {
+        vec3 flip=normal_convention(q.z), n=decoded_normal(src.rgb)*flip;
+        n.xy=(transpose(rotation)*n.xy)*p.zw;
+        src.rgb=0.5+0.5*normalize(n)*flip;
+    }
+    return src;
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1694,6 +1707,8 @@ void main() {
         color=vec4(vec3(curvature_mask()),1);
     } else if (op==85) {
         color=vec4(vec3(deposition_mask()),1);
+    } else if (op==86) {
+        color=crop_maps();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

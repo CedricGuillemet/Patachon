@@ -24,6 +24,10 @@ LIBRARY_EXAMPLES = {
         "vec4 material(vec2 uv) { vec2 p=(floor(uv*48.0)+0.5)/48.0-0.5; "
         "return vec4(0.3,0.7,0.95,length(p)<0.39 ? 1.0 : 0.0); }"
     )}), {}),
+    "crop_maps": (("checker", {
+        "columns": 7, "rows": 7, "color_a": [0.06, 0.26, 0.76, 1],
+        "color_b": [0.95, 0.57, 0.13, 1],
+    }), {"x": 0.32, "y": 0.56, "angle": 27, "width": 0.58, "height": 0.82}),
     "blackbody": (None, {"kelvin": 3200}),
     "white_balance": (("checker", {
         "color_a": [0.52, 0.5, 0.45, 1], "color_b": [0.2, 0.36, 0.62, 1],
@@ -369,9 +373,11 @@ def library_example(kind, add, connect):
                      "material_selector": "id_map", "position_falloff": "position",
                      "normal_light": "normal", "material_channels": "base_color",
                      "material_transform": "base_color", "dielectric_f0": "ior_map",
-                     "albedo_check": "base_color"}.get(kind, "in")
+                     "albedo_check": "base_color", "crop_maps": "a"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
-    if kind == "deposition_mask":
+    if kind == "crop_maps":
+        inputs.append(("b", "brick", {"columns": 7, "rows": 7, "mortar": 0.13}))
+    elif kind == "deposition_mask":
         inputs.extend([
             ("normal", *HEMISPHERE_NORMAL),
             ("ao", "glsl", {"source": (

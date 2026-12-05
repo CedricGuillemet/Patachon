@@ -5,6 +5,7 @@
 - [3D Planar Projection](planar_projection.md) — [example JSON](../examples/planar_projection.json) · [node](images/planar_projection.png) · [graph](images/planar_projection-graph.png) · [output](images/planar_projection-output.png)
 - [Auto Crop](auto_crop.md) — [example JSON](../examples/auto_crop.json) · [node](images/auto_crop.png) · [graph](images/auto_crop-graph.png) · [output](images/auto_crop-output.png)
 - [Clone Image](clone_image.md) — [example JSON](../examples/clone_image.json) · [node](images/clone_image.png) · [graph](images/clone_image-graph.png) · [output](images/clone_image-output.png)
+- [Crop Maps](crop_maps.md) — [example JSON](../examples/crop_maps.json) · [node](images/crop_maps.png) · [graph](images/crop_maps-graph.png) · [output](images/crop_maps-output.png)
 - [Directional Warp](directional_warp.md) — [example JSON](../examples/directional_warp.json) · [node](images/directional_warp.png) · [graph](images/directional_warp-graph.png) · [output](images/directional_warp-output.png)
 - [Extend Shape](extend_shape.md) — [example JSON](../examples/extend_shape.json) · [node](images/extend_shape.png) · [graph](images/extend_shape-graph.png) · [output](images/extend_shape-output.png)
 - [Mapped Rotation](mapped_rotation.md) — [example JSON](../examples/mapped_rotation.json) · [node](images/mapped_rotation.png) · [graph](images/mapped_rotation-graph.png) · [output](images/mapped_rotation-output.png)

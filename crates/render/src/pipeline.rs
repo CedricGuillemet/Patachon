@@ -1853,6 +1853,28 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "crop_maps" => {
+                let normal = usize::try_from(choice("normal_slot"))
+                    .ok()
+                    .and_then(|slot| slot.checked_sub(1))
+                    .and_then(|slot| spec("crop_maps")?.inputs.get(slot))
+                    .is_some_and(|port| *port == pass.output);
+                let mut background = color(pass, "background", [0.0; 4]);
+                if normal {
+                    background[..3].copy_from_slice(&[0.5, 0.5, 1.0]);
+                }
+                let (s, c) = n("angle").to_radians().sin_cos();
+                surface_params(&[background]);
+                draw(
+                    dest,
+                    86,
+                    i32::from(normal),
+                    [n("x"), n("y"), n("width"), n("height")],
+                    [s, c, choice("format") as f32, 0.0],
+                    [input(pass.output), empty, empty],
+                    pass.inputs.contains_key(pass.output),
+                )
+            }
             "tile_safe_transform" => draw(
                 dest,
                 77,
