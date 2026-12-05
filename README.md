@@ -37,7 +37,7 @@ Example prompt: “In Patachon, start a blank material, connect a Worley noise n
 
 Tools work on the open editor document, not a separate copy. Graph edits, including New and Load, use the same undo history as manual edits; saving writes to disk and is not undoable. Relative Save/Load paths resolve from the open material directory (or the app's working directory for an untitled document). The Logger shows the endpoint, initialized clients, and tool calls. The server only listens on loopback and rejects browser-originated requests, but it has no authentication for local processes. Enable it only on a trusted machine and do not expose it through a proxy or tunnel.
 
-See the [application options API](docs/app-options.md) for reading and changing preferences from MCP, C, Python, or Lua. The [Substance library evaluation](docs/substance-node-evaluation.md) lists implemented and deferred equivalents.
+Browse the [built-in node reference](docs/nodes/index.md) for node parameters, editable example graphs, and render captures.
 
 To verify the endpoint without Copilot, start a separate editor instance on a test port, then run `python scripts/test_mcp.py --url http://127.0.0.1:7879/mcp`. The script replaces the live document in that instance; use `--preview` to write its returned PNG.
 
