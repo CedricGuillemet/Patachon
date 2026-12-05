@@ -1349,6 +1349,50 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "material_selector",
+        title: "Material Selector",
+        category: "Material",
+        inputs: &["id_map"],
+        fields: &[
+            ("count", "Selected IDs", N(1.0, 1.0, 4.0)),
+            ("id_a", "ID 1", Field::Color3([1.0, 0.0, 0.0])),
+            ("id_b", "ID 2", Field::Color3([0.0, 1.0, 0.0])),
+            ("id_c", "ID 3", Field::Color3([0.0, 0.0, 1.0])),
+            ("id_d", "ID 4", Field::Color3([1.0, 1.0, 0.0])),
+            ("tolerance", "Tolerance", N(0.01, 0.0, 1.0)),
+            ("fade", "Feather distance", N(0.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "position_falloff",
+        title: "Position Falloff",
+        category: "Material",
+        inputs: &["position", "variation", "mask"],
+        fields: &[
+            ("axis", "World axis", C(1, &["X", "Y", "Z"])),
+            ("level", "Center level", N(0.5, 0.0, 1.0)),
+            ("width", "Transition width", N(0.75, 0.0, 2.0)),
+            ("strength", "Variation strength", N(0.18, 0.0, 1.0)),
+            (
+                "direction",
+                "Direction",
+                C(0, &["White below", "White above"]),
+            ),
+        ],
+    },
+    NodeSpec {
+        kind: "normal_light",
+        title: "World Normal Light",
+        category: "Material",
+        inputs: &["normal"],
+        fields: &[
+            ("azimuth", "Azimuth", N(35.0, -180.0, 180.0)),
+            ("elevation", "Elevation", N(45.0, -90.0, 90.0)),
+            ("focus", "Highlight focus", N(2.0, 0.1, 32.0)),
+            ("level", "Light level", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "normal_facing",
         title: "Facing Normal",
         category: "Material",
@@ -2045,6 +2089,15 @@ impl NodeSpec {
             }
             "normal_facing" => {
                 "Measure how directly the normalized tangent-space direction faces +Z."
+            }
+            "material_selector" => {
+                "Make a union mask for up to four colors in a material ID map. The graph texels are read without interpolation, but upstream resampling cannot be undone."
+            }
+            "position_falloff" => {
+                "Make a bottom-to-top mask from a baked XYZ position map, with optional variation and masking. Position alpha marks valid texels."
+            }
+            "normal_light" => {
+                "Make a directional light mask from RGB world normals encoded in [0,1]. This is a dot-product mask, not a renderer; it does not cast shadows."
             }
             "normal_rotate" => {
                 "Rotate normal vectors in tangent space without moving their texels."
@@ -2802,6 +2855,33 @@ impl NodeSpec {
             ("mirror", "source") => {
                 "Choose which half remains unchanged; the opposite half is reflected from it."
             }
+            ("material_selector", "count") => {
+                "Number of enabled swatches, from the first one onward."
+            }
+            ("material_selector", "id_a" | "id_b" | "id_c" | "id_d") => {
+                "ID color in the position-independent color encoding of the ID map."
+            }
+            ("material_selector", "tolerance") => {
+                "Maximum RGB channel difference that still matches fully."
+            }
+            ("material_selector", "fade") => {
+                "Additional RGB distance over which to fade a near match to zero."
+            }
+            ("position_falloff", "axis") => "Select the position-map component used as height.",
+            ("position_falloff", "level") => "Position-map value at the middle of the transition.",
+            ("position_falloff", "width") => {
+                "Width in position-map units; zero makes a hard cutoff."
+            }
+            ("position_falloff", "strength") => {
+                "Scale a signed displacement from the variation input's midpoint."
+            }
+            ("position_falloff", "direction") => "Choose which side of the transition is white.",
+            ("normal_light", "azimuth") => {
+                "Direction in the XZ plane; zero faces +Z, 90 degrees faces +X."
+            }
+            ("normal_light", "elevation") => "Angle above the XZ plane; 90 degrees faces +Y.",
+            ("normal_light", "focus") => "Exponent for the positive light/normal dot product.",
+            ("normal_light", "level") => "Maximum brightness of the light mask.",
             ("tile_safe_transform", "tiles") => {
                 "Number of repeats on both axes, rounded to an integer."
             }

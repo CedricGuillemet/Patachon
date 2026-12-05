@@ -93,11 +93,11 @@ def library_regression():
     graph.set_parameter(sharp, "amount", 0)
     assert graph.node_png(sharp) == graph.node_png(step)
 
-    def pixel(node):
-        return render(node).getpixel((80, 80))
+    def pixel(node, xy=(80, 80)):
+        return render(node).getpixel(xy)
 
-    def near(node, expected):
-        actual = pixel(node)
+    def near(node, expected, xy=(80, 80)):
+        actual = pixel(node, xy)
         assert all(abs(a - b) <= 1 for a, b in zip(actual, expected)), (actual, expected)
 
     gray_base = add("solid", color=[0.5, 0.5, 0.5, 1])
@@ -871,8 +871,7 @@ def library_regression():
     assert sym.getpixel((32, 191)) == sym.getpixel((223, 191))
     graph.set_parameter(symmetry, "transfer", "Multiply")
     graph.set_parameter(symmetry, "amount", 0.5)
-    actual = render(symmetry).getpixel((32, 191))
-    assert all(abs(a - b) <= 1 for a, b in zip(actual, (30, 40, 0, 32))), actual
+    near(symmetry, (30, 40, 0, 32), xy=(32, 191))
     graph.set_parameter(symmetry, "amount", 0)
     assert graph.node_png(symmetry) == graph.node_png(uv_sample)
 
@@ -945,6 +944,40 @@ def library_regression():
     near(decal, (0, 0, 0, 0))
     graph.set_parameter(decal, "origin", "Sample position map")
     near(decal, (0, 0, 255, 128))
+
+    ids = add("glsl", source=(
+        "vec4 material(vec2 uv) { return uv.x<0.5 ? vec4(1,0,0,1) : vec4(0,1,0,0.5); }"
+    ))
+    selector = add("material_selector", tolerance=0)
+    graph.connect(ids, selector, "id_map")
+    selected = render(selector)
+    assert selected.getpixel((127, 128)) == (255, 255, 255, 255)
+    assert selected.getpixel((128, 128)) == (0, 0, 0, 255)
+    graph.set_parameter(selector, "count", 2)
+    near(selector, (128, 128, 128, 255), xy=(192, 128))
+    graph.set_parameter(selector, "id_b", [0, 0.95, 0])
+    graph.set_parameter(selector, "fade", 0.1)
+    near(selector, (64, 64, 64, 255), xy=(192, 128))
+
+    falloff = add("position_falloff", width=0, strength=0.25)
+    graph.connect(position, falloff, "position")
+    position_mask = render(falloff)
+    assert position_mask.getpixel((128, 64)) == (0, 0, 0, 255)
+    assert position_mask.getpixel((128, 191)) == (255, 255, 255, 255)
+    variation = add("solid", color=[1, 1, 1, 1])
+    graph.connect(variation, falloff, "variation")
+    assert render(falloff).getpixel((128, 180)) == (0, 0, 0, 255)
+    graph.set_parameter(falloff, "direction", "White above")
+    graph.connect(gray_base, falloff, "mask")
+    near(falloff, (128, 128, 128, 255))
+
+    light = add("normal_light", azimuth=0, elevation=0, focus=2, level=0.8)
+    graph.connect(world_normal, light, "normal")
+    near(light, (0, 0, 0, 255))
+    graph.set_parameter(world_normal, "color", [1, 0.5, 1, 1])
+    near(light, (102, 102, 102, 255))
+    graph.set_parameter(world_normal, "color", [0.5, 0.5, 1, 1])
+    near(light, (204, 204, 204, 255))
     twisted = render(swirl)
     assert twisted.getpixel((0, 0)) == original.getpixel((0, 0))
     assert abs(twisted.getpixel((96, 128))[0] - original.getpixel((96, 128))[0]) > 30

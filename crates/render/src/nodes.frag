@@ -1407,6 +1407,29 @@ vec4 color_temperature() {
     rgb=p.w>0.5 ? srgb(clamp(rgb,0.0,1.0)) : clamp(rgb,-65504.0,65504.0);
     return vec4(rgb,src.a);
 }
+float baked_mask() {
+    if (mode==0) {
+        ivec2 size=textureSize(a,0);
+        vec4 id=texelFetch(a,min(ivec2(uv*vec2(size)),size-1),0);
+        float nearest=2.0;
+        for (int i=0;i<int(p.x);++i) {
+            vec3 d=abs(id.rgb-surface[i].rgb);
+            nearest=min(nearest,max(d.r,max(d.g,d.b)));
+        }
+        return id.a*(p.z>0.0 ? 1.0-smoothstep(p.y,p.y+p.z,nearest) : float(nearest<=p.y));
+    }
+    vec4 source=texture(a,uv);
+    if (source.a<=0.0) return 0.0;
+    if (mode==1) {
+        vec4 variation=texture(b,uv);
+        float height=source[int(p.w)]+(q.x>0.5 ? (2.0*luminance(variation.rgb)-1.0)*variation.a*p.z : 0.0);
+        float amount=p.y>0.0 ? smoothstep(p.x-0.5*p.y,p.x+0.5*p.y,height) : step(p.x,height);
+        if (q.y<0.5) amount=1.0-amount;
+        return amount*source.a*(has_mask!=0 ? map_at(mask_tex,uv) : 1.0);
+    }
+    vec3 normal=normal_or(2.0*source.rgb-1.0,vec3(0));
+    return pow(clamp(dot(normal,p.xyz),0.0,1.0),p.w)*source.a*q.x;
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1487,6 +1510,8 @@ void main() {
         color=mapped_transform();
     } else if (op==78) {
         color=color_temperature();
+    } else if (op==79) {
+        color=vec4(vec3(baked_mask()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

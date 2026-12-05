@@ -10,6 +10,7 @@
 - [Height Blend](height_blend.md) — [example JSON](../examples/height_blend.json) · [node](images/height_blend.png) · [graph](images/height_blend-graph.png) · [output](images/height_blend-output.png)
 - [Height Normal Blend](height_normal_blend.md) — [example JSON](../examples/height_normal_blend.json) · [node](images/height_normal_blend.png) · [graph](images/height_normal_blend-graph.png) · [output](images/height_normal_blend-output.png)
 - [Height to Normal (World Units)](normal_world.md) — [example JSON](../examples/normal_world.json) · [node](images/normal_world.png) · [graph](images/normal_world-graph.png) · [output](images/normal_world-output.png)
+- [Material Selector](material_selector.md) — [example JSON](../examples/material_selector.json) · [node](images/material_selector.png) · [graph](images/material_selector-graph.png) · [output](images/material_selector-output.png)
 - [Normal Adjust](normal_adjust.md) — [example JSON](../examples/normal_adjust.json) · [node](images/normal_adjust.png) · [graph](images/normal_adjust-graph.png) · [output](images/normal_adjust-output.png)
 - [Normal Combine](normal_combine.md) — [example JSON](../examples/normal_combine.json) · [node](images/normal_combine.png) · [graph](images/normal_combine-graph.png) · [output](images/normal_combine-output.png)
 - [Normal Sobel](normal_sobel.md) — [example JSON](../examples/normal_sobel.json) · [node](images/normal_sobel.png) · [graph](images/normal_sobel-graph.png) · [output](images/normal_sobel-output.png)
@@ -18,3 +19,5 @@
 - [Normal to Height](normal_to_height.md) — [example JSON](../examples/normal_to_height.json) · [node](images/normal_to_height.png) · [graph](images/normal_to_height-graph.png) · [output](images/normal_to_height-output.png)
 - [Normalize](normalize.md)
 - [OpenPBR Surface](pbr.md)
+- [Position Falloff](position_falloff.md) — [example JSON](../examples/position_falloff.json) · [node](images/position_falloff.png) · [graph](images/position_falloff-graph.png) · [output](images/position_falloff-output.png)
+- [World Normal Light](normal_light.md) — [example JSON](../examples/normal_light.json) · [node](images/normal_light.png) · [graph](images/normal_light-graph.png) · [output](images/normal_light-output.png)

@@ -60,9 +60,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Texture generators | 4 | 45 | 87 | 1 | 137 |
 | Filters | 3 | 97 | 19 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
-| Mesh based generators | 0 | 2 | 34 | 0 | 36 |
+| Mesh based generators | 0 | 5 | 31 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **148** | **174** | **19** | **348** |
+| **Total** | **7** | **151** | **171** | **19** | **348** |
 
 ## Texture generators
 
@@ -451,7 +451,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Bottom To Top](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/bottom-to-top) | Later | Consume baked position/orientation data with agreed space and normalization; build directional masks in 2D. |
+| [Bottom To Top](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/bottom-to-top) | Now (pass) | [Position Falloff](nodes/position_falloff.md) thresholds or fades on a chosen baked XYZ component, with a variation texture and coverage mask. |
 | [Cloth Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/cloth-wear) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
 | [Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dirt) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
 | [Dripping Rust](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dripping-rust) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
@@ -468,7 +468,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Ground Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/ground-dirt) | Later | Consume baked position/orientation data with agreed space and normalization; build directional masks in 2D. |
 | [Leaks](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/leaks) | Later | Consume baked position/orientation data with agreed space and normalization; build directional masks in 2D. |
 | [Leather Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/leather-wear) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
-| [Light](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/light) | Later | Consume baked position/orientation data with agreed space and normalization; build directional masks in 2D. |
+| [Light](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/light) | Now (pass) | [World Normal Light](nodes/normal_light.md) makes a directional highlight mask from baked world normals. It does not trace visibility or cast shadows. |
 | [Mask Builder](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/mask-builder) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
 | [Metal Edge Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/metal-edge-wear) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
 | [Paint Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/paint-wear) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
@@ -494,7 +494,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | --- | --- |
 | [3D Planar Projection](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/3d-planar-projection) | Now (pass) | [3D Planar Projection](nodes/planar_projection.md) projects a decal along a signed cardinal axis from an XYZ or sampled origin, using baked depth and world-normal masks. It does not ray trace or bake a mesh. |
 | [Material Mesh Data Blender](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/material-mesh-data-blender) | Later | Define a baked-map convention and bundle inputs/outputs before combining data or modifying material channels. |
-| [Material Selector](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/material-selector) | Later | Select from an imported color-ID texture; define matching tolerances and avoid interpolating labels. |
+| [Material Selector](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/material-selector) | Now (pass) | [Material Selector](nodes/material_selector.md) selects up to four ID colors with hard or feathered tolerances, without interpolating the graph texture. It cannot undo interpolation in a prior File or transform node. |
 | [Mesh Data Combiner](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/mesh-data-combiner) | Later | Define a baked-map convention and bundle inputs/outputs before combining data or modifying material channels. |
 | [Tri Planar](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/utilities-mesh-based-generators/tri-planar) | Now (pass) | [Triplanar Projection](nodes/triplanar.md) projects one or three repeating maps from baked XYZ and blends by encoded world normals. No per-axis random offsets, mesh baker, or Adobe parameter parity. |
 

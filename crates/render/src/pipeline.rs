@@ -2044,6 +2044,54 @@ impl Pipeline {
                     false,
                 )
             }
+            "material_selector" => {
+                let ids = ["id_a", "id_b", "id_c", "id_d"].map(|key| {
+                    let [r, g, b] = color(pass, key, [0.0; 3]);
+                    [r, g, b, 0.0]
+                });
+                surface_params(&ids);
+                draw(
+                    dest,
+                    79,
+                    0,
+                    [n("count").round(), n("tolerance"), n("fade"), 0.0],
+                    z,
+                    [input("id_map"), empty, empty],
+                    false,
+                )
+            }
+            "position_falloff" => draw(
+                dest,
+                79,
+                1,
+                [n("level"), n("width"), n("strength"), choice("axis") as f32],
+                [
+                    f32::from(pass.inputs.contains_key("variation")),
+                    choice("direction") as f32,
+                    0.0,
+                    0.0,
+                ],
+                [input("position"), input("variation"), input("mask")],
+                pass.inputs.contains_key("mask"),
+            ),
+            "normal_light" => {
+                let (sin_azimuth, cos_azimuth) = n("azimuth").to_radians().sin_cos();
+                let (sin_elevation, cos_elevation) = n("elevation").to_radians().sin_cos();
+                draw(
+                    dest,
+                    79,
+                    2,
+                    [
+                        sin_azimuth * cos_elevation,
+                        sin_elevation,
+                        cos_azimuth * cos_elevation,
+                        n("focus"),
+                    ],
+                    [n("level"), 0.0, 0.0, 0.0],
+                    [input("normal"), empty, empty],
+                    false,
+                )
+            }
             "normal_facing" => draw(dest, 69, 0, z, z, [input("normal"), empty, empty], false),
             "normal_rotate" => draw(
                 dest,

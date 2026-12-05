@@ -46,6 +46,13 @@ LIBRARY_EXAMPLES = {
     }), {"distance": "OKLab"}),
     "normal_sobel": (("brick", {"bevel": 0.21, "mortar": 0.18}), {"strength": 0.65}),
     "normal_facing": (None, {}),
+    "material_selector": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { vec2 t=fract(uv*2.0); "
+        "if (length(t-0.5)<0.23) return vec4(0,0,1,1); "
+        "return uv.x<0.5 ? vec4(1,0,0,1) : vec4(0,1,0,1); }"
+    )}), {"count": 2}),
+    "position_falloff": (HEMISPHERE_POSITION, {"level": 0.62, "strength": 0.2}),
+    "normal_light": (HEMISPHERE_NORMAL, {"azimuth": -45, "elevation": 25, "focus": 3}),
     "normal_rotate": (None, {"angle": 60}),
     "normal_transform": (None, {"angle": 22, "scale_x": 0.75, "scale_y": 1.14}),
     "normal_world": (("brick", {"mortar": 0.16, "bevel": 0.16}), {
@@ -315,12 +322,16 @@ def library_example(kind, add, connect):
     upstream_port = {"tile_pattern": "pattern", "normal_world": "height", "normal_to_height": "normal",
                      "volume_noise": "position", "volume_cells": "position",
                      "volume_gradient": "position", "volume_mask": "position",
-                     "triplanar": "position", "planar_projection": "position"}.get(kind, "in")
+                     "triplanar": "position", "planar_projection": "position",
+                     "material_selector": "id_map", "position_falloff": "position",
+                     "normal_light": "normal"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
     elif kind == "mapped_rotation":
         inputs.append(("rotation", "radial_gradient", {"radius": 0.71}))
+    elif kind == "position_falloff":
+        inputs.append(("variation", "fractal_noise", {"scale": 9, "seed": 87}))
     elif kind == "triplanar":
         inputs.extend([
             ("normal", *HEMISPHERE_NORMAL),
