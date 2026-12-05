@@ -34,6 +34,23 @@ float simplex_corner(vec2 cell, vec2 offset) {
     float t = max(0.5 - dot(offset, offset), 0.0);
     return t*t*t*t * dot(gradient(cell), offset);
 }
+float normal_sample(vec2 cell) {
+    float radius=sqrt(-2.0*log(max(random_at(cell),0.000001)));
+    return radius*cos(6.2831853*random_at(cell+vec2(173,131)));
+}
+float periodic_noise(vec2 point, float period, int basis) {
+    vec2 cell=floor(point), f=fract(point);
+    vec2 x=vec2(1,0), y=vec2(0,1);
+    vec2 c0=mod(cell,period), c1=mod(cell+x,period);
+    vec2 c2=mod(cell+y,period), c3=mod(cell+1.0,period);
+    vec2 w=f*f*f*(f*(f*6.0-15.0)+10.0);
+    vec4 v;
+    if (basis==0) v=vec4(random_at(c0),random_at(c1),random_at(c2),random_at(c3));
+    else if (basis==1) {
+        v=vec4(dot(gradient(c0),f),dot(gradient(c1),f-x),dot(gradient(c2),f-y),dot(gradient(c3),f-1.0));
+    } else v=vec4(normal_sample(c0),normal_sample(c1),normal_sample(c2),normal_sample(c3));
+    return mix(mix(v.x,v.y,w.x),mix(v.z,v.w,w.x),w.y);
+}
 float noise_at(vec2 point) {
     vec2 cell = floor(point), f = fract(point);
     if (mode < 2) {
@@ -148,7 +165,81 @@ float shape_distance(vec2 pos, vec2 extent) {
     return (abs(p.x)+abs(p.y)-1.0)*unit*0.70710678;
 }
 void main() {
-    if (op==12) {
+    if (op==29) {
+        float v=0.0, period=p.x;
+        if (mode==3) v=0.5+p.z*periodic_noise(uv*period,period,2);
+        else {
+            float total=0.0, weight=1.0;
+            for (int i=0;i<int(p.z);++i) {
+                float n=periodic_noise(uv*period,period,mode==0 ? 0 : 1);
+                if (mode==1) n=smoothstep(-0.48,0.48,n);
+                if (mode==2) n=pow(clamp(1.0-2.0*abs(n),0.0,1.0),2.0);
+                v+=weight*n;
+                total+=weight;
+                weight*=p.w;
+                period*=q.x;
+            }
+            v/=total;
+        }
+        color=vec4(vec3(clamp(v,0.0,1.0)),1);
+    } else if (op==30) {
+        vec2 point=uv*p.x, cell=floor(point);
+        float v=0.0, aa=max(0.5*max(fwidth(point.x),fwidth(point.y)),0.000001);
+        for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+            vec2 tile=cell+vec2(x,y), key=mod(tile,p.x);
+            vec2 shift=vec2(random_at(key),random_at(key+vec2(31,73)))-0.5;
+            vec2 d=abs(point-(tile+0.5+p.w*shift));
+            float dist=mode==1 ? d.x+d.y : (mode==2 ? max(d.x,d.y) : length(d));
+            float opacity=1.0-smoothstep(p.z-aa,p.z+aa,dist);
+            if (mode==3) {
+                float t=dist/p.z;
+                opacity=max(0.0,exp(-4.0*t*t)-exp(-4.0))/(1.0-exp(-4.0));
+            }
+            v=max(v,opacity*(1.0-q.x*random_at(key+vec2(123,313))));
+        }
+        color=vec4(vec3(v),1);
+    } else if (op==31) {
+        float v=0.0;
+        if (mode==0) {
+            float phase=dot(uv-0.5,p.xy)*p.z+q.x;
+            float dist=abs(fract(phase+0.5)-0.5);
+            float aa=max(0.5*fwidth(phase),0.000001);
+            v=p.w<=0.0 ? 0.0 : (p.w>=1.0 ? 1.0 : 1.0-smoothstep(0.5*p.w-aa,0.5*p.w+aa,dist));
+        } else if (mode==1) {
+            vec2 point=uv*p.xy;
+            vec2 dist=abs(fract(point)-0.5);
+            vec2 aa=max(0.5*fwidth(point),vec2(0.000001));
+            vec2 mask=1.0-smoothstep(vec2(0.5*p.z)-aa,vec2(0.5*p.z)+aa,dist);
+            vec2 radial=2.0*dist/p.z;
+            vec2 h=mask*mix(vec2(1),0.55+0.45*sqrt(max(vec2(0),1.0-radial*radial)),p.w);
+            float cross_fade=p.w*0.27;
+            v=mod(floor(point.x)+floor(point.y),2.0)<1.0
+                ? max(h.x,h.y*(1.0-cross_fade*mask.x))
+                : max(h.y,h.x*(1.0-cross_fade*mask.y));
+        } else if (mode==2) {
+            vec2 grid=vec2(uv.x*p.x-0.5*uv.y*p.y,uv.y*p.y);
+            vec3 lattice=vec3(grid,grid.x+grid.y);
+            vec3 dist=abs(fract(lattice+0.5)-0.5);
+            vec3 aa=max(0.5*fwidth(lattice),vec3(0.000001));
+            vec3 m=1.0-smoothstep(vec3(p.z)-aa,vec3(p.z)+aa,dist);
+            v=max(m.x,max(m.y,m.z));
+        } else if (mode==3) {
+            vec2 point=uv-0.5;
+            float step_angle=3.14159265/p.x;
+            float angle=mod(atan(point.y,point.x+0.000001)-p.w,2.0*3.14159265)/step_angle;
+            float part=fract(angle)*step_angle;
+            float r0=p.y, r1=p.y*p.z;
+            if (mod(floor(angle),2.0)>=1.0) { r0=p.y*p.z; r1=p.y; }
+            float radius=r0*r1*sin(step_angle)/(r1*sin(step_angle-part)+r0*sin(part));
+            float d=length(point)-radius, aa=max(0.5*fwidth(d),0.000001);
+            v=1.0-smoothstep(-aa,aa,d);
+        } else {
+            vec2 axis=p.zw-p.xy;
+            float length2=dot(axis,axis);
+            v=length2>0.0 ? clamp(dot(uv-p.xy,axis)/length2,0.0,1.0) : 0.0;
+        }
+        color=vec4(vec3(v),1);
+    } else if (op==12) {
         float dist=shape_distance(uv-p.zw,0.5*p.xy);
         float edge=max(max(q.y,0.5*fwidth(dist)),0.000001);
         color=vec4(vec3(1.0-smoothstep(-edge,edge,dist)),1.0);

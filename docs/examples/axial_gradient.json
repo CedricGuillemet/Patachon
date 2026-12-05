@@ -1,0 +1,29 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "axial_gradient",
+        "type_version": 1,
+        "params": {
+          "end_x": 0.85,
+          "end_y": 0.65,
+          "start_x": 0.15,
+          "start_y": 0.3
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          20.0
+        ]
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 1,
+    "port": "out"
+  }
+}

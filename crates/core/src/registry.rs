@@ -109,6 +109,112 @@ const LEGACY_NODES: &[NodeSpec] = &[
 pub const SHAPES: &[&str] = &["Disk", "Rectangle", "NGon", "Heart", "Diamond", "Capsule"];
 pub const NODES: &[NodeSpec] = &[
     NodeSpec {
+        kind: "fractal_noise",
+        title: "Fractal Noise",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            (
+                "profile",
+                "Profile",
+                C(0, &["Fractal Sum", "Clouds", "Ridged"]),
+            ),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("scale", "Scale", N(5.0, 1.0, 128.0)),
+            ("octaves", "Octaves", N(5.0, 1.0, 8.0)),
+            ("gain", "Gain", N(0.55, 0.0, 1.0)),
+            ("lacunarity", "Lacunarity", N(2.0, 1.0, 4.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "gaussian_noise",
+        title: "Gaussian Noise",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("scale", "Scale", N(8.0, 1.0, 256.0)),
+            ("deviation", "Deviation", N(0.23, 0.0, 0.5)),
+        ],
+    },
+    NodeSpec {
+        kind: "cell_scatter",
+        title: "Cell Scatter",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            (
+                "profile",
+                "Profile",
+                C(0, &["Disk", "Diamond", "Square", "Gaussian"]),
+            ),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("scale", "Scale", N(9.0, 2.0, 128.0)),
+            ("radius", "Radius", N(0.34, 0.02, 0.95)),
+            ("jitter", "Jitter", N(0.75, 0.0, 1.0)),
+            ("variation", "Brightness variation", N(0.4, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "stripes",
+        title: "Stripes",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("frequency", "Frequency", N(8.0, 1.0, 128.0)),
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+            ("duty", "Duty cycle", N(0.5, 0.0, 1.0)),
+            ("phase", "Phase", N(0.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "weave",
+        title: "Weave",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Column pairs", N(6.0, 1.0, 64.0)),
+            ("rows", "Row pairs", N(6.0, 1.0, 64.0)),
+            ("width", "Thread width", N(0.74, 0.1, 1.0)),
+            ("relief", "Relief", N(0.7, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "triangle_grid",
+        title: "Triangle Grid",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Columns", N(8.0, 1.0, 128.0)),
+            ("rows", "Row pairs", N(5.0, 1.0, 64.0)),
+            ("line_width", "Line width", N(0.055, 0.002, 0.3)),
+        ],
+    },
+    NodeSpec {
+        kind: "star",
+        title: "Star",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("points", "Points", N(5.0, 3.0, 32.0)),
+            ("radius", "Radius", N(0.4, 0.01, 0.7)),
+            ("inner_ratio", "Inner ratio", N(0.45, 0.05, 1.0)),
+            ("angle", "Angle", N(90.0, -180.0, 180.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "axial_gradient",
+        title: "Axial Gradient",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("start_x", "Start X", N(0.2, 0.0, 1.0)),
+            ("start_y", "Start Y", N(0.2, 0.0, 1.0)),
+            ("end_x", "End X", N(0.8, 0.0, 1.0)),
+            ("end_y", "End Y", N(0.8, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "shape",
         title: "Shape",
         category: "Generators",
@@ -596,6 +702,26 @@ pub fn spec(kind: &str) -> Option<&'static NodeSpec> {
 impl NodeSpec {
     pub fn help(&self) -> &'static str {
         match self.kind {
+            "fractal_noise" => {
+                "Generate a seamless grayscale octave stack using sum, cloud, or ridged profiles."
+            }
+            "gaussian_noise" => {
+                "Generate seamless smooth noise by interpolating normally distributed lattice values."
+            }
+            "cell_scatter" => {
+                "Scatter one grayscale shape per cell on a seamless grid. Overlapping shapes combine by maximum height."
+            }
+            "stripes" => {
+                "Generate evenly spaced antialiased stripes with adjustable direction, width, and phase."
+            }
+            "weave" => "Generate a seamless height map of alternating over-under threads.",
+            "triangle_grid" => "Generate a seamless triangular lattice of antialiased lines.",
+            "star" => {
+                "Generate a centered antialiased star mask with alternating outer and inner tips."
+            }
+            "axial_gradient" => {
+                "Generate an opaque linear ramp from a black point to a white point in UV space."
+            }
             "shape" => {
                 "Generate an opaque black-and-white mask from an antialiased signed distance field."
             }
@@ -692,6 +818,64 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("fractal_noise", "profile") => {
+                "Fractal Sum blends value noise. Clouds blends gradient noise with a soft contrast curve. Ridged emphasizes gradients near zero."
+            }
+            ("fractal_noise" | "gaussian_noise" | "cell_scatter", "seed") => {
+                "Deterministic lattice seed, rounded to an integer."
+            }
+            ("fractal_noise" | "gaussian_noise" | "cell_scatter", "scale") => {
+                "Number of lattice cells across the tile, rounded to an integer."
+            }
+            ("fractal_noise", "octaves") => "Number of frequency bands, rounded to an integer.",
+            ("fractal_noise", "gain") => {
+                "Amplitude multiplier per successive band. Zero keeps only the first band."
+            }
+            ("fractal_noise", "lacunarity") => {
+                "Frequency multiplier per band, rounded to an integer so each band tiles."
+            }
+            ("gaussian_noise", "deviation") => {
+                "Standard deviation of lattice samples before interpolation. Zero produces middle gray."
+            }
+            ("cell_scatter", "profile") => {
+                "Cross-section of each scattered shape. Gaussian fades continuously to black at its radius."
+            }
+            ("cell_scatter", "radius") => "Radius of each shape in lattice-cell units.",
+            ("cell_scatter", "jitter") => {
+                "How far a center can drift from the middle of its cell. Zero keeps all centers on the grid."
+            }
+            ("cell_scatter", "variation") => {
+                "Maximum seeded reduction in a shape's peak brightness."
+            }
+            ("stripes", "frequency") => {
+                "Number of repeats over one UV unit, rounded to the nearest integer."
+            }
+            ("stripes", "angle") => {
+                "Direction across the bands, in degrees counterclockwise from positive U."
+            }
+            ("stripes", "duty") => "Fraction of each repeat that is white.",
+            ("stripes", "phase") => "Shift along the repeat as a fraction of a cycle.",
+            ("weave", "columns" | "rows") => {
+                "Number of thread pairs along this axis, rounded to an integer."
+            }
+            ("weave", "width") => "Fraction of each thread slot occupied by the thread.",
+            ("weave", "relief") => "Amount of rounded cross-section and crossing height variation.",
+            ("triangle_grid", "columns" | "rows") => {
+                "Number of cells or row pairs along this axis, rounded to an integer."
+            }
+            ("triangle_grid", "line_width") => {
+                "Half-width of lattice lines as a fraction of one lattice unit."
+            }
+            ("star", "points") => "Number of outer tips, rounded to an integer.",
+            ("star", "radius") => "Distance in UV units from the center to each outer tip.",
+            ("star", "inner_ratio") => "Inner radius divided by outer radius.",
+            ("star", "angle") => {
+                "Direction of the first tip in degrees counterclockwise from positive U."
+            }
+            ("axial_gradient", "start_x" | "start_y") => "UV coordinate of the black endpoint.",
+            ("axial_gradient", "end_x" | "end_y") => {
+                "UV coordinate of the white endpoint. Equal endpoints produce black."
+            }
             ("contrast_luminosity", "contrast") => {
                 "Scale around 0.5. One leaves contrast unchanged; zero flattens it."
             }

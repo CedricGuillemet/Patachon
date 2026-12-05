@@ -549,6 +549,106 @@ impl Pipeline {
         let z = [0.0; 4];
         let blank = [empty; 3];
         match pass.kind.as_str() {
+            "fractal_noise" => draw(
+                dest,
+                29,
+                choice("profile"),
+                [
+                    n("scale").round(),
+                    n("seed").round(),
+                    n("octaves").round(),
+                    n("gain"),
+                ],
+                [n("lacunarity").round(), 0.0, 0.0, 0.0],
+                blank,
+                false,
+            ),
+            "gaussian_noise" => draw(
+                dest,
+                29,
+                3,
+                [n("scale").round(), n("seed").round(), n("deviation"), 0.0],
+                z,
+                blank,
+                false,
+            ),
+            "cell_scatter" => draw(
+                dest,
+                30,
+                choice("profile"),
+                [
+                    n("scale").round(),
+                    n("seed").round(),
+                    n("radius"),
+                    n("jitter"),
+                ],
+                [n("variation"), 0.0, 0.0, 0.0],
+                blank,
+                false,
+            ),
+            "stripes" => {
+                let (s, c) = n("angle").to_radians().sin_cos();
+                draw(
+                    dest,
+                    31,
+                    0,
+                    [c, s, n("frequency").round(), n("duty")],
+                    [n("phase"), 0.0, 0.0, 0.0],
+                    blank,
+                    false,
+                )
+            }
+            "weave" => draw(
+                dest,
+                31,
+                1,
+                [
+                    n("columns").round() * 2.0,
+                    n("rows").round() * 2.0,
+                    n("width"),
+                    n("relief"),
+                ],
+                z,
+                blank,
+                false,
+            ),
+            "triangle_grid" => draw(
+                dest,
+                31,
+                2,
+                [
+                    n("columns").round(),
+                    n("rows").round() * 2.0,
+                    n("line_width"),
+                    0.0,
+                ],
+                z,
+                blank,
+                false,
+            ),
+            "star" => draw(
+                dest,
+                31,
+                3,
+                [
+                    n("points").round(),
+                    n("radius"),
+                    n("inner_ratio"),
+                    n("angle").to_radians(),
+                ],
+                z,
+                blank,
+                false,
+            ),
+            "axial_gradient" => draw(
+                dest,
+                31,
+                4,
+                [n("start_x"), n("start_y"), n("end_x"), n("end_y")],
+                z,
+                blank,
+                false,
+            ),
             "shape" => draw(
                 dest,
                 12,

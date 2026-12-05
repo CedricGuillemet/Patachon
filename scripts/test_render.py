@@ -174,6 +174,55 @@ def library_regression():
         graph.set_parameter(blend, "blend", mode)
         near(blend, (*rgb, 255))
 
+    fractal = add("fractal_noise", scale=3, gain=0, seed=4)
+    first = graph.node_png(fractal)
+    graph.set_parameter(fractal, "octaves", 1)
+    assert first == graph.node_png(fractal)
+    frame = render(fractal)
+    assert max(abs(frame.getpixel((0, y))[0] - frame.getpixel((255, y))[0]) for y in range(256)) <= 1
+    graph.set_parameter(fractal, "seed", 9)
+    assert first != graph.node_png(fractal)
+    graph.set_parameter(fractal, "profile", "Ridged")
+    assert render(fractal).getextrema()[0][1] >= 240
+
+    gaussian = add("gaussian_noise", deviation=0)
+    assert render(gaussian).getextrema() == ((128, 128), (128, 128), (128, 128), (255, 255))
+    graph.set_parameter(gaussian, "deviation", 0.3)
+    lo, hi = render(gaussian).getextrema()[0]
+    assert lo < 64 and hi > 191
+
+    scatter = add("cell_scatter", scale=2, radius=0.2, jitter=0, variation=0)
+    spots = render(scatter)
+    assert spots.getpixel((63, 63)) == (255, 255, 255, 255)
+    assert spots.getpixel((128, 128)) == (0, 0, 0, 255)
+
+    stripes = add("stripes", frequency=4, duty=0.5)
+    bands = render(stripes)
+    assert bands.getpixel((128, 128)) == (255, 255, 255, 255)
+    assert bands.getpixel((160, 128)) == (0, 0, 0, 255)
+    graph.set_parameter(stripes, "duty", 1)
+    assert render(stripes).getextrema()[0] == (255, 255)
+
+    weave = add("weave")
+    threads = render(weave)
+    assert threads.getpixel((0, 0))[0] == 0
+    assert threads.getpixel((10, 10))[0] > 230
+
+    triangles = add("triangle_grid", columns=4, rows=2)
+    lattice = render(triangles)
+    assert lattice.getpixel((0, 255))[0] == 255
+    assert lattice.getpixel((40, 235))[0] == 0
+
+    star = add("star")
+    mask = render(star)
+    assert mask.getpixel((128, 33)) == (255, 255, 255, 255)
+    assert mask.getpixel((0, 0)) == (0, 0, 0, 255)
+
+    axial = add("axial_gradient", start_x=0, start_y=0.5, end_x=1, end_y=0.5)
+    assert abs(pixel(axial)[0] - 80) <= 1
+    graph.set_parameter(axial, "end_x", 0)
+    assert pixel(axial) == (0, 0, 0, 255)
+
 
 def regression(work, store):
     fixture = image_fixture(work)
