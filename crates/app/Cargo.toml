@@ -1,0 +1,20 @@
+[package]
+name = "patachon"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+patachon-core.workspace = true
+patachon-render.workspace = true
+patachon-graph.workspace = true
+dear-imgui-rs.workspace = true
+dear-imgui-glow = "0.23"
+dear-imgui-winit = "0.23"
+glow.workspace = true
+glutin = "0.32"
+glutin-winit = "0.5"
+winit = "0.30.13"
+rfd = "0.17"
+raw-window-handle = "0.6"
+serde_json.workspace = true

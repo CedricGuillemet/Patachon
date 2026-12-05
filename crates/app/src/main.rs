@@ -1,0 +1,288 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod editor;
+
+use dear_imgui_glow::{ExternalTextureId, GlowRenderer};
+use dear_imgui_rs::{ConfigFlags, Context};
+use dear_imgui_winit::{HiDpiMode, WinitPlatform};
+use glow::HasContext;
+use glutin::{
+    config::ConfigTemplateBuilder,
+    context::{
+        ContextApi, ContextAttributesBuilder, GlProfile, NotCurrentGlContext,
+        PossiblyCurrentContext, Version,
+    },
+    display::{GetGlDisplay, GlDisplay},
+    surface::{GlSurface, Surface, SurfaceAttributesBuilder, SwapInterval, WindowSurface},
+};
+use patachon_render::{Mesh, Pipeline};
+use raw_window_handle::HasWindowHandle;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    error::Error,
+    num::NonZeroU32,
+    sync::Arc,
+    time::Instant,
+};
+use winit::{
+    application::ApplicationHandler,
+    dpi::LogicalSize,
+    event::WindowEvent,
+    event_loop::{ActiveEventLoop, EventLoop},
+    window::{Window, WindowId},
+};
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+struct Desktop {
+    pipeline: Pipeline,
+    renderer: GlowRenderer,
+    platform: WinitPlatform,
+    imgui: Context,
+    gl_context: PossiblyCurrentContext,
+    surface: Surface<WindowSurface>,
+    window: Arc<Window>,
+    editor: editor::Editor,
+    texture_ids: BTreeMap<glow::NativeTexture, ExternalTextureId>,
+    last_preview: Option<(Mesh, u32)>,
+    last_frame: Instant,
+}
+
+impl Desktop {
+    fn new(loop_: &ActiveEventLoop) -> Result<Self> {
+        let attrs = Window::default_attributes()
+            .with_title("Patachon - Material Editor")
+            .with_inner_size(LogicalSize::new(1440, 900));
+        let (window, config) = glutin_winit::DisplayBuilder::new()
+            .with_window_attributes(Some(attrs))
+            .build(loop_, ConfigTemplateBuilder::new(), |mut configs| {
+                configs.next().expect("No OpenGL pixel format")
+            })?;
+        let window = Arc::new(window.ok_or("No desktop window created")?);
+        let handle = window.window_handle()?.as_raw();
+        let version = if cfg!(target_os = "macos") {
+            Version::new(4, 1)
+        } else {
+            Version::new(3, 3)
+        };
+        let attrs = ContextAttributesBuilder::new()
+            .with_profile(GlProfile::Core)
+            .with_context_api(ContextApi::OpenGl(Some(version)))
+            .build(Some(handle));
+        let display = config.display();
+        // CGL selects Apple's forward-compatible core profile through the requested version.
+        let gl_context = unsafe { display.create_context(&config, &attrs)? };
+        let size = window.inner_size();
+        let nonzero = |n: u32| NonZeroU32::new(n.max(1)).unwrap();
+        let attrs = SurfaceAttributesBuilder::<WindowSurface>::new().build(
+            handle,
+            nonzero(size.width),
+            nonzero(size.height),
+        );
+        let surface = unsafe { display.create_window_surface(&config, &attrs)? };
+        let gl_context = gl_context.make_current(&surface)?;
+        if let Err(e) = surface.set_swap_interval(&gl_context, SwapInterval::Wait(nonzero(1))) {
+            eprintln!("Could not enable VSync: {e}");
+        }
+        let gl = unsafe {
+            glow::Context::from_loader_function_cstr(|s| display.get_proc_address(s).cast())
+        };
+        let mut imgui = Context::create();
+        imgui.io_mut().set_config_flags(ConfigFlags::DOCKING_ENABLE);
+        let mut platform = WinitPlatform::new(&mut imgui)?;
+        platform.attach_window(Arc::clone(&window), HiDpiMode::Default, &mut imgui)?;
+        let mut renderer = GlowRenderer::new(gl, &mut imgui)?;
+        let pipeline = match Pipeline::new(
+            renderer
+                .gl_context()
+                .ok_or("No renderer GL context")?
+                .clone(),
+        ) {
+            Ok(pipeline) => pipeline,
+            Err(error) => {
+                if let Err(e) = renderer.shutdown(&mut imgui) {
+                    eprintln!("{e}");
+                }
+                if let Err(e) = platform.shutdown(&mut imgui) {
+                    eprintln!("{e}");
+                }
+                return Err(error.into());
+            }
+        };
+        Ok(Self {
+            pipeline,
+            renderer,
+            platform,
+            imgui,
+            gl_context,
+            surface,
+            window,
+            editor: editor::Editor::new(),
+            texture_ids: BTreeMap::new(),
+            last_preview: None,
+            last_frame: Instant::now(),
+        })
+    }
+
+    fn draw(&mut self) -> Result<()> {
+        let size = self.window.inner_size();
+        if size.width == 0 || size.height == 0 {
+            return Ok(());
+        }
+        let now = Instant::now();
+        self.imgui
+            .io_mut()
+            .set_delta_time((now - self.last_frame).as_secs_f32().max(0.00001));
+        self.last_frame = now;
+        let changed = self.editor.prepare();
+        let plan = &self.editor.evaluation;
+        let preview = (self.editor.mesh(), self.editor.angle.to_bits());
+        if changed || self.last_preview != Some(preview) {
+            self.pipeline.update(plan, preview.0, self.editor.angle)?;
+            self.last_preview = Some(preview);
+        }
+        let view = self.pipeline.view_texture();
+        let desired: BTreeSet<_> = plan
+            .previews
+            .values()
+            .filter_map(|key| self.pipeline.preview(key))
+            .chain([view])
+            .collect();
+        let obsolete: Vec<_> = self
+            .texture_ids
+            .keys()
+            .filter(|key| !desired.contains(key))
+            .copied()
+            .collect();
+        for key in obsolete {
+            self.renderer
+                .unregister_external_texture(self.texture_ids[&key])?;
+            self.texture_ids.remove(&key);
+        }
+        self.pipeline.prune(plan);
+        for key in desired {
+            if let std::collections::btree_map::Entry::Vacant(slot) = self.texture_ids.entry(key) {
+                slot.insert(self.renderer.register_external_texture(key)?);
+            }
+        }
+        let previews = plan
+            .previews
+            .iter()
+            .filter_map(|(path, key)| {
+                self.pipeline
+                    .preview(key)
+                    .map(|texture| (path.clone(), self.texture_ids[&texture].texture_id()))
+            })
+            .collect();
+        self.platform.prepare_frame(&mut self.imgui, &self.window)?;
+        let ui = self.imgui.frame();
+        self.editor
+            .draw(ui, &previews, self.texture_ids[&view].texture_id())?;
+        let gl = self.renderer.gl_context().ok_or("Missing OpenGL context")?;
+        unsafe {
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            gl.viewport(0, 0, size.width as i32, size.height as i32);
+            gl.clear_color(0.08, 0.09, 0.11, 1.0);
+            gl.clear(glow::COLOR_BUFFER_BIT);
+        }
+        self.platform.prepare_render(ui, &self.window)?;
+        let frame = self.imgui.render(self.renderer.renderer_consumer()?);
+        self.renderer.render(frame)?;
+        self.surface.swap_buffers(&self.gl_context)?;
+        Ok(())
+    }
+}
+
+impl Drop for Desktop {
+    fn drop(&mut self) {
+        if let Err(e) = self.renderer.shutdown(&mut self.imgui) {
+            eprintln!("Renderer shutdown: {e}");
+        }
+        if let Err(e) = self.platform.shutdown(&mut self.imgui) {
+            eprintln!("Platform shutdown: {e}");
+        }
+    }
+}
+
+#[derive(Default)]
+struct App {
+    desktop: Option<Desktop>,
+    error: Option<String>,
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.desktop.is_some() {
+            return;
+        }
+        match Desktop::new(event_loop) {
+            Ok(desktop) => {
+                desktop.window.request_redraw();
+                self.desktop = Some(desktop);
+            }
+            Err(e) => {
+                self.error = Some(e.to_string());
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        let Some(app) = &mut self.desktop else {
+            return;
+        };
+        if let Err(e) = app.platform.handle_window_event(&mut app.imgui, id, &event) {
+            self.error = Some(e.to_string());
+            event_loop.exit();
+            return;
+        }
+        match event {
+            WindowEvent::CloseRequested => {
+                if app.editor.can_close() {
+                    event_loop.exit();
+                }
+            }
+            WindowEvent::Resized(size) => {
+                if let (Some(w), Some(h)) =
+                    (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
+                {
+                    app.surface.resize(&app.gl_context, w, h);
+                }
+            }
+            WindowEvent::RedrawRequested => {
+                if let Err(e) = app.draw() {
+                    self.error = Some(e.to_string());
+                    event_loop.exit();
+                }
+            }
+            _ => {}
+        }
+        app.window.request_redraw();
+    }
+}
+
+fn run() -> Result<()> {
+    let mut app = App::default();
+    EventLoop::new()?.run_app(&mut app)?;
+    if let Some(error) = app.error {
+        return Err(error.into());
+    }
+
+    Ok(())
+}
+
+fn main() -> std::process::ExitCode {
+    if let Err(error) = run() {
+        eprintln!("Patachon: {error}");
+        if cfg!(all(windows, not(debug_assertions))) {
+            rfd::MessageDialog::new()
+                .set_title("Patachon")
+                .set_level(rfd::MessageLevel::Error)
+                .set_description(error.to_string())
+                .show();
+        }
+        std::process::ExitCode::FAILURE
+    } else {
+        std::process::ExitCode::SUCCESS
+    }
+}

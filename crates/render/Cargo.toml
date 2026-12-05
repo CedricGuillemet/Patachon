@@ -1,0 +1,11 @@
+[package]
+name = "patachon-render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+patachon-core.workspace = true
+glow.workspace = true
+glam = "0.32"
+serde_json.workspace = true

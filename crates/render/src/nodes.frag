@@ -1,0 +1,161 @@
+#version 330 core
+in vec2 uv;
+out vec4 color;
+uniform int op, mode, has_mask;
+uniform vec4 p, q;
+uniform sampler2D a, b, mask_tex;
+
+uint hash(uvec2 v) {
+    uint h = v.x * 1597334677u ^ v.y * 3812015801u ^ uint(p.y) * 2798796415u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    return h ^ (h >> 13u);
+}
+float random_at(vec2 cell) {
+    return float(hash(uvec2(ivec2(cell))) & 0xffffffu) / 16777216.0;
+}
+vec2 gradient(vec2 cell) {
+    float angle = random_at(cell) * 6.2831853;
+    return vec2(cos(angle), sin(angle));
+}
+float simplex_corner(vec2 cell, vec2 offset) {
+    float t = max(0.5 - dot(offset, offset), 0.0);
+    return t*t*t*t * dot(gradient(cell), offset);
+}
+float noise_at(vec2 point) {
+    vec2 cell = floor(point), f = fract(point);
+    if (mode < 2) {
+        vec2 w = f*f*f*(f*(f*6.0-15.0)+10.0);
+        vec2 x = vec2(1,0), y = vec2(0,1);
+        if (mode == 0)
+            return mix(mix(random_at(cell),random_at(cell+x),w.x),
+                       mix(random_at(cell+y),random_at(cell+1.0),w.x), w.y);
+        return 0.5 + 0.65*mix(mix(dot(gradient(cell),f),dot(gradient(cell+x),f-x),w.x),
+                            mix(dot(gradient(cell+y),f-y),dot(gradient(cell+1.0),f-1.0),w.x),w.y);
+    }
+    if (mode == 2) {
+        cell = floor(point + (point.x+point.y)*0.3660254);
+        f = point - cell + (cell.x+cell.y)*0.21132487;
+        vec2 step_xy = f.x > f.y ? vec2(1,0) : vec2(0,1);
+        return clamp(0.5 + 35.0*(simplex_corner(cell,f)
+            + simplex_corner(cell+step_xy,f-step_xy+0.21132487)
+            + simplex_corner(cell+1.0,f-0.57735027)),0.0,1.0);
+    }
+    float f1 = 99.0, f2 = 99.0;
+    for (int y=-2; y<=2; ++y) for (int x=-2; x<=2; ++x) {
+        vec2 delta = vec2(x,y);
+        vec2 c = cell+delta;
+        vec2 feature = vec2(random_at(c), random_at(c+vec2(99,313)));
+        float d = length(delta+feature-f);
+        if (d < f1) { f2=f1; f1=d; }
+        else f2=min(f2,d);
+    }
+    return clamp(mode==3 ? f1 : (mode==4 ? f2*0.7 : (f2-f1)*2.0), 0.0, 1.0);
+}
+
+vec3 srgb(vec3 c) {
+    return mix(c*12.92, 1.055*pow(max(c,vec3(0)),vec3(1.0/2.4))-0.055, greaterThan(c,vec3(0.0031308)));
+}
+vec3 linear_rgb(vec3 c) {
+    return mix(c/12.92, pow(max((c+0.055)/1.055,vec3(0)),vec3(2.4)),greaterThan(c,vec3(0.04045)));
+}
+vec3 oklab(vec3 c) {
+    vec3 lms = mat3(0.41222147,0.21190350,0.08830246, 0.53633254,0.68069955,0.28171884, 0.05144599,0.10739696,0.62997870)*c;
+    lms = sign(lms)*pow(abs(lms),vec3(1.0/3.0));
+    return mat3(0.21045426,1.97799850,0.02590404, 0.79361779,-2.42859221,0.78277177, -0.00407205,0.45059371,-0.80867577)*lms;
+}
+vec3 from_oklab(vec3 c) {
+    vec3 v = mat3(1,1,1, 0.39633778,-0.10556135,-0.08948418, 0.21580376,-0.06385417,-1.29148555)*c;
+    return mat3(4.07674166,-1.26843800,-0.00419609, -3.30771159,2.60975740,-0.70341861, 0.23096993,-0.34131940,1.70761470)*(v*v*v);
+}
+vec3 hsv(vec3 c) {
+    float v=max(c.r,max(c.g,c.b)), d=v-min(c.r,min(c.g,c.b));
+    float h=0.0;
+    if (d>0.00001) {
+        h = v==c.r ? (c.g-c.b)/d : (v==c.g ? 2.0+(c.b-c.r)/d : 4.0+(c.r-c.g)/d);
+    }
+    return vec3(fract(h/6.0),v>0.0 ? d/v : 0.0,v);
+}
+vec3 from_hsv(vec3 c) {
+    return c.z*mix(vec3(1),clamp(abs(fract(c.x+vec3(0,2.0/3.0,1.0/3.0))*6.0-3.0)-1.0,0.0,1.0),c.y);
+}
+vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
+    if (mode==1) return a_rgb*b_rgb;
+    if (mode==2) return 1.0-(1.0-a_rgb)*(1.0-b_rgb);
+    if (mode==3) return a_rgb+b_rgb;
+    if (mode==4) return mix(2.0*a_rgb*b_rgb,1.0-2.0*(1.0-a_rgb)*(1.0-b_rgb),greaterThan(a_rgb,vec3(0.5)));
+    if (mode==5) return max(a_rgb-b_rgb,vec3(0));
+    if (mode==6) return min(a_rgb,b_rgb);
+    if (mode==7) return max(a_rgb,b_rgb);
+    return b_rgb;
+}
+float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+void main() {
+    if (op==0) {
+        vec2 half_size=p.xy*0.5;
+        float r=min(q.x,min(half_size.x,half_size.y));
+        vec2 d=abs(uv-p.zw)-half_size+r;
+        float dist=length(max(d,0.0))+min(max(d.x,d.y),0.0)-r;
+        color=vec4(1,1,1,1.0-smoothstep(-max(q.y,0.001),max(q.y,0.001),dist));
+    } else if (op==1) {
+        vec2 d=(uv-p.yz)/p.x;
+        float z=sqrt(max(0.0,1.0-dot(d,d)));
+        vec3 n=normalize(vec3(d,max(z,0.0001)*p.w));
+        vec3 light=normalize(vec3(cos(q.x),sin(q.x),1));
+        float shade=mix(z,0.18+0.82*max(dot(n,light),0.0),q.y);
+        color=vec4(vec3(shade),1.0-smoothstep(0.994,1.006,length(d)));
+    } else if (op==2) {
+        color=p;
+    } else if (op==3) {
+        vec4 src=texture(a,uv);
+        float v=luminance(src.rgb)*src.a;
+        float level=p.y>0.0 ? smoothstep(p.x-p.y,p.x+p.y,v) : step(p.x,v);
+        color=vec4(vec3(level),src.a);
+    } else if (op==4) {
+        vec4 top=texture(b,uv), base=texture(a,uv);
+        float t=top.a*p.x, s=base.a;
+        float alpha=t+s*(1.0-t);
+        vec3 pm=s*(1.0-t)*base.rgb + t*((1.0-s)*top.rgb+s*blend_rgb(base.rgb,top.rgb));
+        color=vec4(alpha>0.0 ? pm/alpha : vec3(0),alpha);
+    } else if (op==5) {
+        if (mode==6) {
+            color=vec4(vec3(random_at(floor(uv*p.w*p.x/8.0))),1);
+            return;
+        }
+        float w=1.0, v=0.0, sum=0.0;
+        vec2 point=uv*p.x+7.19;
+        for (int i=0; i<int(p.z+0.5); ++i) {
+            v+=w*noise_at(point); sum+=w; w*=0.5; point=point*2.0+37.2;
+        }
+        color=vec4(vec3(clamp(v/sum,0.0,1.0)),1);
+    } else if (op==6) {
+        float total=0.0;
+        vec4 sum=vec4(0);
+        for (int i=-32; i<=32; ++i) {
+            if (abs(i)>int(p.x+0.5)) continue;
+            float d=float(i)/max(p.x/2.5,0.5);
+            float w=mode==1 ? exp(-0.5*d*d) : 1.0;
+            vec4 s=texture(a,uv+float(i)*p.yz/vec2(textureSize(a,0)));
+            sum+=w*vec4(s.rgb*s.a,s.a); total+=w;
+        }
+        color=vec4(sum.a>0.0 ? sum.rgb/sum.a : vec3(0),sum.a/total);
+    } else if (op==7) {
+        vec4 x=texture(a,uv), y=texture(b,uv);
+        vec4 mask=texture(mask_tex,uv);
+        float t=has_mask!=0 ? clamp(luminance(mask.rgb)*mask.a,0.0,1.0) : p.x;
+        vec3 c=mix(x.rgb,y.rgb,t);
+        if (mode==1) c=linear_rgb(mix(srgb(x.rgb),srgb(y.rgb),t));
+        if (mode==2) c=from_oklab(mix(oklab(x.rgb),oklab(y.rgb),t));
+        if (mode==3) {
+            vec3 l=hsv(x.rgb), r=hsv(y.rgb);
+            if (l.y<0.00001) l.x=r.x;
+            if (r.y<0.00001) r.x=l.x;
+            vec3 h=mix(l,r,t);
+            h.x=l.x+t*(fract(r.x-l.x+0.5)-0.5);
+            c=from_hsv(h);
+        }
+        color=vec4(c,mix(x.a,y.a,t));
+    } else {
+        float stripe=step(0.5,fract(12.0*(uv.x+uv.y)));
+        color=vec4(mix(vec3(0.14,0.01,0.13),vec3(1,0.02,0.55),stripe),1);
+    }
+}
