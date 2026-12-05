@@ -5,6 +5,14 @@ from PIL import Image
 
 import patachon
 
+HEMISPHERE_POSITION = (
+    "glsl", {"source": (
+        "vec4 material(vec2 uv) { vec2 p=2.0*uv-1.0; float r=dot(p,p); "
+        "if (r>=1.0) return vec4(0); "
+        "return vec4(uv,0.5+0.5*sqrt(1.0-r),1); }"
+    )}
+)
+
 
 LIBRARY_EXAMPLES = {
     "checker": (None, {
@@ -104,6 +112,13 @@ LIBRARY_EXAMPLES = {
     "starburst": (None, {"branches": 27, "seed": 15, "jitter": 0.5, "variation": 0.75}),
     "shape_mapper": (None, {"shape": "Polygon", "segments": 6, "count": 18, "radius": 0.4, "width": 0.15}),
     "crystal_noise": (None, {"scale": 11, "seed": 61, "jitter": 0.86, "mode": "Creases"}),
+    "volume_noise": (HEMISPHERE_POSITION, {"basis": "Simplex", "seed": 35, "scale": 7, "octaves": 3}),
+    "volume_cells": (HEMISPHERE_POSITION, {"style": "Border", "seed": 11, "scale": 7, "octaves": 2}),
+    "volume_gradient": (HEMISPHERE_POSITION, {"start": [0, 0, 0.5], "end": [0, 0, 1]}),
+    "volume_mask": (HEMISPHERE_POSITION, {
+        "shape": "Cylinder", "center": [0.5, 0.55, 0.83], "radius_x": 0.33,
+        "radius_y": 0.15, "rotation_x": 25, "rotation_z": 35, "feather": 0.26,
+    }),
 }
 
 
@@ -137,7 +152,9 @@ def library_example(kind, add, connect):
         connect(height, normal, "in")
         connect(normal, target, "normal")
         return target
-    inputs = [("pattern" if kind == "tile_pattern" else "in", *upstream)] if upstream else []
+    upstream_port = {"tile_pattern": "pattern", "volume_noise": "position", "volume_cells": "position",
+                     "volume_gradient": "position", "volume_mask": "position"}.get(kind, "in")
+    inputs = [(upstream_port, *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
     elif kind == "alpha_merge":

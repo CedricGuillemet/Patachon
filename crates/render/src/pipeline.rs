@@ -559,6 +559,13 @@ impl Pipeline {
         };
         let z = [0.0; 4];
         let blank = [empty; 3];
+        let surface_params = |values: &[[f32; 4]]| unsafe {
+            let loc = self
+                .gl
+                .get_uniform_location(self.node_shader.name, "surface[0]");
+            self.gl
+                .uniform_4_f32_slice(loc.as_ref(), values.as_flattened());
+        };
         let blur_axis = |target, source, mode, radius, x, y| {
             draw(
                 target,
@@ -571,6 +578,67 @@ impl Pipeline {
             )
         };
         match pass.kind.as_str() {
+            "volume_noise" | "volume_cells" => {
+                let [sx, sy, sz] = color(pass, "size", [1.0; 3]);
+                let [ox, oy, oz] = color(pass, "offset", [0.0; 3]);
+                let cellular = pass.kind == "volume_cells";
+                let metric = if cellular {
+                    choice("metric") as f32
+                } else {
+                    0.0
+                };
+                surface_params(&[[sx, sy, sz, metric], [ox, oy, oz, 0.0]]);
+                draw(
+                    dest,
+                    if cellular { 45 } else { 44 },
+                    choice(if cellular { "style" } else { "basis" }),
+                    [
+                        n("scale"),
+                        n("seed").round(),
+                        n("slice"),
+                        n("octaves").round(),
+                    ],
+                    [
+                        n("gain"),
+                        n("lacunarity"),
+                        if cellular { n("jitter") } else { 0.0 },
+                        if cellular { n("border") } else { 0.0 },
+                    ],
+                    [input("position"), empty, empty],
+                    pass.inputs.contains_key("position"),
+                )
+            }
+            "volume_gradient" => {
+                let [x, y, z] = color(pass, "start", [0.0; 3]);
+                let [end_x, end_y, end_z] = color(pass, "end", [1.0; 3]);
+                draw(
+                    dest,
+                    46,
+                    0,
+                    [x, y, z, n("slice")],
+                    [end_x, end_y, end_z, n("contrast")],
+                    [input("position"), empty, empty],
+                    pass.inputs.contains_key("position"),
+                )
+            }
+            "volume_mask" => {
+                let [x, y, z] = color(pass, "center", [0.5; 3]);
+                surface_params(&[[
+                    n("rotation_x").to_radians(),
+                    n("rotation_y").to_radians(),
+                    n("rotation_z").to_radians(),
+                    0.0,
+                ]]);
+                draw(
+                    dest,
+                    46,
+                    1 + choice("shape"),
+                    [x, y, z, n("slice")],
+                    [n("radius_x"), n("radius_y"), n("radius_z"), n("feather")],
+                    [input("position"), empty, empty],
+                    pass.inputs.contains_key("position"),
+                )
+            }
             "auto_levels" | "min_max" => {
                 let auto = pass.kind == "auto_levels";
                 let source = input("in");

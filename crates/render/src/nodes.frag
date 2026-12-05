@@ -522,8 +522,122 @@ vec4 mapped_shape() {
     if (across<0.0 || across>1.0) return vec4(0);
     return texture(a,vec2(fract(along*p.y),across));
 }
+uint volume_hash(ivec3 cell) {
+    uvec3 s=uvec3(cell);
+    uint h=(s.x*1597334677u)^(s.y*3812015801u)^(s.z*1811187113u)^(uint(p.y)*2798796415u);
+    h=(h^(h>>16u))*2246822519u;
+    return h^(h>>13u);
+}
+float corner3(ivec3 cell, vec3 delta) {
+    uint h=volume_hash(cell);
+    int zero=int((h>>3u)%3u);
+    float first=(h&1u)==0u ? -1.0 : 1.0;
+    float second=(h&2u)==0u ? -1.0 : 1.0;
+    return 0.70710678*(first*delta[(zero+1)%3]+second*delta[(zero+2)%3]);
+}
+float perlin3(vec3 point) {
+    ivec3 cell=ivec3(floor(point));
+    vec3 f=fract(point), fade=f*f*f*(f*(f*6.0-15.0)+10.0);
+    vec2 layers;
+    for (int z=0;z<2;++z) {
+        vec2 rows;
+        for (int y=0;y<2;++y) {
+            ivec3 offset=ivec3(0,y,z);
+            float left=corner3(cell+offset,f-vec3(offset));
+            offset.x=1;
+            float right=corner3(cell+offset,f-vec3(offset));
+            rows[y]=mix(left,right,fade.x);
+        }
+        layers[z]=mix(rows.x,rows.y,fade.y);
+    }
+    return mix(layers.x,layers.y,fade.z);
+}
+float simplex_corner3(ivec3 cell, vec3 delta) {
+    float window=max(0.6-dot(delta,delta),0.0);
+    return window*window*window*window*corner3(cell,delta);
+}
+float simplex3(vec3 point) {
+    ivec3 cell=ivec3(floor(point+dot(point,vec3(1.0/3.0))));
+    vec3 f=point-vec3(cell)+dot(vec3(cell),vec3(1.0/6.0));
+    vec3 rank=vec3(float(f.x>=f.y)+float(f.x>=f.z),
+        float(f.y>f.x)+float(f.y>=f.z),float(f.z>f.x)+float(f.z>f.y));
+    vec3 first=step(1.5,rank), second=step(0.5,rank);
+    return simplex_corner3(cell,f)+simplex_corner3(cell+ivec3(first),f-first+1.0/6.0)
+        +simplex_corner3(cell+ivec3(second),f-second+1.0/3.0)+simplex_corner3(cell+1,f-0.5);
+}
+float distance_metric(vec3 delta, int metric) {
+    vec3 d=abs(delta);
+    if (metric==1) return d.x+d.y+d.z;
+    if (metric==2) return max(d.x,max(d.y,d.z));
+    return dot(d,d);
+}
+float cells3(vec3 point) {
+    ivec3 cell=ivec3(floor(point));
+    vec3 f=fract(point);
+    float f1=99.0, f2=99.0, id=0.0;
+    int metric=int(surface[0].w);
+    for (int z=-2;z<=2;++z) for (int y=-2;y<=2;++y) for (int x=-2;x<=2;++x) {
+        ivec3 offset=ivec3(x,y,z);
+        vec3 delta=vec3(offset)+0.5-f;
+        if (distance_metric(max(abs(delta)-0.5*q.z,0.0),metric)>=f2) continue;
+        uint h=volume_hash(cell+offset);
+        vec3 jitter=vec3(uvec3(h,h>>8u,h>>16u)&255u)/255.0-0.5;
+        float d=distance_metric(delta+q.z*jitter,metric);
+        if (d<f1) { f2=f1; f1=d; id=float(h&65535u)/65535.0; }
+        else f2=min(d,f2);
+    }
+    if (metric==0) { f1=sqrt(f1); f2=sqrt(f2); }
+    if (mode==0) return f1;
+    if (mode==1) return f2;
+    if (mode==2) return f2-f1;
+    if (mode==3) return 1.0-smoothstep(0.0,q.w,f2-f1);
+    return id;
+}
+vec4 volume_texture() {
+    vec4 position=has_mask!=0 ? texture(a,uv) : vec4(uv,op==46 ? p.w : p.z,1);
+    if (position.a<=0.0) return vec4(0);
+    float value=0.0;
+    if (op==46) {
+        vec3 point=position.rgb-p.xyz;
+        if (mode==0) {
+            vec3 axis=q.xyz-p.xyz;
+            float span=dot(axis,axis);
+            if (span>0.0) value=clamp((dot(point,axis)/span-0.5)/max(1.0-q.w,0.00001)+0.5,0.0,1.0);
+        } else {
+            vec3 turns=surface[0].xyz;
+            point.xy=rotate_to_axis(point.xy,turns.z);
+            point.zx=rotate_to_axis(point.zx,turns.y);
+            point.yz=rotate_to_axis(point.yz,turns.x);
+            vec3 local=abs(point/q.xyz);
+            float d=mode==1 ? length(local)
+                : (mode==2 ? max(local.x,max(local.y,local.z)) : max(length(local.xy),local.z));
+            value=q.w>0.0 ? clamp((1.0-d)/q.w,0.0,1.0) : float(d<=1.0);
+        }
+    } else {
+        float scale=p.x, weight=1.0, total=0.0;
+        vec3 point=position.rgb*surface[0].xyz+surface[1].xyz;
+        for (int i=0;i<int(p.w) && weight>0.0;++i) {
+            vec3 sample_at=point*scale;
+            float n;
+            if (op==45) n=cells3(sample_at);
+            else if (mode==1) n=0.5+16.0*simplex3(sample_at);
+            else {
+                n=perlin3(sample_at);
+                n=mode==2 ? 1.0-min(2.0*abs(n),1.0) : 0.5+0.75*n;
+            }
+            value+=weight*clamp(n,0.0,1.0);
+            total+=weight;
+            scale*=q.y;
+            weight*=q.x;
+        }
+        value/=total;
+    }
+    return vec4(vec3(value),position.a);
+}
 void main() {
-    if (op==42) {
+    if (op>=44 && op<=46) {
+        color=volume_texture();
+    } else if (op==42) {
         if (mode==4) color=mapped_shape();
         else {
             float value=0.0;

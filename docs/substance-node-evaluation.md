@@ -55,12 +55,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 28 | 104 | 1 | 137 |
+| Texture generators | 4 | 37 | 95 | 1 | 137 |
 | Filters | 3 | 44 | 72 | 5 | 124 |
 | Material filters | 0 | 0 | 34 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **72** | **250** | **19** | **348** |
+| **Total** | **7** | **81** | **241** | **19** | **348** |
 
 ## Texture generators
 
@@ -68,13 +68,13 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [3D Perlin Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-perlin-noise) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
-| [3D Perlin Noise Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-perlin-noise-fractal) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
-| [3D Ridged Noise Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-ridged-noise-fractal) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
-| [3D Simplex Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-simplex-noise) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
-| [3D Voronoi](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-voronoi) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
-| [3D Voronoi Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-voronoi-fractal) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
-| [3D Worley Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-worley-noise) | Later | Add XYZ noise and define how to sample position maps or project the field to a 2D output; existing 2D Noise is not equivalent. |
+| [3D Perlin Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-perlin-noise) | Now (pass) | 3D Noise evaluates Perlin gradient noise in RGB position space, or falls back to a planar Z slice. |
+| [3D Perlin Noise Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-perlin-noise-fractal) | Now (pass) | Perlin in 3D Noise supports multiple octaves with configurable gain and lacunarity. |
+| [3D Ridged Noise Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-ridged-noise-fractal) | Now (pass) | 3D Noise folds gradient noise into ridges before octave accumulation. |
+| [3D Simplex Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-simplex-noise) | Now (pass) | 3D Noise evaluates a tetrahedral simplex basis with adjustable axis scaling. |
+| [3D Voronoi](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-voronoi) | Now (pass) | 3D Cellular Noise evaluates distances and cell values in RGB position space. |
+| [3D Voronoi Fractal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-voronoi-fractal) | Now (pass) | 3D Cellular Noise can combine several cell fields with independent octave gain and lacunarity. |
+| [3D Worley Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/3d-worley-noise) | Now (pass) | 3D Cellular Noise offers three distance metrics plus nearest, second, gap, border, and ID styles. It does not implement configurable Minkowski exponents. |
 | [Anisotropic Noise](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/anisotropic-noise) | Later | Add directionally stretched or oriented seeded fields and reusable strand/fiber profiles. |
 | [Blue Noise Fast](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/blue-noise-fast) | Later | Independent white samples are insufficient; add a ranked blue-noise tile or GPU distribution pass and test its spectrum. |
 | [BnW Spots 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/noises/bnw-spots-1) | Now (pass) | Cell Scatter produces seeded antialiased spot masks; its disk profile with zero brightness variation gives black and white spots. |
@@ -162,8 +162,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [3D Linear Gradient](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/3d-linear-gradient) | Later | Evaluate an XYZ ramp or primitive per texel using an explicit position map; no volume evaluator is required. |
-| [3D Volume Mask](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/3d-volume-mask) | Later | Evaluate an XYZ ramp or primitive per texel using an explicit position map; no volume evaluator is required. |
+| [3D Linear Gradient](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/3d-linear-gradient) | Now (pass) | 3D Linear Gradient projects XYZ coordinates onto a segment, with a planar slice when Position is not wired. |
+| [3D Volume Mask](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/3d-volume-mask) | Now (pass) | 3D Volume Mask evaluates feathered spheres, boxes and cylinders with independent dimensions and rotation. |
 | [Alveolus](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/alveolus) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
 | [Arc Pavement](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/arc-pavement) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |
 | [Brick 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/brick-1) | Now (pass) | Covered as a family by `Brick` layout and edge controls, not separate or exact Adobe presets. |

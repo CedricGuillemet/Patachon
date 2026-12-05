@@ -2,6 +2,10 @@
 
 [All built-in nodes](index.md)
 
+- [3D Cellular Noise](volume_cells.md) — [example JSON](../examples/volume_cells.json) · [node](images/volume_cells.png) · [graph](images/volume_cells-graph.png) · [output](images/volume_cells-output.png)
+- [3D Linear Gradient](volume_gradient.md) — [example JSON](../examples/volume_gradient.json) · [node](images/volume_gradient.png) · [graph](images/volume_gradient-graph.png) · [output](images/volume_gradient-output.png)
+- [3D Noise](volume_noise.md) — [example JSON](../examples/volume_noise.json) · [node](images/volume_noise.png) · [graph](images/volume_noise-graph.png) · [output](images/volume_noise-output.png)
+- [3D Volume Mask](volume_mask.md) — [example JSON](../examples/volume_mask.json) · [node](images/volume_mask.png) · [graph](images/volume_mask-graph.png) · [output](images/volume_mask-output.png)
 - [Axial Gradient](axial_gradient.md) — [example JSON](../examples/axial_gradient.json) · [node](images/axial_gradient.png) · [graph](images/axial_gradient-graph.png) · [output](images/axial_gradient-output.png)
 - [Brick](brick.md) — [example JSON](../examples/brick.json) · [node](images/brick.png) · [graph](images/brick-graph.png) · [output](images/brick-output.png)
 - [Cell Scatter](cell_scatter.md) — [example JSON](../examples/cell_scatter.json) · [node](images/cell_scatter.png) · [graph](images/cell_scatter-graph.png) · [output](images/cell_scatter-output.png)

@@ -299,6 +299,46 @@ def library_regression():
     assert frame.getpixel((20, 128))[0] == frame.getpixel((230, 128))[0] == 0
     assert frame.getpixel((127, 128))[0] == frame.getpixel((128, 128))[0] >= 252
 
+    positions = add("glsl", source=(
+        "vec4 material(vec2 uv){return vec4(uv,0.25,uv.x<0.1 ? 0.0 : 0.5);}"
+    ))
+    volume_ramp = add("volume_gradient", start=[0, 0, 0], end=[0, 0, 1], slice=0.75)
+    near(volume_ramp, (191, 191, 191, 255))
+    graph.connect(positions, volume_ramp, "position")
+    near(volume_ramp, (64, 64, 64, 128))
+    assert render(volume_ramp).getpixel((12, 128)) == (0, 0, 0, 0)
+
+    volume_mask = add("volume_mask", shape="Box", radius_x=0.3, radius_y=0.1, feather=0)
+    assert render(volume_mask).getpixel((169, 128))[0] == 255
+    assert render(volume_mask).getpixel((128, 169))[0] == 0
+    graph.set_parameter(volume_mask, "rotation_z", 90)
+    assert render(volume_mask).getpixel((169, 128))[0] == 0
+    assert render(volume_mask).getpixel((128, 169))[0] == 255
+    graph.set_parameter(volume_mask, "slice", -0.25)
+    assert render(volume_mask).getextrema()[0] == (0, 0)
+
+    volume_cells = add("volume_cells", scale=1, jitter=0)
+    near(volume_cells, (67, 67, 67, 255))
+    graph.set_parameter(volume_cells, "metric", "Manhattan")
+    near(volume_cells, (95, 95, 95, 255))
+    graph.set_parameter(volume_cells, "style", "Second")
+    assert pixel(volume_cells)[0] > 190
+
+    volume_noise = add("volume_noise", scale=6, octaves=1, seed=17)
+    perlin = graph.node_png(volume_noise)
+    graph.set_parameter(volume_noise, "gain", 0)
+    graph.set_parameter(volume_noise, "octaves", 4)
+    assert graph.node_png(volume_noise) == perlin
+    graph.set_parameter(volume_noise, "slice", 0.7)
+    assert graph.node_png(volume_noise) != perlin
+    graph.connect(positions, volume_noise, "position")
+    graph.set_parameter(volume_noise, "basis", "Simplex")
+    simplex = render(volume_noise)
+    assert simplex.getpixel((12, 128)) == (0, 0, 0, 0)
+    assert simplex.getextrema()[0][1] >= 185 and pixel(volume_noise)[3] == 128
+    graph.set_parameter(volume_noise, "basis", "Ridged")
+    assert render(volume_noise).tobytes() != simplex.tobytes()
+
     swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
     clamp = add("clamp", minimum=0.75, maximum=0.25)
     power = add("pow", exponent=2)

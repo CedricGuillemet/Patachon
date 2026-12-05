@@ -203,6 +203,81 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "volume_noise",
+        title: "3D Noise",
+        category: "Generators",
+        inputs: &["position"],
+        fields: &[
+            ("basis", "Basis", C(0, &["Perlin", "Simplex", "Ridged"])),
+            ("scale", "Scale", N(5.0, 0.1, 64.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("octaves", "Octaves", N(3.0, 1.0, 8.0)),
+            ("gain", "Gain", N(0.5, 0.0, 0.9)),
+            ("lacunarity", "Lacunarity", N(2.0, 1.0, 4.0)),
+            ("size", "Axis scale", Vector3([1.0; 3])),
+            ("offset", "Offset", Vector3([0.0; 3])),
+            ("slice", "Fallback Z", N(0.5, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "volume_cells",
+        title: "3D Cellular Noise",
+        category: "Generators",
+        inputs: &["position"],
+        fields: &[
+            (
+                "style",
+                "Style",
+                C(0, &["Nearest", "Second", "Gap", "Border", "Cell ID"]),
+            ),
+            (
+                "metric",
+                "Metric",
+                C(0, &["Euclidean", "Manhattan", "Chebyshev"]),
+            ),
+            ("scale", "Scale", N(6.0, 0.1, 64.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("octaves", "Octaves", N(1.0, 1.0, 5.0)),
+            ("gain", "Gain", N(0.5, 0.0, 0.9)),
+            ("lacunarity", "Lacunarity", N(2.0, 1.0, 4.0)),
+            ("jitter", "Jitter", N(0.8, 0.0, 1.0)),
+            ("border", "Border width", N(0.08, 0.005, 0.5)),
+            ("size", "Axis scale", Vector3([1.0; 3])),
+            ("offset", "Offset", Vector3([0.0; 3])),
+            ("slice", "Fallback Z", N(0.5, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "volume_gradient",
+        title: "3D Linear Gradient",
+        category: "Generators",
+        inputs: &["position"],
+        fields: &[
+            ("start", "Start XYZ", Vector3([0.0; 3])),
+            ("end", "End XYZ", Vector3([1.0; 3])),
+            ("contrast", "Contrast", N(0.0, 0.0, 1.0)),
+            ("slice", "Fallback Z", N(0.5, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "volume_mask",
+        title: "3D Volume Mask",
+        category: "Generators",
+        inputs: &["position"],
+        fields: &[
+            ("shape", "Shape", C(0, &["Sphere", "Box", "Cylinder"])),
+            ("center", "Center XYZ", Vector3([0.5; 3])),
+            ("radius_x", "Half size X", N(0.36, 0.01, 2.0)),
+            ("radius_y", "Half size Y", N(0.36, 0.01, 2.0)),
+            ("radius_z", "Half size Z", N(0.36, 0.01, 2.0)),
+            ("rotation_x", "Rotation X", N(0.0, -180.0, 180.0)),
+            ("rotation_y", "Rotation Y", N(0.0, -180.0, 180.0)),
+            ("rotation_z", "Rotation Z", N(0.0, -180.0, 180.0)),
+            ("feather", "Feather", N(0.05, 0.0, 1.0)),
+            ("slice", "Fallback Z", N(0.5, -1.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "tile_pattern",
         title: "Tile Pattern",
         category: "Generators",
@@ -1122,6 +1197,18 @@ impl NodeSpec {
             "star" => {
                 "Generate a centered antialiased star mask with alternating outer and inner tips."
             }
+            "volume_noise" => {
+                "Layer Perlin, simplex, or ridged noise in XYZ space. Position RGB provides XYZ; an unwired position uses a planar UV slice."
+            }
+            "volume_cells" => {
+                "Evaluate 3D Voronoi and Worley cell distances using XYZ from Position RGB or a planar UV slice. Supports multiple octaves."
+            }
+            "volume_gradient" => {
+                "Project XYZ onto a segment between two points. The RGB channels of Position are XYZ; without it, the node evaluates a planar UV slice."
+            }
+            "volume_mask" => {
+                "Mask a rotated 3D primitive in the space described by Position RGB. Without Position, show a planar UV slice through the volume."
+            }
             "tile_pattern" => {
                 "Stamp shapes or an image into a seamless grid with deterministic random placement, rotation, omissions, and tile splitting."
             }
@@ -1239,6 +1326,54 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("volume_noise", "basis") => {
+                "Select cubic lattice gradients, tetrahedral simplex gradients, or folded Perlin ridges."
+            }
+            ("volume_noise" | "volume_cells", "scale") => {
+                "Base frequency in cells per position unit."
+            }
+            ("volume_noise" | "volume_cells", "seed") => "Integer seed for the lattice hash.",
+            ("volume_noise" | "volume_cells", "octaves") => {
+                "Number of frequency layers, rounded to an integer."
+            }
+            ("volume_noise" | "volume_cells", "gain") => {
+                "Weight multiplier of each consecutive octave."
+            }
+            ("volume_noise" | "volume_cells", "lacunarity") => {
+                "Frequency multiplier of each consecutive octave."
+            }
+            ("volume_noise" | "volume_cells", "size") => {
+                "Signed coordinate multipliers applied independently to X, Y and Z."
+            }
+            ("volume_noise" | "volume_cells", "offset") => {
+                "Shift the sampled XYZ coordinates before applying frequency."
+            }
+            ("volume_noise" | "volume_cells" | "volume_gradient" | "volume_mask", "slice") => {
+                "Z coordinate of the UV slice when Position is not connected."
+            }
+            ("volume_cells", "style") => {
+                "Show first or second closest distance, their difference, narrow boundaries, or a random gray ID per nearest cell."
+            }
+            ("volume_cells", "metric") => {
+                "Measure distance using straight-line, city-block, or maximum-axis distance."
+            }
+            ("volume_cells", "jitter") => {
+                "Maximum displacement of Voronoi seeds within their lattice cells."
+            }
+            ("volume_cells", "border") => "Distance-gap threshold for the Border style.",
+            ("volume_gradient", "start" | "end") => "XYZ endpoint of the black-to-white gradient.",
+            ("volume_gradient", "contrast") => "Narrow the transition around its halfway point.",
+            ("volume_mask", "shape") => "Sphere, box, or cylinder with its local axis along Z.",
+            ("volume_mask", "center") => "XYZ center of the mask primitive.",
+            ("volume_mask", "radius_x" | "radius_y" | "radius_z") => {
+                "Half extent along this local axis."
+            }
+            ("volume_mask", "rotation_x" | "rotation_y" | "rotation_z") => {
+                "Rotation about this axis in degrees, applied X then Y then Z."
+            }
+            ("volume_mask", "feather") => {
+                "Inward fade as a fraction of the primitive's normalized radius."
+            }
             ("tile_pattern", "pattern") => {
                 "Stamp rectangles, disks, or the image connected to Pattern."
             }
