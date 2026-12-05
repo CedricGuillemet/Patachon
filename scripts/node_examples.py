@@ -168,7 +168,10 @@ LIBRARY_EXAMPLES = {
     "weave": (None, {"columns": 9, "rows": 7, "width": 0.84, "relief": 0.88}),
     "triangle_grid": (None, {"columns": 7, "rows": 5, "line_width": 0.06}),
     "star": (None, {"points": 7, "radius": 0.45, "inner_ratio": 0.52, "angle": 90}),
-    "axial_gradient": (None, {"start_x": 0.15, "start_y": 0.3, "end_x": 0.85, "end_y": 0.65}),
+    "axial_gradient": (None, {
+        "profile": "Rounded", "start_x": 0.0, "start_y": 0.5, "end_x": 1.0, "end_y": 0.5,
+        "repeats": 3, "peak": 0.35,
+    }),
     "rgba_split": (("glsl", {"source": (
         "vec4 material(vec2 uv) { return vec4(uv, 1-uv.x, 0.25 + uv.y * 0.75); }"
     )}), {}),

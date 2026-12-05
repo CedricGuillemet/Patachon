@@ -623,6 +623,18 @@ def library_regression():
     frame = render(reflected)
     assert frame.getpixel((20, 128))[0] == frame.getpixel((230, 128))[0] == 0
     assert frame.getpixel((127, 128))[0] == frame.getpixel((128, 128))[0] >= 252
+    graph.set_parameter(reflected, "start_x", 0)
+    graph.set_parameter(reflected, "end_x", 1)
+    graph.set_parameter(reflected, "repeats", 2)
+    graph.set_parameter(reflected, "peak", 0.25)
+    triangle = render(reflected)
+    assert triangle.crop((0, 0, 128, 256)).tobytes() == triangle.crop((128, 0, 256, 256)).tobytes()
+    assert triangle.getpixel((32, 128))[0] > 250 and triangle.getpixel((64, 128))[0] < 176
+    graph.set_parameter(reflected, "profile", "Rounded")
+    rounded = render(reflected)
+    assert rounded.getpixel((64, 128))[0] > triangle.getpixel((64, 128))[0] + 40
+    graph.set_parameter(reflected, "end_x", 0)
+    assert render(reflected).getextrema()[0] == (0, 0)
 
     positions = add("glsl", source=(
         "vec4 material(vec2 uv){return vec4(uv,0.25,uv.x<0.1 ? 0.0 : 0.5);}"

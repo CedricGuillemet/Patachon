@@ -8,11 +8,13 @@
         "type": "axial_gradient",
         "type_version": 1,
         "params": {
-          "end_x": 0.85,
-          "end_y": 0.65,
-          "profile": "Linear",
-          "start_x": 0.15,
-          "start_y": 0.3
+          "end_x": 1.0,
+          "end_y": 0.5,
+          "peak": 0.35,
+          "profile": "Rounded",
+          "repeats": 3,
+          "start_x": 0.0,
+          "start_y": 0.5
         },
         "inputs": {},
         "position": [

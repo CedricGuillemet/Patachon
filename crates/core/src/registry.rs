@@ -499,11 +499,17 @@ pub const NODES: &[NodeSpec] = &[
         category: "Generators",
         inputs: &[],
         fields: &[
-            ("profile", "Profile", C(0, &["Linear", "Reflected"])),
+            (
+                "profile",
+                "Profile",
+                C(0, &["Linear", "Reflected", "Rounded"]),
+            ),
             ("start_x", "Start X", N(0.2, 0.0, 1.0)),
             ("start_y", "Start Y", N(0.2, 0.0, 1.0)),
             ("end_x", "End X", N(0.8, 0.0, 1.0)),
             ("end_y", "End Y", N(0.8, 0.0, 1.0)),
+            ("repeats", "Repetitions", N(1.0, 1.0, 32.0)),
+            ("peak", "Peak position", N(0.5, 0.01, 0.99)),
         ],
     },
     NodeSpec {
@@ -2251,7 +2257,7 @@ impl NodeSpec {
                 "Generate angular cellular facets or sharp creases on a seamless lattice."
             }
             "axial_gradient" => {
-                "Generate an opaque linear or reflected ramp between two points in UV space."
+                "Generate linear, triangular or rounded ramps between two points in UV space. Repeat the ramp and move the peak within each repeat."
             }
             "shape" => {
                 "Generate an opaque black-and-white mask from an antialiased signed distance field."
@@ -2876,7 +2882,11 @@ impl NodeSpec {
             }
             ("crystal_noise", "jitter") => "Vary the feature positions inside each lattice cell.",
             ("axial_gradient", "profile") => {
-                "Linear ends at white. Reflected is black at both endpoints and white halfway between them."
+                "Linear ends at white. Reflected has straight slopes to and from the peak; Rounded uses a curved profile."
+            }
+            ("axial_gradient", "repeats") => "Whole repetitions between the start and end points.",
+            ("axial_gradient", "peak") => {
+                "White peak position within each repeat of Reflected or Rounded."
             }
             ("mask_distance" | "bevel", "threshold") => {
                 "Minimum alpha-weighted luminance classified as inside the mask."

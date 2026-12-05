@@ -1848,7 +1848,12 @@ void main() {
             vec2 axis=p.zw-p.xy;
             float length2=dot(axis,axis);
             v=length2>0.0 ? clamp(dot(uv-p.xy,axis)/length2,0.0,1.0) : 0.0;
-            if (q.x>0.5) v=1.0-abs(2.0*v-1.0);
+            if (q.y>1.0 && (q.x>0.5 || v<1.0)) v=fract(v*q.y);
+            if (q.x>0.5) {
+                if (q.z==0.5) v=1.0-abs(2.0*v-1.0);
+                else v=v<q.z ? v/q.z : (1.0-v)/(1.0-q.z);
+                if (q.x>1.5) v=sin(1.57079632679*v);
+            }
         }
         color=vec4(vec3(v),1);
     } else if (op==12) {

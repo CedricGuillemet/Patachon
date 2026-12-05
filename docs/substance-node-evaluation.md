@@ -57,12 +57,12 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Texture generators | 4 | 50 | 82 | 1 | 137 |
+| Texture generators | 4 | 52 | 80 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 12 | 22 | 0 | 34 |
 | Mesh based generators | 0 | 10 | 26 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **173** | **149** | **19** | **348** |
+| **Total** | **7** | **175** | **147** | **19** | **348** |
 
 ## Texture generators
 
@@ -182,8 +182,8 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Gradient Axial Reflected](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-axial-reflected) | Now (pass) | Axial Gradient's Reflected profile is black at two user-defined endpoints and white halfway between them. |
 | [Gradient Circular](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-circular) | Now (pass) | `Radial Gradient` in Circular mode sweeps around a center with a seam angle; this is not its distance-based mode. |
 | [Gradient Linear 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-linear-1) | Now (pass) | `Linear Gradient` is the original directional-ramp equivalent, not a matched preset. |
-| [Gradient Linear 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-linear-2) | Later | Extend the gradient family with additional profiles, repetition and reflected/positioned ramps. |
-| [Gradient Linear 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-linear-3) | Later | Extend the gradient family with additional profiles, repetition and reflected/positioned ramps. |
+| [Gradient Linear 2](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-linear-2) | Now (pass) | Axial Gradient's Rounded profile repeats a curved black-white-black ramp along the selected axis. |
+| [Gradient Linear 3](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-linear-3) | Now (pass) | Axial Gradient's Reflected profile repeats straight ascending and descending slopes with a movable peak. |
 | [Gradient Radial](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/gradient-radial) | Now (pass) | `Radial Gradient` supplies a distance-based ramp, not the full Adobe profile/point UI. |
 | [Height Extrude](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/height-extrude) | Later | Use analytic intersection or bounded ray marching to produce a 2D depth map, with camera controls and sampling tests. |
 | [Mesh 1](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/texture-generators/patterns/mesh-1) | Later | Create periodic 2D pattern kernels and presets; the mesh patterns here do not require model geometry. |

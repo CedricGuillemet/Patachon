@@ -1369,7 +1369,12 @@ impl Pipeline {
                 31,
                 4,
                 [n("start_x"), n("start_y"), n("end_x"), n("end_y")],
-                [choice("profile") as f32, 0.0, 0.0, 0.0],
+                [
+                    choice("profile") as f32,
+                    n("repeats").round(),
+                    n("peak"),
+                    0.0,
+                ],
                 blank,
                 false,
             ),
