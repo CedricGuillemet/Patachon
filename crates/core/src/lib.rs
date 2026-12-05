@@ -31,6 +31,8 @@ pub struct Node {
     pub id: Id,
     #[serde(rename = "type")]
     pub kind: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
     #[serde(default)]
     pub type_version: u32,
     #[serde(default)]
@@ -55,6 +57,7 @@ impl Node {
             id,
             pinned: BTreeSet::new(),
             kind: kind.into(),
+            label: String::new(),
             type_version: 1,
             position,
             params: spec(kind).map_or_else(Params::new, |s| {
@@ -71,7 +74,9 @@ impl Node {
     }
 
     pub fn title<'a>(&'a self, defs: &'a [Definition]) -> &'a str {
-        if let Some(group) = self.composite(defs) {
+        if !self.label.is_empty() {
+            &self.label
+        } else if let Some(group) = self.composite(defs) {
             &group.name
         } else {
             spec(&self.kind).map_or(self.kind.as_str(), |s| s.title)

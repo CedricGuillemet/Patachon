@@ -47,6 +47,8 @@ def regression(work, store):
         assert bounds[2] > bounds[0] and bounds[3] > bounds[1]
         assert decoded(graph.screenshot_png(bounds)).size == (int(bounds[2] - bounds[0]), int(bounds[3] - bounds[1]))
         assert decoded(graph.screenshot_png()).width > 0
+        if kind == "transform":
+            assert graph.screenshot_png(bounds) != graph.screenshot_png(bounds, show_input_names=False)
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")
@@ -68,6 +70,64 @@ def regression(work, store):
     assert frame.getpixel((1, 128))[3] == 0
     r, g, b, a = frame.getpixel((192, 96))
     assert abs(r - 190) <= 2 and abs(g - 127) <= 2 and (b, a) == (0, 255), (r, g, b, a)
+
+    sine = graph.add_node("sine")
+    graph.set_parameter(sine, "frequency", 1.0)
+    wave = decoded(graph.node_png(sine))
+    assert wave.getpixel((64, 128))[0] <= 1 and wave.getpixel((192, 128))[0] >= 254
+    graph.set_parameter(sine, "orientation", 90.0)
+    wave = decoded(graph.node_png(sine))
+    assert wave.getpixel((128, 64))[0] >= 254 and wave.getpixel((128, 192))[0] <= 1
+    normal = graph.add_node("normalize")
+    graph.connect(sine, normal, "in")
+    graph.set_parameter(normal, "strength", 0.0)
+    assert decoded(graph.node_png(normal)).getpixel((128, 128)) == (128, 128, 255, 255)
+    graph.set_parameter(normal, "strength", 1.0)
+    normal_y = decoded(graph.node_png(normal)).getpixel((128, 128))
+    assert normal_y[0] == 128 and normal_y[1] < 30 and normal_y[2] > 128
+    graph.set_parameter(sine, "orientation", -90.0)
+    assert decoded(graph.node_png(normal)).getpixel((128, 128))[1] > 225
+
+    height = graph.add_node("glsl")
+    ao = graph.add_node("ambient_occlusion")
+    graph.connect(height, ao, "in")
+    graph.set_parameter(height, "source", "vec4 material(vec2 uv){return vec4(vec3(0.5),1);}")
+    assert decoded(graph.node_png(ao)).getpixel((128, 128)) == (255, 255, 255, 255)
+    graph.set_parameter(height, "source",
+                        "vec4 material(vec2 uv){return vec4(vec3(step(0.055,length(uv-0.5))),1);}")
+    ao_frame = decoded(graph.node_png(ao))
+    assert ao_frame.getpixel((128, 128))[0] < 180
+    assert ao_frame.getpixel((10, 10)) == (255, 255, 255, 255)
+    graph.set_parameter(ao, "radius", 4)
+    assert decoded(graph.node_png(ao)).getpixel((128, 128)) == (255, 255, 255, 255)
+    graph.set_parameter(ao, "radius", 24)
+    graph.set_parameter(ao, "strength", 0)
+    assert decoded(graph.node_png(ao)).getpixel((128, 128)) == (255, 255, 255, 255)
+    perturb = graph.add_node("perturb")
+    graph.connect(shader, perturb, "in")
+    assert graph.node_png(shader) == graph.node_png(perturb)
+    bias = graph.add_node("solid")
+    graph.set_parameter(bias, "color", [1, 1, 1, 1])
+    graph.connect(bias, perturb, "u")
+    graph.set_parameter(perturb, "strength_u", 0.25)
+    assert abs(decoded(graph.node_png(perturb)).getpixel((64, 128))[0] - 128) <= 2
+
+    wide = work / "wide.png"
+    pixels = Image.new("RGBA", (16, 8), (128, 128, 128, 255))
+    pixels.paste((255, 255, 255, 255), (8, 0, 16, 8))
+    pixels.save(wide)
+    file_node = graph.add_node("file")
+    graph.set_parameter(file_node, "path", str(wide))
+    assert abs(decoded(graph.node_png(file_node)).getpixel((32, 128))[0] - 55) <= 1
+    graph.set_parameter(file_node, "color_space", "Linear")
+    graph.set_parameter(file_node, "fit", "Fit")
+    frame = decoded(graph.node_png(file_node))
+    assert frame.getpixel((32, 128)) == (128, 128, 128, 255)
+    assert frame.getpixel((32, 10)) == (0, 0, 0, 255)
+    graph.set_parameter(file_node, "fit", "Expand")
+    for x, value in [(0.0, 128), (1.0, 255)]:
+        graph.set_parameter(file_node, "scroll_x", x)
+        assert decoded(graph.node_png(file_node)).getpixel((128, 10))[0] == value
 
     for kind in ("rectangle", "sphere"):
         graph = patachon.Graph()
@@ -119,10 +179,26 @@ def regression(work, store):
     assert solid_graph.bounds() == [0, 0, 0, 0]
 
     surface, pbr = example("pbr", fixture)
+    uv_map = surface.add_node("glsl")
+    surface.set_parameter(uv_map, "source", "vec4 material(vec2 uv){return vec4(uv.x,0,0,1);}")
+    surface.connect(uv_map, pbr, "emission_color")
+    surface.set_parameter(pbr, "emission_luminance", 1.0)
+    surface.set_parameter(pbr, "base_weight", 0.0)
+    surface.set_parameter(pbr, "coat_weight", 0.0)
+    x, y, _, _ = surface.bounds(pbr)
+    card = decoded(surface.screenshot_png([x, y, x+168, y+192], show_input_names=False))
+    assert card.getpixel((10, 34)) == (46, 46, 46, 255)
+    assert 87 <= card.getpixel((39, 108))[0] <= 111
+    assert decoded(surface.node_png(pbr)).getpixel((54, 128))[0] < 65
+    surface, pbr = example("pbr", fixture)
     geometry = {param["name"]: param["type"] for param in patachon.parameters("pbr")}
     for key in ("geometry_normal", "geometry_coat_normal", "geometry_tangent", "geometry_coat_tangent"):
         assert geometry[key] == "vector3"
     before = surface.node_png(pbr)
+    surface.set_parameter(pbr, "specular_roughness", 0.8)
+    assert surface.node_png(pbr) != before
+    surface.set_parameter(pbr, "specular_roughness", 0.3)
+    assert surface.node_png(pbr) == before
     surface.set_parameter(pbr, "geometry_normal", [-0.5, 0.6, 0.7])
     assert surface.node_png(pbr) != before
     surface.set_parameter(pbr, "geometry_normal", [0, 0, 0])

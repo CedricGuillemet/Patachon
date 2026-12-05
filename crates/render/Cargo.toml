@@ -10,3 +10,6 @@ glow.workspace = true
 glam = "0.32"
 serde_json.workspace = true
 image.workspace = true
+
+[build-dependencies]
+cc = "1"

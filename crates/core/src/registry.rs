@@ -122,6 +122,41 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "sine",
+        title: "Sine",
+        inputs: &[],
+        fields: &[
+            ("frequency", "Frequency", N(4.0, 0.01, 128.0)),
+            ("orientation", "Orientation", N(0.0, -180.0, 180.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "normalize",
+        title: "Normalize",
+        inputs: &["in"],
+        fields: &[("strength", "Strength", N(1.0, 0.0, 16.0))],
+    },
+    NodeSpec {
+        kind: "ambient_occlusion",
+        title: "Ambient Occlusion",
+        inputs: &["in"],
+        fields: &[
+            ("radius", "Radius (texels)", N(24.0, 1.0, 96.0)),
+            ("height_scale", "Height scale", N(0.12, 0.0, 1.0)),
+            ("strength", "Strength", N(1.0, 0.0, 4.0)),
+            ("bias", "Bias", N(0.005, 0.0, 0.25)),
+        ],
+    },
+    NodeSpec {
+        kind: "perturb",
+        title: "Perturb",
+        inputs: &["in", "u", "v"],
+        fields: &[
+            ("strength_u", "U strength", N(0.15, -2.0, 2.0)),
+            ("strength_v", "V strength", N(0.15, -2.0, 2.0)),
+        ],
+    },
+    NodeSpec {
         kind: "layers",
         title: "Layers",
         inputs: &[],
@@ -197,7 +232,13 @@ pub const NODES: &[NodeSpec] = &[
         kind: "file",
         title: "File",
         inputs: &[],
-        fields: &[("path", "File path", Text(""))],
+        fields: &[
+            ("path", "File path", Text("")),
+            ("fit", "Sizing", C(0, &["Stretch", "Expand", "Fit"])),
+            ("scroll_x", "Crop X", N(0.5, 0.0, 1.0)),
+            ("scroll_y", "Crop Y", N(0.5, 0.0, 1.0)),
+            ("color_space", "Color space", C(0, &["sRGB", "Linear"])),
+        ],
     },
     NodeSpec {
         kind: "glsl",
@@ -339,6 +380,16 @@ impl NodeSpec {
             "transform" => {
                 "Translate, rotate, and scale an input about its UV center. Areas outside the input become transparent."
             }
+            "sine" => "Generate an opaque sine wave remapped from -1..1 to 0..1.",
+            "normalize" => {
+                "Convert a grayscale height map to an OpenGL tangent-space normal map (+X right, +Y up, +Z out)."
+            }
+            "ambient_occlusion" => {
+                "Estimate occlusion from a height map. Raised surroundings darken valleys; open areas remain white."
+            }
+            "perturb" => {
+                "Sample an image with U and V displaced by separate grayscale inputs. Mid-gray means zero displacement."
+            }
             "rectangle" => {
                 "Generate a straight-alpha rectangular mask with optional rounded corners."
             }
@@ -368,7 +419,7 @@ impl NodeSpec {
                 "Evaluate a GLSL 330 vec4 material(vec2 uv) function. Samplers input_a, input_b, input_c and vec2 resolution are available."
             }
             "pbr" => {
-                "Describe an OpenPBR Surface and output an approximate lit RGBA swatch; this is not a full light-transport renderer."
+                "Describe an OpenPBR Surface and output an approximate lit RGBA swatch. The editor preview shades connected maps on a UV-mapped sphere."
             }
             _ => unreachable!("missing node help"),
         }
@@ -427,6 +478,35 @@ impl NodeSpec {
                 "Amount of B, from zero (A) to one (B), when no mask is connected."
             }
             ("file", "path") => "Absolute path or location relative to the saved graph.",
+            ("file", "fit") => {
+                "Stretch fills the square, Expand preserves ratio and crops, Fit adds opaque black bars."
+            }
+            ("file", "scroll_x") => "Horizontal crop position in Expand mode.",
+            ("file", "scroll_y") => "Vertical crop position in Expand mode.",
+            ("file", "color_space") => {
+                "sRGB decodes the source to working linear RGB; Linear keeps source values as-is."
+            }
+            ("sine", "frequency") => "Cycles over one UV unit along the wave direction.",
+            ("sine", "orientation") => {
+                "Wave direction in degrees, counterclockwise from positive U."
+            }
+            ("normalize", "strength") => "Scales the height gradient before encoding the normal.",
+            ("ambient_occlusion", "radius") => {
+                "Maximum search distance at the working texture resolution."
+            }
+            ("ambient_occlusion", "height_scale") => {
+                "Physical height of white relative to one UV unit."
+            }
+            ("ambient_occlusion", "strength") => "Multiplier for the calculated occlusion.",
+            ("ambient_occlusion", "bias") => {
+                "Ignore this small height difference before testing for occlusion."
+            }
+            ("perturb", "strength_u") => {
+                "Signed horizontal displacement in UV units at maximum input."
+            }
+            ("perturb", "strength_v") => {
+                "Signed vertical displacement in UV units at maximum input."
+            }
             ("glsl", "source") => {
                 "GLSL function source without a version directive. Invalid live edits retain the last compiling program."
             }

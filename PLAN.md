@@ -48,3 +48,17 @@ Binary export: versioned header, string-free opcode stream (u8 op, varint params
 2. Select/delete links and rewire a connected input as one undoable edit. Preserve legacy Rectangle and Sphere output when loading old documents without offering those nodes for new graphs.
 3. Add an opaque SDF Shape mask and inverse-UV TRS Transform with preview handles. Move GLSL editing to a separate syntax-colored window, frame the selected-node preview, and draw the curved grid with the mesh camera and depth buffer.
 4. Regenerate docs, thumbnails and affected image references; verify the Windows editor, graph API and bindings.
+
+## Pass 4: authoring and preview tools
+
+1. Add persistent node names, topological layout, animated framing, and workspace visibility controls.
+2. Use a tabbed Script window for graph shaders and runnable Lua/Python scratch scripts. Send script output to the Logger.
+3. Improve the preview camera, grid, mesh import, and viewport controls; polish the interface and thumbnail assets.
+4. Extend File sampling and color interpretation, add Sine, Normalize, and Perturb, and verify compatibility and generated references.
+
+## Pass 5: editor preferences and material previews
+
+1. Persist window visibility and editable ImGui colors independently of material JSON. Replace the toolbar bitmap with Font Awesome glyphs and consolidate Script actions.
+2. Put dependencies directly to the left of their nearest consumer, use a single prefilled node name field, and adjust the 3D grid and horizontal orbit.
+3. Keep normal maps in OpenGL tangent space, add heightmap ambient occlusion, and render OpenPBR previews on a UV-mapped sphere without changing graph output.
+4. Regenerate the node reference and verify preferences, layout, GPU results, and the desktop controls.

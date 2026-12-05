@@ -55,6 +55,72 @@ pub fn bezier(points: [[f32; 2]; 4], t: f32) -> [f32; 2] {
     std::array::from_fn(|axis| points.iter().zip(w).map(|(p, w)| p[axis] * w).sum())
 }
 
+pub fn column_layout(
+    graph: &Graph,
+    defs: &[Definition],
+    boundary: Option<&Composite>,
+) -> Result<std::collections::BTreeMap<crate::Id, [f32; 2]>, String> {
+    use std::collections::{BTreeMap, BTreeSet};
+    let mut pending = BTreeMap::new();
+    let mut children = BTreeMap::<_, Vec<_>>::new();
+    let mut ready = BTreeSet::new();
+    for (&id, node) in &graph.nodes {
+        let parents: BTreeSet<_> = node
+            .inputs
+            .values()
+            .map(|port| port.node)
+            .filter(|parent| graph.nodes.contains_key(parent))
+            .collect();
+        if parents.is_empty() {
+            ready.insert(id);
+        }
+        pending.insert(id, parents.len());
+        for parent in parents {
+            children.entry(parent).or_default().push(id);
+        }
+    }
+    let mut order = Vec::with_capacity(graph.nodes.len());
+    let mut level = BTreeMap::<_, usize>::new();
+    while let Some(id) = ready.pop_first() {
+        order.push(id);
+        let column = *level.get(&id).unwrap_or(&0);
+        for &child in children.get(&id).into_iter().flatten() {
+            let next = level.entry(child).or_default();
+            *next = (*next).max(column + 1);
+            if let Some(degree) = pending.get_mut(&child) {
+                *degree -= 1;
+                if *degree == 0 {
+                    ready.insert(child);
+                }
+            }
+        }
+    }
+    if order.len() != graph.nodes.len() {
+        return Err("Cannot reorder a graph with cyclic connections".into());
+    }
+    // Shared sources must stay left of every consumer, so only the nearest can always be adjacent.
+    for &id in order.iter().rev() {
+        if let Some(next) = children
+            .get(&id)
+            .into_iter()
+            .flatten()
+            .map(|child| level[child])
+            .min()
+        {
+            level.insert(id, next - 1);
+        }
+    }
+    let mut positions = BTreeMap::new();
+    let mut rows = BTreeMap::<_, f32>::new();
+    for id in order {
+        let column = level.get(&id).copied().unwrap_or(0);
+        let y = rows.entry(column).or_default();
+        positions.insert(id, [column as f32 * (CARD_WIDTH + 76.0), *y]);
+        *y += card_size(&graph.nodes[&id], defs, boundary)[1] + 24.0;
+    }
+    Ok(positions)
+}
+
 impl Graph {
     pub fn rewire(
         &mut self,

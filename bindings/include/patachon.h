@@ -46,6 +46,7 @@ int32_t pata_graph_set_output(PataGraph *, uint32_t node, const char *port);
 int32_t pata_graph_bounds(PataGraph *, uint32_t node, PataRect *out);
 int32_t pata_graph_node_png(PataGraph *, uint32_t node, PataBuffer *out);
 int32_t pata_graph_screenshot_png(PataGraph *, const PataRect *clip, PataBuffer *out);
+int32_t pata_graph_screenshot_png_ex(PataGraph *, const PataRect *clip, int32_t show_input_names, PataBuffer *out);
 
 #ifdef __cplusplus
 }

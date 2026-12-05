@@ -1257,6 +1257,7 @@ dependencies = [
  "patachon-render",
  "raw-window-handle",
  "rfd",
+ "serde",
  "serde_json",
  "winit",
 ]
@@ -1297,6 +1298,7 @@ dependencies = [
 name = "patachon-render"
 version = "0.1.0"
 dependencies = [
+ "cc",
  "glam",
  "glow",
  "image",

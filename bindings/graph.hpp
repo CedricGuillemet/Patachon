@@ -77,9 +77,17 @@ public:
         return image.bytes();
     }
     std::string screenshot_png(float x1, float y1, float x2, float y2) {
+        return screenshot_png(x1, y1, x2, y2, true);
+    }
+    std::string screenshot_png(bool show_input_names) {
+        Image image;
+        check(pata_graph_screenshot_png_ex(graph_, nullptr, show_input_names, &image.raw));
+        return image.bytes();
+    }
+    std::string screenshot_png(float x1, float y1, float x2, float y2, bool show_input_names) {
         PataRect rect{x1,y1,x2,y2};
         Image image;
-        check(pata_graph_screenshot_png(graph_, &rect, &image.raw));
+        check(pata_graph_screenshot_png_ex(graph_, &rect, show_input_names, &image.raw));
         return image.bytes();
     }
 };

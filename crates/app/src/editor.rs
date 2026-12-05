@@ -19,6 +19,20 @@ const PALETTE: &str = "Node Palette";
 const PREVIEW: &str = "3D Preview";
 const LOG: &str = "Logger";
 
+fn toolbar(ui: &Ui, icon: &str, label: &str, selected: bool) -> bool {
+    let _color = selected.then(|| {
+        ui.push_style_color(
+            dear_imgui_rs::StyleColor::Button,
+            ui.style_color(dear_imgui_rs::StyleColor::TitleBgActive),
+        )
+    });
+    let pressed = ui.button_with_size(format!("{icon}##{label}"), [26.0, 0.0]);
+    if ui.is_item_hovered() {
+        ui.set_tooltip(label);
+    }
+    pressed
+}
+
 #[derive(Clone)]
 enum PaletteEntry {
     Builtin(&'static str),
@@ -32,7 +46,32 @@ enum Discard {
     Exit,
 }
 
+enum ScriptTab {
+    Shader(Address),
+    Scratch {
+        id: u64,
+        python: bool,
+        source: String,
+    },
+}
+
+#[derive(Clone, PartialEq)]
+enum ScriptKey {
+    Shader(Address),
+    Scratch(u64),
+}
+
+impl ScriptTab {
+    fn key(&self) -> ScriptKey {
+        match self {
+            Self::Shader(address) => ScriptKey::Shader(address.clone()),
+            Self::Scratch { id, .. } => ScriptKey::Scratch(*id),
+        }
+    }
+}
+
 pub struct Editor {
+    pub options: crate::options::Options,
     doc: Material,
     file: Option<PathBuf>,
     saved: Material,
@@ -48,6 +87,10 @@ pub struct Editor {
     pitch: f32,
     grid: bool,
     orbit: bool,
+    zoom: f32,
+    import_mesh: Option<PathBuf>,
+    imported_mesh: bool,
+    preview_size: f32,
     palette_mode: usize,
     request_publish: bool,
     discard: Option<Discard>,
@@ -55,7 +98,12 @@ pub struct Editor {
     pub exit: bool,
     reset_renderer: bool,
     anchor: Option<(Address, u8)>,
-    script: Option<Address>,
+    scripts: Vec<ScriptTab>,
+    active_script: Option<ScriptKey>,
+    retry_shader: Option<Address>,
+    next_script: u64,
+    script_running: bool,
+    script_events: winit::event_loop::EventLoopProxy<crate::script::Event>,
     focus_script: bool,
     pub evaluation: Evaluation,
     changed: bool,
@@ -64,7 +112,7 @@ pub struct Editor {
 }
 
 impl Editor {
-    pub fn new() -> Self {
+    pub fn new(script_events: winit::event_loop::EventLoopProxy<crate::script::Event>) -> Self {
         let mut doc = Material::default();
         let base = doc.graph.add("solid", [8.0, 38.0]);
         let noise = doc.graph.add("noise", [8.0, 250.0]);
@@ -137,10 +185,14 @@ impl Editor {
             search: String::new(),
             published_name: String::new(),
             mesh: 0,
-            yaw: -0.22,
-            pitch: 0.0,
+            yaw: 0.48,
+            pitch: 0.44,
             grid: false,
             orbit: false,
+            zoom: 1.0,
+            import_mesh: None,
+            imported_mesh: false,
+            preview_size: 228.0,
             palette_mode: 2,
             request_publish: false,
             discard: None,
@@ -148,7 +200,13 @@ impl Editor {
             exit: false,
             reset_renderer: true,
             anchor: None,
-            script: None,
+            scripts: Vec::new(),
+            options: Default::default(),
+            active_script: None,
+            retry_shader: None,
+            next_script: 1,
+            script_running: false,
+            script_events,
             focus_script: false,
             evaluation: Evaluation::default(),
             changed: true,
@@ -178,17 +236,81 @@ impl Editor {
 
     pub fn needs_render(&self) -> bool {
         self.changed
+            || self.retry_shader.is_some()
+            || self.import_mesh.is_some()
+            || (self.options.windows.graph
+                && self
+                    .views
+                    .get(&self.path)
+                    .is_some_and(GraphEditor::animating))
+    }
+
+    pub fn take_shader_retry(&mut self) -> Option<Address> {
+        self.retry_shader.take()
     }
 
     pub fn preview(&self) -> Preview {
         Preview {
-            mesh: [Mesh::Plane, Mesh::Sphere, Mesh::Box, Mesh::Flat][self.mesh],
+            mesh: [
+                Mesh::Plane,
+                Mesh::Sphere,
+                Mesh::Box,
+                Mesh::Flat,
+                Mesh::Suzanne,
+                Mesh::Imported,
+            ][self.mesh],
             yaw: self.yaw,
             pitch: self.pitch,
             grid: self.grid,
+            zoom: self.zoom,
         }
     }
 
+    pub fn take_mesh_import(&mut self) -> Option<PathBuf> {
+        self.import_mesh.take()
+    }
+
+    pub fn mesh_imported(&mut self, path: &std::path::Path, result: Result<(), String>) {
+        match result {
+            Ok(()) => {
+                self.imported_mesh = true;
+                self.mesh = 5;
+                self.zoom = 1.0;
+                self.message(format!("Preview mesh: {}", path.display()));
+            }
+            Err(error) => self.message(format!("{}: {error}", path.display())),
+        }
+    }
+    pub fn title(&self) -> String {
+        let name = self
+            .file
+            .as_deref()
+            .and_then(std::path::Path::file_name)
+            .map(|n| n.to_string_lossy())
+            .unwrap_or("Untitled".into());
+        format!(
+            "Patachon - {name}{}",
+            if self.doc == self.saved { "" } else { " *" }
+        )
+    }
+
+    fn reorder(&mut self) {
+        let path = self.path.clone();
+        self.transact(|doc| {
+            let (graph, boundary) = doc.scope(&path).ok_or("Missing graph")?;
+            let positions = patachon_core::column_layout(graph, &doc.definitions, boundary)?;
+            let (graph, _) = doc.edit_scope(&path).ok_or("Graph is read-only")?;
+            for (id, position) in positions {
+                graph
+                    .nodes
+                    .get_mut(&id)
+                    .expect("Layout contains existing nodes")
+                    .position = position;
+            }
+            Ok(())
+        });
+        self.view().frame_requested = true;
+    }
     pub fn take_renderer_reset(&mut self) -> bool {
         std::mem::take(&mut self.reset_renderer)
     }
@@ -264,7 +386,8 @@ impl Editor {
         self.history = History::default();
         self.views.clear();
         self.path.clear();
-        self.script = None;
+        self.scripts
+            .retain(|tab| matches!(tab, ScriptTab::Scratch { .. }));
         self.anchor = None;
         self.changed = true;
         self.reset_renderer = true;
@@ -416,6 +539,9 @@ impl Editor {
                 }
                 ui.separator();
                 ui.with_disabled_if(!self.editable(), || {
+                    if ui.menu_item("Reorder Graph") {
+                        self.reorder();
+                    }
                     if ui.menu_item("Group Selection") {
                         self.group_selected();
                     }
@@ -425,16 +551,25 @@ impl Editor {
                     }
                 });
             });
-            let name = self
-                .file
-                .as_deref()
-                .and_then(|p| p.file_name())
-                .map(|n| n.to_string_lossy())
-                .unwrap_or("Untitled".into());
-            ui.text_disabled(format!(
-                "  {name}{}",
-                if self.doc == self.saved { "" } else { " *" }
-            ));
+            ui.menu("Window", || {
+                let windows = &mut self.options.windows;
+                for (name, visible) in [
+                    (GRAPH, &mut windows.graph),
+                    (PALETTE, &mut windows.palette),
+                    (PROPS, &mut windows.properties),
+                    (PREVIEW, &mut windows.preview),
+                    (LOG, &mut windows.logger),
+                    ("Script", &mut windows.script),
+                    ("Options", &mut windows.options),
+                ] {
+                    ui.menu_item_toggle_no_shortcut(name, visible, true);
+                }
+            });
+            ui.menu("View", || {
+                if ui.menu_item_with_shortcut("Frame Graph", "F") {
+                    self.view().frame_requested = true;
+                }
+            });
         });
         if self.discard.is_none()
             && !ui.io().want_text_input()
@@ -466,52 +601,105 @@ impl Editor {
             ui.dockspace().build().map_err(|e| e.to_string())?;
         }
         let [graph, palette, props, preview, log] = self.windows.clone();
-        ui.window(&graph).build(|| self.graph(ui, previews));
-        ui.window(&palette).build(|| self.palette(ui, thumbnails));
-        ui.window(&props).build(|| self.properties(ui, previews));
-        ui.window(&preview).build(|| {
-            ui.set_next_item_width(125.0);
-            ui.combo_simple_string("Mesh", &mut self.mesh, &["Plane", "Sphere", "Box", "2D"]);
-            ui.same_line();
-            let mut toggle_grid = false;
-            ui.with_disabled_if(self.mesh == 3, || {
-                toggle_grid = ui.small_button(if self.grid { "Hide grid" } else { "Show grid" });
+        if self.options.windows.graph {
+            ui.window(&graph)
+                .build(|| self.graph(ui, previews, thumbnails));
+        }
+        if self.options.windows.palette {
+            ui.window(&palette).build(|| self.palette(ui, thumbnails));
+        }
+        if self.options.windows.properties {
+            ui.window(&props).build(|| self.properties(ui, previews));
+        }
+        if self.options.windows.preview {
+            ui.window(&preview).build(|| {
+                let modes = [
+                    ("Plane", "\u{f5fd}"),
+                    ("Sphere", "\u{f0ac}"),
+                    ("Box", "\u{f1b2}"),
+                    ("2D", "\u{f111}"),
+                    ("Suzanne", "\u{f6be}"),
+                    ("Imported", "\u{f1c5}"),
+                ];
+                let count = if self.imported_mesh { 6 } else { 5 };
+                for (i, &(mode, icon)) in modes[..count].iter().enumerate() {
+                    if i != 0 {
+                        ui.same_line();
+                    }
+                    if toolbar(ui, icon, mode, self.mesh == i) {
+                        self.mesh = i;
+                    }
+                }
+                ui.same_line();
+                let mut toggle_grid = false;
+                ui.with_disabled_if(self.mesh == 3, || {
+                    toggle_grid = toolbar(
+                        ui,
+                        if self.grid { "\u{f00a}" } else { "\u{f070}" },
+                        if self.grid { "Hide grid" } else { "Show grid" },
+                        self.grid,
+                    );
+                });
+                if toggle_grid {
+                    self.grid = !self.grid;
+                }
+                ui.same_line();
+                if toolbar(ui, "\u{f07c}", "Load glTF...", false)
+                    && let Some(path) = rfd::FileDialog::new()
+                        .add_filter("glTF 2.0", &["gltf", "glb"])
+                        .pick_file()
+                {
+                    self.import_mesh = Some(path);
+                }
+                let [w, h] = ui.content_region_avail();
+                let size = w.min(h);
+                if size > 1.0 {
+                    let [x, y] = ui.cursor_pos();
+                    ui.set_cursor_pos([x + (w - size) * 0.5, y]);
+                    ui.image_config(view, [size, size])
+                        .uv0([0.0, 1.0])
+                        .uv1([1.0, 0.0])
+                        .build();
+                    let left = dear_imgui_rs::MouseButton::Left;
+                    if ui.is_item_hovered() && ui.is_mouse_clicked(left) {
+                        self.orbit = true;
+                    }
+                    if ui.is_item_hovered() && self.mesh != 3 {
+                        self.zoom =
+                            (self.zoom * 1.12f32.powf(-ui.io().mouse_wheel())).clamp(0.45, 3.5);
+                    }
+                    self.orbit &= ui.is_mouse_down(left);
+                    if self.orbit && self.mesh != 3 {
+                        let [dx, dy] = ui.io().mouse_delta();
+                        self.yaw = (self.yaw - 0.008 * dx).rem_euclid(std::f32::consts::TAU);
+                        self.pitch = (self.pitch + 0.008 * dy).clamp(-1.48, 1.48);
+                    }
+                }
             });
-            if toggle_grid {
-                self.grid = !self.grid;
-            }
-            let [w, h] = ui.content_region_avail();
-            let size = w.min(h);
-            if size > 1.0 {
-                let [x, y] = ui.cursor_pos();
-                ui.set_cursor_pos([x + (w - size) * 0.5, y]);
-                ui.image_config(view, [size, size])
-                    .uv0([0.0, 1.0])
-                    .uv1([1.0, 0.0])
-                    .build();
-                let left = dear_imgui_rs::MouseButton::Left;
-                if ui.is_item_hovered() && ui.is_mouse_clicked(left) {
-                    self.orbit = true;
+        } else {
+            self.orbit = false;
+        }
+        if self.options.windows.logger {
+            ui.window(&log).build(|| {
+                for entry in &self.errors {
+                    let _color = ui
+                        .push_style_color(dear_imgui_rs::StyleColor::Text, [1.0, 0.37, 0.37, 1.0]);
+                    ui.text_wrapped(format!("Node {:?}: {}", entry.node, entry.message.trim()));
                 }
-                self.orbit &= ui.is_mouse_down(left);
-                if self.orbit && self.mesh != 3 {
-                    let [dx, dy] = ui.io().mouse_delta();
-                    self.yaw = (self.yaw + 0.008 * dx).rem_euclid(std::f32::consts::TAU);
-                    self.pitch = (self.pitch + 0.008 * dy).rem_euclid(std::f32::consts::TAU);
+                for entry in self.log.iter().rev() {
+                    ui.text_wrapped(entry);
                 }
-            }
-        });
-        ui.window(&log).build(|| {
-            for entry in &self.errors {
-                let _color =
-                    ui.push_style_color(dear_imgui_rs::StyleColor::Text, [1.0, 0.37, 0.37, 1.0]);
-                ui.text_wrapped(format!("Node {:?}: {}", entry.node, entry.message.trim()));
-            }
-            for entry in self.log.iter().rev() {
-                ui.text_wrapped(entry);
-            }
-        });
+            });
+        }
         self.script_window(ui);
+        if self.options.windows.options {
+            let mut open = true;
+            ui.window("Options")
+                .opened(&mut open)
+                .size([430.0, 230.0], Condition::FirstUseEver)
+                .build(|| self.options.colors.draw(ui));
+            self.options.windows.options = open;
+        }
         if std::mem::take(&mut self.discard_popup) {
             ui.open_popup("Unsaved material");
         }
@@ -542,10 +730,139 @@ impl Editor {
         Ok(())
     }
 
+    pub fn script_event(&mut self, event: crate::script::Event) {
+        match event {
+            crate::script::Event::Output(line) => self.message(line),
+            crate::script::Event::Finished => self.script_running = false,
+        }
+    }
+
     fn script_window(&mut self, ui: &Ui) {
-        let Some(address) = self.script.clone() else {
+        if !self.options.windows.script {
             return;
-        };
+        }
+        let focus = std::mem::take(&mut self.focus_script);
+        let mut open = self.options.windows.script;
+        ui.window("Script")
+            .opened(&mut open)
+            .size([550.0, 330.0], Condition::FirstUseEver)
+            .focused(focus)
+            .build(|| {
+                if toolbar(ui, "\u{e494}", "New script", false) {
+                    ui.open_popup("New script");
+                }
+                ui.same_line();
+                let mut run = false;
+                let active = self
+                    .active_script
+                    .as_ref()
+                    .filter(|key| self.scripts.iter().any(|tab| tab.key() == **key));
+                ui.with_disabled_if(active.is_none() || self.script_running, || {
+                    run = toolbar(ui, "\u{f04b}", "Run active script", false);
+                });
+                let mut language = None;
+                ui.popup("New script", || {
+                    if ui.menu_item("Python") {
+                        language = Some(true);
+                    }
+                    if ui.menu_item("Lua") {
+                        language = Some(false);
+                    }
+                });
+                let mut select = language.map(|_| self.scripts.len());
+                if let Some(index) = select {
+                    let id = self.next_script;
+                    self.next_script += 1;
+                    self.scripts.insert(
+                        index,
+                        ScriptTab::Scratch {
+                            id,
+                            python: language.expect("New script language"),
+                            source: "print(\"Hello from Patachon\")\n".into(),
+                        },
+                    );
+                }
+                if focus {
+                    select = self.scripts.len().checked_sub(1);
+                }
+                if let Some(_tabs) = ui.tab_bar("##scripts") {
+                    self.active_script = None;
+                    let tabs = std::mem::take(&mut self.scripts);
+                    for (i, mut tab) in tabs.into_iter().enumerate() {
+                        let label = match &tab {
+                            ScriptTab::Shader(address) => {
+                                let Some((&id, path)) = address.split_last() else {
+                                    continue;
+                                };
+                                let Some(node) = self
+                                    .doc
+                                    .scope(path)
+                                    .and_then(|(g, _)| g.nodes.get(&id))
+                                    .filter(|node| node.kind == "glsl")
+                                else {
+                                    continue;
+                                };
+                                let title = node.title(&self.doc.definitions).replace('#', " ");
+                                format!("{title} [{id}]###shader{address:?}")
+                            }
+                            ScriptTab::Scratch { id, python, .. } => {
+                                format!("{id}.{}###scratch{id}", if *python { "py" } else { "lua" })
+                            }
+                        };
+                        let mut keep = true;
+                        use dear_imgui_rs::{TabItemFlags, TabItemOptions};
+                        let options = TabItemOptions::new().flags(if select == Some(i) {
+                            TabItemFlags::SET_SELECTED
+                        } else {
+                            TabItemFlags::NONE
+                        });
+                        if let Some(_tab) = ui.tab_item_with_flags(&label, Some(&mut keep), options)
+                        {
+                            let _id = ui.push_id(
+                                label.split_once("###").map_or(label.as_str(), |(_, id)| id),
+                            );
+                            if keep {
+                                self.active_script = Some(tab.key());
+                            }
+                            match &mut tab {
+                                ScriptTab::Shader(address) => {
+                                    self.shader_tab(ui, address);
+                                    if run {
+                                        self.retry_shader = Some(address.clone());
+                                    }
+                                }
+                                ScriptTab::Scratch { python, source, .. } => {
+                                    if run {
+                                        self.script_running = true;
+                                        crate::script::run(
+                                            *python,
+                                            source.clone(),
+                                            self.document_directory().to_owned(),
+                                            self.script_events.clone(),
+                                        );
+                                    }
+                                    ui.input_text_multiline(
+                                        "##source",
+                                        source,
+                                        ui.content_region_avail(),
+                                    )
+                                    .build();
+                                }
+                            }
+                        }
+                        if keep {
+                            self.scripts.push(tab);
+                        }
+                    }
+                }
+            });
+        self.options.windows.script = open;
+        if !open {
+            self.history.commit(&self.doc);
+        }
+    }
+
+    fn shader_tab(&mut self, ui: &Ui, address: &[Id]) {
         let Some((&id, path)) = address.split_last() else {
             return;
         };
@@ -555,7 +872,6 @@ impl Editor {
             .and_then(|(g, _)| g.nodes.get(&id))
             .filter(|node| node.kind == "glsl")
         else {
-            self.script = None;
             return;
         };
         let mut source = node
@@ -566,50 +882,33 @@ impl Editor {
             .unwrap_or(patachon_core::DEFAULT_GLSL)
             .to_owned();
         let editable = self.editable_scope(path);
-        let focus = std::mem::take(&mut self.focus_script);
-        let mut open = true;
-        ui.window("Script")
-            .opened(&mut open)
-            .size([550.0, 330.0], Condition::FirstUseEver)
-            .focused(focus)
-            .build(|| {
-                ui.text(format!(
-                    "GLSL node {address:?} — {}",
-                    if editable {
-                        "live compile"
-                    } else {
-                        "read only"
-                    }
-                ));
-                let widget_id = format!("{address:?}");
-                let _id = ui.push_id(&widget_id);
-                let changed = crate::script::edit(ui, &mut source, editable);
-                if ui.is_item_activated() && editable {
-                    self.history.commit(&self.doc);
-                    self.history.begin(&self.doc);
-                }
-                if changed && editable {
-                    self.history.begin(&self.doc);
-                    if let Some(target) = self
-                        .doc
-                        .edit_scope(path)
-                        .and_then(|(g, _)| g.nodes.get_mut(&id))
-                    {
-                        target.params.insert("source".into(), json!(source));
-                        self.changed = true;
-                    }
-                }
-                if ui.is_item_deactivated() {
-                    self.history.commit(&self.doc);
-                }
-            });
-        if !open {
+        let changed = crate::script::edit(ui, &mut source, editable);
+        if ui.is_item_activated() && editable {
             self.history.commit(&self.doc);
-            self.script = None;
+            self.history.begin(&self.doc);
+        }
+        if changed && editable {
+            self.history.begin(&self.doc);
+            if let Some(target) = self
+                .doc
+                .edit_scope(path)
+                .and_then(|(g, _)| g.nodes.get_mut(&id))
+            {
+                target.params.insert("source".into(), json!(source));
+                self.changed = true;
+            }
+        }
+        if ui.is_item_deactivated() {
+            self.history.commit(&self.doc);
         }
     }
 
-    fn graph(&mut self, ui: &Ui, previews: &BTreeMap<Address, TextureId>) {
+    fn graph(
+        &mut self,
+        ui: &Ui,
+        previews: &BTreeMap<Address, TextureId>,
+        thumbnails: &BTreeMap<&'static str, TextureId>,
+    ) {
         if !self.path.is_empty() {
             if ui.small_button("< Back") {
                 self.path.pop();
@@ -683,6 +982,12 @@ impl Editor {
                 .build();
             let entries = self.entries(&self.search);
             for (i, (name, entry)) in entries.into_iter().enumerate() {
+                if let PaletteEntry::Builtin(kind) = entry
+                    && let Some(&image) = thumbnails.get(kind)
+                {
+                    ui.image(image, [18.0, 18.0]);
+                    ui.same_line();
+                }
                 if ui.selectable(&name) || (enter && i == 0) {
                     self.insert(entry, true);
                     ui.close_current_popup();
@@ -882,14 +1187,18 @@ impl Editor {
     }
 
     fn palette(&mut self, ui: &Ui, thumbnails: &BTreeMap<&'static str, TextureId>) {
-        for (index, label) in ["Images", "Text", "Both"].into_iter().enumerate() {
+        for (index, (label, icon)) in [
+            ("Images", "\u{f03e}"),
+            ("Text", "\u{f039}"),
+            ("Both", "\u{f24d}"),
+        ]
+        .into_iter()
+        .enumerate()
+        {
             if index != 0 {
                 ui.same_line();
             }
-            let _active = (self.palette_mode == index).then(|| {
-                ui.push_style_color(dear_imgui_rs::StyleColor::Button, [0.19, 0.39, 0.53, 1.0])
-            });
-            if ui.small_button(label) {
+            if toolbar(ui, icon, label, self.palette_mode == index) {
                 self.palette_mode = index;
             }
         }
@@ -1012,7 +1321,14 @@ impl Editor {
         let widget_id = format!("{path:?}/{id}");
         let _id = ui.push_id(&widget_id);
         let title = node.title(&self.doc.definitions);
-        ui.text_colored([0.35, 0.82, 0.72, 1.0], title);
+        let fields = child_fields(&node, scope);
+        let mut name = title.to_owned();
+        let changed = ui
+            .input_text("Node name", &mut name)
+            .read_only(!editable)
+            .enter_returns_true(true)
+            .build()
+            && editable;
         if ui.is_item_hovered()
             && let Some(s) = spec(&node.kind)
         {
@@ -1020,9 +1336,26 @@ impl Editor {
         }
         ui.same_line();
         ui.text_disabled(format!("#{id}"));
+        if changed && name.trim() != title {
+            self.transact(|doc| {
+                let node = doc
+                    .edit_scope(&path)
+                    .and_then(|(graph, _)| graph.nodes.get_mut(&id))
+                    .ok_or("Missing node")?;
+                if let Some(group) = &mut node.group {
+                    if name.trim().is_empty() {
+                        return Err("Group name cannot be empty".into());
+                    }
+                    group.name = name.trim().into();
+                    node.label.clear();
+                } else {
+                    node.label = name.trim().into();
+                }
+                Ok(())
+            });
+        }
         ui.separator();
         let outputs = node.output_names(&self.doc.definitions);
-        let fields = child_fields(&node, scope);
         if let Some(body) = node.composite(&self.doc.definitions).cloned() {
             ui.text_disabled(format!(
                 "{} nodes / {} inputs / {} outputs",
@@ -1047,26 +1380,6 @@ impl Editor {
                     }
                     return;
                 }
-                let mut name = body.name.clone();
-                if ui
-                    .input_text("Group name", &mut name)
-                    .enter_returns_true(true)
-                    .build()
-                {
-                    self.transact(|doc| {
-                        let name = name.trim();
-                        if name.is_empty() {
-                            return Err("Group name cannot be empty".into());
-                        }
-                        let group = doc
-                            .edit_scope(&path)
-                            .and_then(|(g, _)| g.nodes.get_mut(&id))
-                            .and_then(|n| n.group.as_mut())
-                            .ok_or("Group no longer exists")?;
-                        group.name = name.into();
-                        Ok(())
-                    });
-                }
             }
         }
         if editable && path.is_empty() {
@@ -1088,11 +1401,40 @@ impl Editor {
         let mut address = path.clone();
         address.push(id);
         if let Some(&texture) = previews.get(&address) {
-            self.node_preview(ui, &address, &node, texture, editable);
+            let [width, _] = ui.content_region_avail();
+            let limit = width.min((ui.window_size()[1] - 62.0).max(0.0));
+            if limit >= 40.0 {
+                let width = limit.min(self.preview_size);
+                self.node_preview(ui, &address, &node, texture, editable, width);
+                let start = ui.cursor_screen_pos();
+                ui.invisible_button("##preview-resize", [width, 7.0]);
+                let active = ui.is_item_active();
+                ui.get_window_draw_list()
+                    .add_line(
+                        [start[0], start[1] + 3.0],
+                        [start[0] + width, start[1] + 3.0],
+                        if active || ui.is_item_hovered() {
+                            0xff55bdf4_u32
+                        } else {
+                            0xff606970_u32
+                        },
+                    )
+                    .thickness(3.0)
+                    .build();
+                if active {
+                    self.preview_size = (width + ui.io().mouse_delta()[1]).clamp(40.0, limit);
+                }
+            }
         }
         if spec(&node.kind).is_some() {
             ui.with_disabled_if(!editable, || {
                 for (key, label, field) in fields {
+                    if node.kind == "file"
+                        && matches!(key.as_str(), "scroll_x" | "scroll_y")
+                        && node.params.get("fit").and_then(Value::as_str) != Some("Expand")
+                    {
+                        continue;
+                    }
                     self.field(ui, &path, &node, &key, &label, field);
                 }
             });
@@ -1215,7 +1557,14 @@ impl Editor {
                 if node.kind == "glsl" {
                     if ui.small_button("Open Script") {
                         self.history.commit(&self.doc);
-                        self.script = Some(path.iter().copied().chain([id]).collect());
+                        let address = path.iter().copied().chain([id]).collect();
+                        if let Some(index) = self.scripts.iter().position(
+                            |tab| matches!(tab, ScriptTab::Shader(open) if open == &address),
+                        ) {
+                            self.scripts.remove(index);
+                        }
+                        self.scripts.push(ScriptTab::Shader(address));
+                        self.options.windows.script = true;
                         self.focus_script = true;
                     }
                     ui.same_line();
@@ -1294,10 +1643,9 @@ impl Editor {
         node: &patachon_core::Node,
         texture: TextureId,
         editable: bool,
+        frame: f32,
     ) {
         use dear_imgui_rs::MouseButton::Left;
-        let avail = ui.content_region_avail()[0];
-        let frame = avail.min(228.0);
         let size = frame - 8.0;
         if size < 32.0 {
             return;

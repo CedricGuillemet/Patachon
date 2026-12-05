@@ -19,6 +19,7 @@ pub struct Preview {
     pub yaw: f32,
     pub pitch: f32,
     pub grid: bool,
+    pub zoom: f32,
 }
 
 #[derive(Clone)]
@@ -46,6 +47,8 @@ pub enum Mesh {
     Sphere,
     Flat,
     Box,
+    Suzanne,
+    Imported,
 }
 
 struct Texture {
@@ -126,11 +129,16 @@ pub struct Pipeline {
     plane: MeshBuffer,
     sphere: MeshBuffer,
     cube: MeshBuffer,
+    suzanne: Option<(MeshBuffer, Vec3)>,
+    imported: Option<(MeshBuffer, Vec3)>,
     backdrop: Program,
     backdrop_mesh: MeshBuffer,
     thumbnails: BTreeMap<&'static str, Texture>,
     textures: BTreeMap<Address, Texture>,
+    surface_previews: BTreeMap<Address, Texture>,
+    live_surfaces: BTreeSet<Address>,
     assets: BTreeMap<Address, Asset>,
+    shader_retry: Option<Address>,
     diagnostics: Vec<Diagnostic>,
     broken: BTreeSet<Address>,
     dirty: DirtyTracker,
@@ -199,11 +207,16 @@ impl Pipeline {
                 plane,
                 sphere,
                 cube,
+                suzanne: None,
+                imported: None,
                 backdrop,
                 backdrop_mesh,
                 thumbnails: BTreeMap::new(),
                 textures: BTreeMap::new(),
+                surface_previews: BTreeMap::new(),
+                live_surfaces: BTreeSet::new(),
                 assets: BTreeMap::new(),
+                shader_retry: None,
                 diagnostics: Vec::new(),
                 broken: BTreeSet::new(),
                 dirty: DirtyTracker::default(),
@@ -216,7 +229,11 @@ impl Pipeline {
         if !self.broken.is_empty() && !self.broken.contains(key) {
             return None;
         }
-        self.textures.get(key).map(|t| t.name)
+        if self.live_surfaces.contains(key) {
+            self.surface_previews.get(key).map(|t| t.name)
+        } else {
+            self.textures.get(key).map(|t| t.name)
+        }
     }
 
     pub fn view_texture(&self) -> NativeTexture {
@@ -226,10 +243,13 @@ impl Pipeline {
     pub fn prune(&mut self, plan: &Evaluation) {
         let live: std::collections::BTreeSet<_> = plan.passes.iter().map(|p| &p.key).collect();
         self.textures.retain(|key, _| live.contains(key));
+        self.surface_previews
+            .retain(|key, _| self.live_surfaces.contains(key));
     }
 
     pub fn reset_document(&mut self) {
         self.assets.clear();
+        self.shader_retry = None;
         self.dirty = DirtyTracker::default();
         self.view_stamp = None;
     }
@@ -253,7 +273,22 @@ impl Pipeline {
         Ok(name)
     }
 
+    pub fn retry_shader(&mut self, key: Address) {
+        self.shader_retry = Some(key);
+    }
+
+    pub fn load_preview_mesh(&mut self, path: &Path) -> Result<(), String> {
+        let (vertices, center) = crate::import::import(Some(path))?;
+        self.imported = Some((unsafe { mesh(&self.gl, &vertices)? }, center));
+        self.view_stamp = None;
+        Ok(())
+    }
+
     pub fn update(&mut self, plan: &Evaluation, view: Preview, base: &Path) -> Result<(), String> {
+        if view.mesh == Mesh::Suzanne && self.suzanne.is_none() {
+            let (vertices, center) = crate::import::import(None)?;
+            self.suzanne = Some((unsafe { mesh(&self.gl, &vertices)? }, center));
+        }
         if self.update_assets(plan, base) {
             self.dirty = DirtyTracker::default();
         }
@@ -266,6 +301,15 @@ impl Pipeline {
             .map(|d| d.node.clone())
             .collect();
         let blocked = !self.broken.is_empty();
+        self.live_surfaces = if blocked {
+            BTreeSet::new()
+        } else {
+            plan.passes
+                .iter()
+                .filter(|p| p.kind == "pbr")
+                .map(|p| p.key.clone())
+                .collect()
+        };
         if blocked {
             self.dirty = DirtyTracker::default();
         }
@@ -298,7 +342,16 @@ impl Pipeline {
                             false,
                         )?;
                     } else {
-                        self.render_pass(pass, dest)?;
+                        let sphere = if pass.kind == "pbr" {
+                            if !self.surface_previews.contains_key(&pass.key) {
+                                self.surface_previews
+                                    .insert(pass.key.clone(), texture(gl, SIZE, None)?);
+                            }
+                            Some(self.surface_previews[&pass.key].name)
+                        } else {
+                            None
+                        };
+                        self.render_pass(pass, dest, sphere)?;
                     }
                 }
             }
@@ -332,7 +385,20 @@ impl Pipeline {
     pub fn read_image(&self, key: &[u32]) -> Result<image::RgbaImage, String> {
         let texture = self
             .preview(key)
+            .and_then(|_| self.textures.get(key))
+            .map(|t| t.name)
             .ok_or("Node output unavailable while evaluation is blocked")?;
+        self.read_texture(texture)
+    }
+
+    pub fn read_preview_image(&self, key: &[u32]) -> Result<image::RgbaImage, String> {
+        let texture = self
+            .preview(key)
+            .ok_or("Node output unavailable while evaluation is blocked")?;
+        self.read_texture(texture)
+    }
+
+    fn read_texture(&self, texture: NativeTexture) -> Result<image::RgbaImage, String> {
         let mut pixels = vec![0_u8; (SIZE * SIZE * 4) as usize];
         unsafe {
             let gl = &self.gl;
@@ -360,6 +426,7 @@ impl Pipeline {
 
     fn update_assets(&mut self, plan: &Evaluation, base: &Path) -> bool {
         let mut files_changed = false;
+        let retry = self.shader_retry.take();
         let live: BTreeSet<_> = plan
             .passes
             .iter()
@@ -399,7 +466,8 @@ impl Pipeline {
                 let source = value(pass, "source")
                     .and_then(|v| v.as_str())
                     .unwrap_or(patachon_core::DEFAULT_GLSL);
-                if !matches!(self.assets.get(&pass.key), Some(Asset::Shader { source: old, .. }) if old == source)
+                if retry.as_ref() == Some(&pass.key)
+                    || !matches!(self.assets.get(&pass.key), Some(Asset::Shader { source: old, .. }) if old == source)
                 {
                     let previous = match self.assets.remove(&pass.key) {
                         Some(Asset::Shader { program, .. }) => program,
@@ -411,7 +479,10 @@ impl Pipeline {
                     let result =
                         unsafe { program(&self.gl, include_str!("fullscreen.vert"), &fragment) };
                     let (program, error) = match result {
-                        Ok(p) => (Some(p), None),
+                        Ok(p) => {
+                            files_changed |= retry.as_ref() == Some(&pass.key);
+                            (Some(p), None)
+                        }
                         Err(error) => (previous, Some(error)),
                     };
                     self.assets.insert(
@@ -440,7 +511,12 @@ impl Pipeline {
         files_changed
     }
 
-    unsafe fn render_pass(&self, pass: &Pass, dest: NativeTexture) -> Result<(), String> {
+    unsafe fn render_pass(
+        &self,
+        pass: &Pass,
+        dest: NativeTexture,
+        sphere: Option<NativeTexture>,
+    ) -> Result<(), String> {
         let n = |name| match field(pass, name) {
             Some(Field::Number(default, ..)) => value(pass, name)
                 .and_then(|v| v.as_f64())
@@ -488,6 +564,37 @@ impl Pipeline {
                     false,
                 )
             }
+            "sine" => {
+                let (s, c) = n("orientation").to_radians().sin_cos();
+                draw(dest, 14, 0, [n("frequency"), c, s, 0.0], z, blank, false)
+            }
+            "normalize" => draw(
+                dest,
+                15,
+                0,
+                [n("strength"), 0.0, 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "ambient_occlusion" => draw(
+                dest,
+                17,
+                0,
+                [n("radius"), n("height_scale"), n("strength"), n("bias")],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "perturb" => draw(
+                dest,
+                16,
+                0,
+                [n("strength_u"), n("strength_v"), 0.0, 0.0],
+                z,
+                [input("in"), input("u"), input("v")],
+                false,
+            ),
             "rectangle" => {
                 unsafe {
                     self.gl.uniform_4_f32_slice(
@@ -646,7 +753,20 @@ impl Pipeline {
                     }) => texture.name,
                     _ => empty,
                 };
-                draw(dest, 9, 0, z, z, [source, empty, empty], false)
+                draw(
+                    dest,
+                    9,
+                    choice("fit"),
+                    [
+                        n("scroll_x"),
+                        n("scroll_y"),
+                        choice("color_space") as f32,
+                        0.0,
+                    ],
+                    z,
+                    [source, empty, empty],
+                    false,
+                )
             }
             "glsl" => {
                 let Some(Asset::Shader {
@@ -749,29 +869,36 @@ impl Pipeline {
                     }
                     gl.uniform_1_i32(loc("channels").as_ref(), channels);
                 }
-                draw(
-                    dest,
-                    10,
-                    0,
-                    [
-                        n("thin_film_weight"),
-                        n("thin_film_thickness"),
-                        n("thin_film_ior"),
-                        n("base_diffuse_roughness"),
-                    ],
-                    [
-                        n("coat_roughness"),
-                        ((n("coat_ior") - 1.0) / (n("coat_ior") + 1.0)).powi(2),
-                        n("coat_darkening"),
-                        n("fuzz_roughness"),
-                    ],
-                    [
-                        input("base_color"),
-                        input("specular_roughness"),
-                        input("base_metalness"),
-                    ],
-                    false,
-                )
+                let shade = |target, mode| {
+                    draw(
+                        target,
+                        10,
+                        mode,
+                        [
+                            n("thin_film_weight"),
+                            n("thin_film_thickness"),
+                            n("thin_film_ior"),
+                            n("base_diffuse_roughness"),
+                        ],
+                        [
+                            n("coat_roughness"),
+                            ((n("coat_ior") - 1.0) / (n("coat_ior") + 1.0)).powi(2),
+                            n("coat_darkening"),
+                            n("fuzz_roughness"),
+                        ],
+                        [
+                            input("base_color"),
+                            input("specular_roughness"),
+                            input("base_metalness"),
+                        ],
+                        false,
+                    )
+                };
+                shade(dest, 0)?;
+                if let Some(sphere) = sphere {
+                    shade(sphere, 1)?;
+                }
+                Ok(())
             }
             _ => draw(dest, 8, 0, z, z, blank, false),
         }
@@ -809,16 +936,31 @@ impl Pipeline {
 
     unsafe fn render_view(&self, source: Option<&[u32]>, preview: Preview) {
         let gl = &self.gl;
-        let (index, geom, eye) = match preview.mesh {
-            Mesh::Plane => (0, &self.plane, Vec3::new(1.85, 2.05, 2.55)),
-            Mesh::Sphere => (1, &self.sphere, Vec3::new(0.0, 0.2, 3.0)),
-            Mesh::Flat => (2, &self.quad, Vec3::Z),
-            Mesh::Box => (3, &self.cube, Vec3::new(1.7, 1.5, 3.2)),
+        let (index, geom, radius, center) = match preview.mesh {
+            Mesh::Plane => (0, &self.plane, 3.8, Vec3::ZERO),
+            Mesh::Sphere => (1, &self.sphere, 3.3, Vec3::ZERO),
+            Mesh::Flat => (2, &self.quad, 1.0, Vec3::ZERO),
+            Mesh::Box => (3, &self.cube, 3.8, Vec3::ZERO),
+            Mesh::Suzanne | Mesh::Imported => {
+                let slot = if preview.mesh == Mesh::Suzanne {
+                    &self.suzanne
+                } else {
+                    &self.imported
+                };
+                let Some((mesh, center)) = slot else { return };
+                (4, mesh, 3.9, *center)
+            }
         };
-        let model = Mat4::from_rotation_x(preview.pitch) * Mat4::from_rotation_y(preview.yaw);
-        let mvp = Mat4::perspective_rh_gl(45f32.to_radians(), 1.0, 0.1, 20.0)
-            * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y)
-            * model;
+        let model = Mat4::IDENTITY;
+        let (sy, cy) = preview.yaw.sin_cos();
+        let (sp, cp) = preview.pitch.sin_cos();
+        let eye = Vec3::new(sy * cp, sp, cy * cp) * radius * preview.zoom;
+        let mvp = if preview.mesh == Mesh::Flat {
+            Mat4::IDENTITY
+        } else {
+            Mat4::perspective_rh_gl(45f32.to_radians(), 1.0, 0.05, 48.0)
+                * Mat4::look_at_rh(eye + center, center, Vec3::Y)
+        };
         let source = source
             .and_then(|key| self.textures.get(key))
             .unwrap_or(&self.transparent);
@@ -826,14 +968,22 @@ impl Pipeline {
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.view_fbo.name));
             gl.viewport(0, 0, VIEW, VIEW);
             gl.enable(glow::DEPTH_TEST);
-            gl.clear_color(0.050, 0.065, 0.085, 1.0);
+            if preview.grid && preview.mesh != Mesh::Flat {
+                gl.clear_color(0.95, 0.935, 0.915, 1.0);
+            } else {
+                gl.clear_color(0.050, 0.065, 0.085, 1.0);
+            }
             gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
             if preview.grid && preview.mesh != Mesh::Flat {
                 gl.use_program(Some(self.backdrop.name));
                 let loc = gl.get_uniform_location(self.backdrop.name, "mvp");
                 gl.uniform_matrix_4_f32_slice(loc.as_ref(), false, &mvp.to_cols_array());
                 gl.bind_vertex_array(Some(self.backdrop_mesh.vao));
+                gl.enable(glow::CULL_FACE);
+                gl.front_face(glow::CCW);
+                gl.cull_face(glow::BACK);
                 gl.draw_arrays(glow::TRIANGLES, 0, self.backdrop_mesh.count);
+                gl.disable(glow::CULL_FACE);
             }
             gl.use_program(Some(self.view_shader.name));
             let loc = |name| gl.get_uniform_location(self.view_shader.name, name);
@@ -850,7 +1000,7 @@ impl Pipeline {
 }
 
 fn cyclorama() -> Vec<[f32; 8]> {
-    let floor = -1.05;
+    let floor = crate::import::GROUND;
     let bend_start = -1.65;
     let radius = 1.65;
     let mut profile = vec![(floor, 7.0, 0.0), (floor, bend_start, 7.0 - bend_start)];
@@ -902,14 +1052,22 @@ fn load_file(gl: &Rc<glow::Context>, path: &Path) -> Result<Texture, String> {
         Ok(reader.decode()?.into_rgba8())
     };
     let pixels = read().map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut pixels = image::imageops::resize(
-        &pixels,
-        IMAGE_SIZE,
-        IMAGE_SIZE,
-        image::imageops::FilterType::Triangle,
-    );
+    let mut pixels = image::DynamicImage::ImageRgba8(pixels)
+        .resize(
+            IMAGE_SIZE,
+            IMAGE_SIZE,
+            image::imageops::FilterType::Triangle,
+        )
+        .into_rgba8();
     image::imageops::flip_vertical_in_place(&mut pixels);
-    unsafe { texture(gl, SIZE, Some(pixels.as_raw())) }
+    unsafe {
+        rectangular_texture(
+            gl,
+            pixels.width() as i32,
+            pixels.height() as i32,
+            Some(pixels.as_raw()),
+        )
+    }
 }
 
 fn cube() -> Vec<[f32; 8]> {
@@ -972,6 +1130,15 @@ unsafe fn texture(
     size: i32,
     pixel: Option<&[u8]>,
 ) -> Result<Texture, String> {
+    unsafe { rectangular_texture(gl, size, size, pixel) }
+}
+
+unsafe fn rectangular_texture(
+    gl: &Rc<glow::Context>,
+    width: i32,
+    height: i32,
+    pixel: Option<&[u8]>,
+) -> Result<Texture, String> {
     unsafe {
         let name = gl.create_texture()?;
         gl.bind_texture(glow::TEXTURE_2D, Some(name));
@@ -987,8 +1154,8 @@ unsafe fn texture(
             glow::TEXTURE_2D,
             0,
             glow::RGBA16F as i32,
-            size,
-            size,
+            width,
+            height,
             0,
             glow::RGBA,
             if pixel.is_some() {

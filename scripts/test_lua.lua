@@ -16,6 +16,7 @@ local node = graph:node_png(filter)
 assert(node:sub(1, 8) == png_signature and #node > 100)
 assert(graph:screenshot_png():sub(1, 8) == png_signature)
 assert(graph:screenshot_png(0, 0, 128, 128):sub(1, 8) == png_signature)
+assert(graph:screenshot_png(false):sub(1, 8) == png_signature)
 
 local copy = api.Graph()
 copy:load_json(saved)

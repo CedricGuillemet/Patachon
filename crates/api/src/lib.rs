@@ -155,7 +155,11 @@ impl PataGraph {
         Ok(())
     }
 
-    fn render(&mut self, wanted: Option<Id>) -> Result<BTreeMap<Id, RgbaImage>> {
+    fn render(
+        &mut self,
+        wanted: Option<Id>,
+        capture_preview: bool,
+    ) -> Result<BTreeMap<Id, RgbaImage>> {
         let plan = Evaluation::compile(&self.material)?;
         if plan.passes.is_empty() {
             self.diagnostics.clear();
@@ -170,6 +174,7 @@ impl PataGraph {
                     yaw: 0.0,
                     pitch: 0.0,
                     grid: false,
+                    zoom: 1.0,
                 },
                 &self.base,
             )?;
@@ -190,7 +195,14 @@ impl PataGraph {
                         && wanted.is_none_or(|id| id == path[0])
                         && pipeline.preview(key).is_some()
                 })
-                .map(|(path, key)| Ok((path[0], pipeline.read_image(key)?)))
+                .map(|(path, key)| {
+                    let image = if capture_preview {
+                        pipeline.read_preview_image(key)
+                    } else {
+                        pipeline.read_image(key)
+                    }?;
+                    Ok((path[0], image))
+                })
                 .collect()
         })
     }
@@ -469,7 +481,7 @@ pub unsafe extern "C" fn pata_graph_node_png(
         if !graph.material.graph.nodes.contains_key(&id) {
             return Err("Unknown node ID".into());
         }
-        let image = graph.render(Some(id))?.remove(&id).ok_or(
+        let image = graph.render(Some(id), false)?.remove(&id).ok_or(
             "Node output unavailable while evaluation is blocked, or the node has no output",
         )?;
         png(image, out)
@@ -481,10 +493,25 @@ pub unsafe extern "C" fn pata_graph_screenshot_png(
     clip: *const PataRect,
     out: *mut PataBuffer,
 ) -> i32 {
+    unsafe { pata_graph_screenshot_png_ex(p, clip, 1, out) }
+}
+
+/// # Safety
+/// The graph and output pointers must be valid; clip may be null.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pata_graph_screenshot_png_ex(
+    p: *mut PataGraph,
+    clip: *const PataRect,
+    show_input_names: i32,
+    out: *mut PataBuffer,
+) -> i32 {
     status(|| {
         let graph = unsafe { graph(p)? };
         let clip = unsafe { clip.as_ref() }.map(|r| [r.left, r.top, r.right, r.bottom]);
-        let outputs = graph.render(None)?;
-        png(screenshot::picture(&graph.material, &outputs, clip)?, out)
+        let outputs = graph.render(None, true)?;
+        png(
+            screenshot::picture(&graph.material, &outputs, clip, show_input_names != 0)?,
+            out,
+        )
     })
 }

@@ -10,6 +10,7 @@ pub fn picture(
     doc: &Material,
     outputs: &BTreeMap<u32, RgbaImage>,
     clip: Option<[f32; 4]>,
+    show_input_names: bool,
 ) -> Result<RgbaImage> {
     let b = clip.unwrap_or_else(|| {
         patachon_core::bounds(&doc.graph, &doc.definitions, None)
@@ -154,7 +155,7 @@ pub fn picture(
                     [center[0] + 4, center[1] + 4],
                     [94, 195, 233, 255],
                 );
-                if scale >= 0.8 && name != "out" {
+                if scale >= 0.8 && name != "out" && (is_output || show_input_names) {
                     label(
                         &mut image,
                         [center[0] + if is_output { -46 } else { 8 }, center[1] - 3],

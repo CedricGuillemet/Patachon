@@ -11,6 +11,106 @@ const TYPE: u32 = 0xffecd18b;
 const VALUE: u32 = 0xffa6d6fb;
 const COMMENT: u32 = 0xff89b08a;
 
+pub enum Event {
+    Output(String),
+    Finished,
+}
+
+pub fn run(
+    python: bool,
+    source: String,
+    directory: std::path::PathBuf,
+    proxy: winit::event_loop::EventLoopProxy<Event>,
+) {
+    use std::{
+        io::{BufRead, BufReader, Write},
+        process::{Command, Stdio},
+    };
+    std::thread::spawn(move || {
+        let (variable, default) = if python {
+            (
+                "PATACHON_PYTHON",
+                if cfg!(windows) { "python" } else { "python3" },
+            )
+        } else {
+            ("PATACHON_LUA", "lua")
+        };
+        let executable = std::env::var_os(variable).unwrap_or_else(|| default.into());
+        let output = (|| -> std::io::Result<_> {
+            let mut command = Command::new(&executable);
+            if python {
+                command.arg("-u").env("PYTHONIOENCODING", "utf-8");
+            } else {
+                command.args(["-e", "io.stdout:setvbuf('line')"]);
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+            }
+            let mut child = command
+                .arg("-")
+                .current_dir(&directory)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()?;
+            let mut stdin = child.stdin.take().expect("Piped stdin");
+            let stdout = child.stdout.take().expect("Piped stdout");
+            let stderr = child.stderr.take().expect("Piped stderr");
+            let feed = std::thread::spawn(move || stdin.write_all(source.as_bytes()));
+            let read = |source: Box<dyn std::io::Read + Send>, label: &'static str| {
+                let proxy = proxy.clone();
+                std::thread::spawn(move || -> std::io::Result<()> {
+                    let mut reader = BufReader::new(source);
+                    let mut bytes = Vec::new();
+                    while reader.read_until(b'\n', &mut bytes)? > 0 {
+                        let text = String::from_utf8_lossy(&bytes);
+                        let text = text.trim_end_matches(['\r', '\n']);
+                        if proxy
+                            .send_event(Event::Output(format!("[{label}] {text}")))
+                            .is_err()
+                        {
+                            break;
+                        }
+                        bytes.clear();
+                    }
+                    Ok(())
+                })
+            };
+            let streams = [
+                read(Box::new(stdout), default),
+                read(Box::new(stderr), default),
+            ];
+            let status = child.wait();
+            let input = feed
+                .join()
+                .map_err(|_| std::io::Error::other("Script input writer panicked"))?;
+            for stream in streams {
+                stream
+                    .join()
+                    .map_err(|_| std::io::Error::other("Script output reader panicked"))??;
+            }
+            let status = status?;
+            if status.success() {
+                input?;
+            }
+            Ok(status)
+        })();
+        let message = match output {
+            Ok(status) if !status.success() => Some(format!("[{default}] {status}")),
+            Ok(_) => None,
+            Err(error) => Some(format!(
+                "Could not run {executable:?}: {error}. Set {variable} to the interpreter path."
+            )),
+        };
+        if let Some(message) = message {
+            let _ = proxy.send_event(Event::Output(message));
+        }
+        let _ = proxy.send_event(Event::Finished);
+    });
+}
+
 pub fn edit(ui: &Ui, source: &mut String, editable: bool) -> bool {
     let child_name = ui.with_bound_context(|| unsafe {
         let parent = &*sys::igGetCurrentWindowRead();

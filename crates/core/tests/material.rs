@@ -333,3 +333,38 @@ fn import_remaps_pinned_dependencies_without_changing_existing_instances() {
             .any(|p| p.key == [instance, nested, noise] && p.kind == "noise")
     );
 }
+#[test]
+fn labels_round_trip_and_columns_keep_sources_next_to_their_nearest_consumer() {
+    let mut doc = Material::default();
+    let left = doc.graph.add("solid", [50.0, 80.0]);
+    let right = doc.graph.add("solid", [-40.0, 60.0]);
+    let mid = doc.graph.add("multiply", [30.0, 0.0]);
+    let top = doc.graph.add("multiply", [0.0, 0.0]);
+    let direct = doc.graph.add("solid", [40.0, 0.0]);
+    let end = doc.graph.add("multiply", [20.0, 0.0]);
+    for (from, to, port) in [
+        (left, mid, "base"),
+        (right, mid, "top"),
+        (mid, top, "base"),
+        (left, top, "top"),
+        (top, end, "base"),
+        (direct, end, "top"),
+    ] {
+        doc.graph
+            .connect(Port::new(to, port), Port::new(from, "out"), &[])
+            .unwrap();
+    }
+    doc.graph.nodes.get_mut(&left).unwrap().label = "Albedo".into();
+    let layout = patachon_core::column_layout(&doc.graph, &[], None).unwrap();
+    assert_eq!(layout[&left][0], layout[&right][0]);
+    assert!(layout[&right][1] >= patachon_core::card_size(&doc.graph.nodes[&left], &[], None)[1]);
+    assert!(layout[&left][0] < layout[&mid][0] && layout[&mid][0] < layout[&top][0]);
+    assert_eq!(layout[&direct][0], layout[&top][0]);
+    assert_eq!(
+        layout[&end][0] - layout[&direct][0],
+        layout[&mid][0] - layout[&left][0]
+    );
+    let loaded: Material = serde_json::from_str(&serde_json::to_string(&doc).unwrap()).unwrap();
+    assert_eq!(loaded.graph.nodes[&left].title(&[]), "Albedo");
+    assert_eq!(loaded.graph.nodes[&right].title(&[]), "Solid Color");
+}

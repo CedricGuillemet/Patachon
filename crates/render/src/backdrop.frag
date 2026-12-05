@@ -1,11 +1,15 @@
 #version 330 core
 in vec2 uv;
 out vec4 color;
-void main() {
-    vec2 footprint=max(fwidth(uv),vec2(0.0001));
-    vec2 line=abs(fract(uv+0.5)-0.5)/footprint;
-    float grid=(1.0-smoothstep(0.25,1.25,min(line.x,line.y)))
+float lines(float spacing, float width) {
+    vec2 g=uv/spacing;
+    vec2 footprint=max(fwidth(g),vec2(0.0001));
+    vec2 line=abs(fract(g+0.5)-0.5)/footprint;
+    return (1.0-smoothstep(width,width+0.85,min(line.x,line.y)))
         *(1.0-smoothstep(0.21,0.65,max(footprint.x,footprint.y)));
+}
+void main() {
+    float grid=max(lines(1.0,0.15)*0.30,lines(5.0,0.55)*0.68);
     float fade=(1.0-smoothstep(6.0,14.0,abs(uv.x)))*(1.0-smoothstep(25.0,33.0,uv.y));
-    color=vec4(mix(vec3(0.05,0.065,0.085),vec3(0.23,0.35,0.45),grid*fade*0.62),1);
+    color=vec4(mix(vec3(0.95,0.935,0.915),vec3(0.52),grid*fade),1);
 }

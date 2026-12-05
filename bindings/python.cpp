@@ -27,9 +27,9 @@ PYBIND11_MODULE(patachon, m) {
         .def("diagnostics", [json](const Graph &g) { return json.attr("loads")(g.diagnostics_json()); })
         .def("bounds",&Graph::bounds,py::arg("node")=0)
         .def("node_png",[](Graph &g,unsigned node){return py::bytes(g.node_png(node));})
-        .def("screenshot_png",[](Graph &g,py::object bounds) {
-            if (bounds.is_none()) return py::bytes(g.screenshot_png());
+        .def("screenshot_png",[](Graph &g,py::object bounds,bool show_input_names) {
+            if (bounds.is_none()) return py::bytes(g.screenshot_png(show_input_names));
             const auto p=bounds.cast<std::array<float,4>>();
-            return py::bytes(g.screenshot_png(p[0],p[1],p[2],p[3]));
-        },py::arg("bounds")=py::none());
+            return py::bytes(g.screenshot_png(p[0],p[1],p[2],p[3],show_input_names));
+        },py::arg("bounds")=py::none(),py::arg("show_input_names")=true);
 }

@@ -37,6 +37,59 @@ Translate, rotate, and scale an input about its UV center. Areas outside the inp
 | `scale_x` | number | `1.0` | Width multiplier before rotation. |
 | `scale_y` | number | `1.0` | Height multiplier before rotation. |
 
+## Sine
+
+Generate an opaque sine wave remapped from -1..1 to 0..1.
+
+![Sine node](images/sine.png)
+
+**Type:** `sine`. **Inputs:** none. **Output:** `out`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `frequency` | number | `4.0` | Cycles over one UV unit along the wave direction. |
+| `orientation` | number | `0.0` | Wave direction in degrees, counterclockwise from positive U. |
+
+## Normalize
+
+Convert a grayscale height map to an OpenGL tangent-space normal map (+X right, +Y up, +Z out).
+
+![Normalize node](images/normalize.png)
+
+**Type:** `normalize`. **Inputs:** `in`. **Output:** `out`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `strength` | number | `1.0` | Scales the height gradient before encoding the normal. |
+
+## Ambient Occlusion
+
+Estimate occlusion from a height map. Raised surroundings darken valleys; open areas remain white.
+
+![Ambient Occlusion node](images/ambient_occlusion.png)
+
+**Type:** `ambient_occlusion`. **Inputs:** `in`. **Output:** `out`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `radius` | number | `24.0` | Maximum search distance at the working texture resolution. |
+| `height_scale` | number | `0.11999999731779099` | Physical height of white relative to one UV unit. |
+| `strength` | number | `1.0` | Multiplier for the calculated occlusion. |
+| `bias` | number | `0.004999999888241291` | Ignore this small height difference before testing for occlusion. |
+
+## Perturb
+
+Sample an image with U and V displaced by separate grayscale inputs. Mid-gray means zero displacement.
+
+![Perturb node](images/perturb.png)
+
+**Type:** `perturb`. **Inputs:** `in`, `u`, `v`. **Output:** `out`.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `strength_u` | number | `0.15000000596046448` | Signed horizontal displacement in UV units at maximum input. |
+| `strength_v` | number | `0.15000000596046448` | Signed vertical displacement in UV units at maximum input. |
+
 ## Layers
 
 Composite ordered inputs back to front using one blend mode and independent layer opacities.
@@ -136,6 +189,10 @@ Load PNG, JPEG, BMP, TGA, GIF (first frame), TIFF, or WebP as a linear RGBA text
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `path` | text | `""` | Absolute path or location relative to the saved graph. |
+| `fit` | choice | `"Stretch"` | Stretch fills the square, Expand preserves ratio and crops, Fit adds opaque black bars. Choices: `Stretch`, `Expand`, `Fit`. |
+| `scroll_x` | number | `0.5` | Horizontal crop position in Expand mode. |
+| `scroll_y` | number | `0.5` | Vertical crop position in Expand mode. |
+| `color_space` | choice | `"sRGB"` | sRGB decodes the source to working linear RGB; Linear keeps source values as-is. Choices: `sRGB`, `Linear`. |
 
 ## GLSL
 
@@ -157,7 +214,7 @@ vec4 material(vec2 uv) {
 
 ## OpenPBR Surface
 
-Describe an OpenPBR Surface and output an approximate lit RGBA swatch; this is not a full light-transport renderer.
+Describe an OpenPBR Surface and output an approximate lit RGBA swatch. The editor preview shades connected maps on a UV-mapped sphere.
 
 ![OpenPBR Surface node](images/pbr.png)
 

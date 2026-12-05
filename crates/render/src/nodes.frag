@@ -208,18 +208,77 @@ void main() {
         }
         color=vec4(c,mix(x.a,y.a,t));
     } else if (op==9) {
-        vec4 tex=texture(a,uv);
-        color=vec4(linear_rgb(tex.rgb),tex.a);
+        vec2 sample_uv=uv;
+        vec2 dimensions=vec2(textureSize(a,0));
+        if (mode==1) {
+            vec2 crop=min(vec2(1),dimensions.yx/dimensions);
+            sample_uv=uv*crop+(1.0-crop)*p.xy;
+        } else if (mode==2) {
+            vec2 extent=dimensions/max(dimensions.x,dimensions.y);
+            sample_uv=(uv-0.5)/extent+0.5;
+            if (any(lessThan(sample_uv,vec2(0))) || any(greaterThan(sample_uv,vec2(1)))) {
+                color=vec4(0,0,0,1);
+                return;
+            }
+        }
+        vec4 tex=texture(a,sample_uv);
+        color=vec4(p.z>0.5 ? tex.rgb : linear_rgb(tex.rgb),tex.a);
+    } else if (op==14) {
+        float wave=0.5+0.5*sin(6.2831853*p.x*dot(uv-0.5,p.yz));
+        color=vec4(vec3(wave),1);
+    } else if (op==15) {
+        vec2 t=1.0/vec2(textureSize(a,0));
+        vec2 x=vec2(t.x,0), y=vec2(0,t.y);
+        float du=luminance(texture(a,uv+x).rgb)-luminance(texture(a,uv-x).rgb);
+        float dv=luminance(texture(a,uv+y).rgb)-luminance(texture(a,uv-y).rgb);
+        // The fullscreen pass uses bottom-left UVs; do not flip green for PNG scanline order.
+        vec2 gradient=0.5*vec2(du,dv)/t;
+        vec3 n=normalize(vec3(-p.x*gradient,1));
+        color=vec4(0.5+0.5*n,texture(a,uv).a);
+    } else if (op==17) {
+        vec2 texel=1.0/vec2(textureSize(a,0));
+        float height=luminance(texture(a,uv).rgb);
+        float blocked=0.0;
+        for (int i=0;i<8;++i) {
+            float angle=0.7853981634*float(i);
+            vec2 ray=vec2(cos(angle),sin(angle))*texel;
+            float horizon=0.0;
+            for (int j=1;j<=8;++j) {
+                float f=float(j)/8.0;
+                vec2 offset=ray*mix(1.0,p.x,f*f);
+                float rise=luminance(texture(a,uv+offset).rgb)-height-p.w;
+                horizon=max(horizon,rise*p.y/max(length(offset),0.000001));
+            }
+            blocked+=horizon*inversesqrt(1.0+horizon*horizon);
+        }
+        color=vec4(vec3(1.0-clamp(p.z*blocked/8.0,0.0,1.0)),1);
+    } else if (op==16) {
+        vec4 u=texture(b,uv), v=texture(mask_tex,uv);
+        vec2 offset=vec2((2.0*luminance(u.rgb)-1.0)*u.a,(2.0*luminance(v.rgb)-1.0)*v.a);
+        color=texture(a,uv+offset*p.xy);
     } else if (op==10) {
+        vec2 xy=(uv*2.0-1.0)/(mode==1 ? 0.88 : 1.0);
+        float radius2=dot(xy,xy);
+        if (mode==1 && radius2>=1.0) {
+            color=vec4(0);
+            return;
+        }
+        vec3 swatch=normalize(vec3(xy,sqrt(max(0.0,1.0-radius2))));
+        vec2 sample_uv=uv;
+        if (mode==1) {
+            sample_uv=vec2(0.5+atan(swatch.x,swatch.z)/6.2831853,
+                0.5+asin(clamp(swatch.y,-1.0,1.0))/3.14159265);
+        }
         vec4 base=surface[0], spec=surface[1], coat=surface[3], emit=surface[4], fuzz=surface[5], trans=surface[6], subs=surface[7];
         vec4 data=surface[2];
-        if ((channels&1)!=0) base.rgb=texture(a,uv).rgb;
-        if ((channels&2)!=0) spec.a=luminance(texture(b,uv).rgb);
-        if ((channels&4)!=0) data.x=luminance(texture(mask_tex,uv).rgb);
-        if ((channels&8)!=0) base.a=luminance(texture(opacity_tex,uv).rgb)*texture(opacity_tex,uv).a;
-        if ((channels&16)!=0) emit.rgb=texture(emission_tex,uv).rgb;
-        vec2 xy=uv*2.0-1.0;
-        vec3 swatch=normalize(vec3(xy,sqrt(max(0.0,1.0-dot(xy,xy)))));
+        if ((channels&1)!=0) base.rgb=texture(a,sample_uv).rgb;
+        if ((channels&2)!=0) spec.a=luminance(texture(b,sample_uv).rgb);
+        if ((channels&4)!=0) data.x=luminance(texture(mask_tex,sample_uv).rgb);
+        if ((channels&8)!=0) {
+            vec4 opacity=texture(opacity_tex,sample_uv);
+            base.a=luminance(opacity.rgb)*opacity.a;
+        }
+        if ((channels&16)!=0) emit.rgb=texture(emission_tex,sample_uv).rgb;
         vec3 n=normal_or(surface[8].xyz,swatch);
         vec3 cn=normal_or(surface[9].xyz,swatch);
         vec3 light=normalize(vec3(-0.45,0.65,0.9));
@@ -252,7 +311,7 @@ void main() {
         rgb=mix(rgb,rgb*coat.rgb,coat.a*q.z)+coat.a*q.y*coat_highlight;
         rgb+=trans.rgb*trans.a*(0.18+0.18*nv)+fuzz.rgb*fuzz.a*pow(1.0-nv,mix(5.0,1.0,q.w))*0.5;
         rgb=mix(rgb,rgb*(0.6+0.4*cos(vec3(0,2.1,4.2)+p.y*p.z*9.0*nv)),p.x);
-        color=vec4(rgb+emit.rgb*emit.a,base.a);
+        color=vec4(rgb+emit.rgb*emit.a,base.a*(mode==1 ? 1.0-smoothstep(0.98,1.0,radius2) : 1.0));
     } else if (op==11) {
         vec2 px=floor(uv*24.0);
         bool body=length(px-vec2(10,9))<6.2 || (px.x>=11.0 && px.x<=14.0 && px.y>=13.0 && px.y<=16.0);

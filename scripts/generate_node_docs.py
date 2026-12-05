@@ -25,7 +25,7 @@ def generate(markdown: Path):
             kind = spec["type"]
             graph, node = example(kind, fixture)
             left, top, right, bottom = graph.bounds(node)
-            card = graph.screenshot_png([left - 8, top - 8, right + 8, bottom + 8])
+            card = graph.screenshot_png([left - 8, top - 8, right + 8, bottom + 8], show_input_names=False)
             (screenshots / f"{kind}.png").write_bytes(card)
             with Image.open(io.BytesIO(card)) as picture:
                 # The thumbnail uses the same screenshot, cropped to the in-card preview.

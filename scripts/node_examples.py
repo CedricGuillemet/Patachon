@@ -23,7 +23,7 @@ def example(kind: str, fixture: Path):
     graph.set_output(target)
     if kind == "file":
         graph.set_parameter(target, "path", str(fixture.resolve()))
-    if kind in {"blur", "threshold", "layers", "blend", "multiply", "interpolate", "pbr", "glsl", "transform"}:
+    if kind in {"blur", "threshold", "layers", "blend", "multiply", "interpolate", "pbr", "glsl", "transform", "normalize", "ambient_occlusion", "perturb"}:
         def add(kind, left, top, **params):
             node = graph.add_node(kind, left, top)
             for key, value in params.items():
@@ -35,6 +35,16 @@ def example(kind: str, fixture: Path):
 
         if kind in {"blur", "threshold"}:
             connect(add("noise", 0, 20, scale=12.0, noise="Perlin"), "in")
+        elif kind == "normalize":
+            connect(add("sine", 0, 20, frequency=3.0, orientation=45), "in")
+            graph.set_parameter(target, "strength", 0.18)
+        elif kind == "ambient_occlusion":
+            connect(add("noise", 0, 20, noise="Worley Edge", scale=8.0), "in")
+            graph.set_parameter(target, "strength", 1.65)
+        elif kind == "perturb":
+            connect(add("shape", 0, 20, shape="Disk"), "in")
+            connect(add("sine", 0, 245, frequency=3.0, orientation=90), "u")
+            connect(add("sine", 0, 470, frequency=2.0), "v")
         elif kind == "glsl":
             connect(add("noise", 0, 20, scale=7.0), "in")
             graph.set_parameter(target, "source",

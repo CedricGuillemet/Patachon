@@ -56,6 +56,8 @@ pub struct GraphEditor {
     pan: Point,
     zoom: f32,
     gesture: Gesture,
+    frame: Option<(f32, Point, f32)>,
+    pub frame_requested: bool,
 }
 
 pub struct Canvas<'a> {
@@ -83,6 +85,8 @@ impl Default for GraphEditor {
             pan: [18.0, 14.0],
             zoom: 1.0,
             gesture: Gesture::None,
+            frame: None,
+            frame_requested: false,
         }
     }
 }
@@ -126,6 +130,9 @@ fn scale(p: Point, z: f32) -> Point {
 }
 
 impl GraphEditor {
+    pub fn animating(&self) -> bool {
+        self.frame.is_some()
+    }
     pub fn draw(&mut self, ui: &Ui, canvas: Canvas<'_>) -> Interaction {
         let mut result = Interaction::default();
         self.selected
@@ -157,6 +164,26 @@ impl GraphEditor {
                 let in_map = map.as_ref().is_some_and(|map| map.rect.contains(mouse));
                 let hovered = ui.is_window_hovered() && rect.contains(mouse) && !in_map;
                 let state = ui.io();
+                if (std::mem::take(&mut self.frame_requested)
+                    || ((hovered || ui.is_window_focused())
+                        && !state.want_text_input()
+                        && ui.is_key_pressed_with_repeat(Key::F, false)))
+                    && let Some([x, y, right, bottom]) =
+                        patachon_core::bounds(canvas.graph, canvas.definitions, canvas.boundary)
+                {
+                    let zoom = ((avail[0] - 64.0).max(1.0) / (right - x))
+                        .min((avail[1] - 64.0).max(1.0) / (bottom - y))
+                        .clamp(0.025, 2.4);
+                    let center = [(x + right) * 0.5, (y + bottom) * 0.5];
+                    self.frame = Some((0.24, minus(scale(avail, 0.5), scale(center, zoom)), zoom));
+                }
+                if let Some((remaining, target, zoom)) = self.frame {
+                    let dt = state.delta_time().clamp(0.001, 0.05);
+                    let t = 1.0 - (1.0 - dt / remaining).max(0.0).powi(3);
+                    self.pan = plus(self.pan, scale(minus(target, self.pan), t));
+                    self.zoom += (zoom - self.zoom) * t;
+                    self.frame = (remaining > dt).then_some((remaining - dt, target, zoom));
+                }
                 let delta = state.mouse_delta();
                 if let Some(map) = map
                     && in_map
@@ -175,7 +202,7 @@ impl GraphEditor {
                 }
                 if hovered && state.mouse_wheel() != 0.0 && matches!(self.gesture, Gesture::None) {
                     let point = scale(minus(mouse, plus(min, self.pan)), 1.0 / self.zoom);
-                    self.zoom = (self.zoom * 1.14f32.powf(state.mouse_wheel())).clamp(0.35, 2.4);
+                    self.zoom = (self.zoom * 1.14f32.powf(state.mouse_wheel())).clamp(0.025, 2.4);
                     self.pan = minus(minus(mouse, min), scale(point, self.zoom));
                 }
                 if hovered

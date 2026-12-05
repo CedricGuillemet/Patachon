@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod editor;
+mod options;
 mod script;
 
 use dear_imgui_glow::{ExternalTextureId, GlowRenderer};
@@ -29,7 +30,7 @@ use winit::{
     application::ApplicationHandler,
     dpi::LogicalSize,
     event::WindowEvent,
-    event_loop::{ActiveEventLoop, EventLoop},
+    event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy},
     window::{Window, WindowId},
 };
 
@@ -48,12 +49,33 @@ struct Desktop {
     thumbnails: BTreeMap<&'static str, dear_imgui_rs::TextureId>,
     last_preview: Option<Preview>,
     last_frame: Instant,
+    title: String,
+    options_path: Option<std::path::PathBuf>,
+    applied_options: options::Options,
 }
 
 impl Desktop {
-    fn new(loop_: &ActiveEventLoop) -> Result<Self> {
+    fn new(loop_: &ActiveEventLoop, script_events: EventLoopProxy<script::Event>) -> Result<Self> {
+        let mut editor = editor::Editor::new(script_events);
+        let options_path = match options::Options::path() {
+            Ok(path) => {
+                match options::Options::load(&path) {
+                    Ok(options) => editor.options = options,
+                    Err(error) => {
+                        editor.message(format!("Could not load {}: {error}", path.display()))
+                    }
+                }
+                Some(path)
+            }
+            Err(error) => {
+                editor.message(format!("Could not locate options.json: {error}"));
+                None
+            }
+        };
+        let applied_options = editor.options.clone();
+        let title = editor.title();
         let attrs = Window::default_attributes()
-            .with_title("Patachon - Material Editor")
+            .with_title(&title)
             .with_inner_size(LogicalSize::new(1440, 900));
         let (window, config) = glutin_winit::DisplayBuilder::new()
             .with_window_attributes(Some(attrs))
@@ -90,6 +112,20 @@ impl Desktop {
             glow::Context::from_loader_function_cstr(|s| display.get_proc_address(s).cast())
         };
         let mut imgui = Context::create();
+        let fonts = unsafe {
+            [
+                dear_imgui_rs::FontSource::ttf_data_with_size(
+                    include_bytes!("../assets/GoogleSans.ttf"),
+                    16.0,
+                ),
+                dear_imgui_rs::FontSource::ttf_data_with_size(
+                    include_bytes!("../assets/FontAwesome-Solid.ttf"),
+                    16.0,
+                ),
+            ]
+        };
+        imgui.font_atlas().add_font(&fonts);
+        applied_options.colors.apply(imgui.style_mut());
         imgui.io_mut().set_config_flags(ConfigFlags::DOCKING_ENABLE);
         imgui.io_mut().set_config_input_text_cursor_blink(false);
         let mut platform = WinitPlatform::new(&mut imgui)?;
@@ -129,11 +165,14 @@ impl Desktop {
             gl_context,
             surface,
             window,
-            editor: editor::Editor::new(),
+            editor,
             texture_ids: BTreeMap::new(),
             thumbnails,
             last_preview: None,
             last_frame: Instant::now(),
+            title,
+            options_path,
+            applied_options,
         })
     }
 
@@ -147,13 +186,37 @@ impl Desktop {
             .io_mut()
             .set_delta_time((now - self.last_frame).as_secs_f32().max(0.00001));
         self.last_frame = now;
+        if self.applied_options != self.editor.options {
+            self.editor.options.colors.apply(self.imgui.style_mut());
+            self.applied_options = self.editor.options.clone();
+            if let Some(path) = &self.options_path
+                && let Err(error) = self.applied_options.save(path)
+            {
+                self.editor
+                    .message(format!("Could not save {}: {error}", path.display()));
+            }
+        }
+        if let Some(path) = self.editor.take_mesh_import() {
+            let result = self.pipeline.load_preview_mesh(&path);
+            if result.is_ok() {
+                self.last_preview = None;
+            }
+            self.editor.mesh_imported(&path, result);
+        }
         let changed = self.editor.prepare();
         if self.editor.take_renderer_reset() {
             self.pipeline.reset_document();
         }
+        let retry = self.editor.take_shader_retry();
         let plan = &self.editor.evaluation;
+        let recompile = retry
+            .as_ref()
+            .and_then(|address| plan.previews.get(address));
+        if let Some(key) = recompile {
+            self.pipeline.retry_shader(key.clone());
+        }
         let preview = self.editor.preview();
-        if changed || self.last_preview != Some(preview) {
+        if changed || recompile.is_some() || self.last_preview != Some(preview) {
             self.pipeline
                 .update(plan, preview, self.editor.document_directory())?;
             self.last_preview = Some(preview);
@@ -200,6 +263,11 @@ impl Desktop {
             self.texture_ids[&view].texture_id(),
             &self.thumbnails,
         )?;
+        let title = self.editor.title();
+        if title != self.title {
+            self.window.set_title(&title);
+            self.title = title;
+        }
         let gl = self.renderer.gl_context().ok_or("Missing OpenGL context")?;
         unsafe {
             gl.bind_framebuffer(glow::FRAMEBUFFER, None);
@@ -213,6 +281,7 @@ impl Desktop {
         self.surface.swap_buffers(&self.gl_context)?;
         Ok(())
     }
+
 }
 
 impl Drop for Desktop {
@@ -226,20 +295,20 @@ impl Drop for Desktop {
     }
 }
 
-#[derive(Default)]
 struct App {
+    script_events: EventLoopProxy<script::Event>,
     desktop: Option<Desktop>,
     error: Option<String>,
     settle_frames: u8,
     occluded: bool,
 }
 
-impl ApplicationHandler for App {
+impl ApplicationHandler<script::Event> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.desktop.is_some() {
             return;
         }
-        match Desktop::new(event_loop) {
+        match Desktop::new(event_loop, self.script_events.clone()) {
             Ok(desktop) => {
                 self.settle_frames = 2;
                 desktop.window.request_redraw();
@@ -248,6 +317,15 @@ impl ApplicationHandler for App {
             Err(e) => {
                 self.error = Some(e.to_string());
                 event_loop.exit();
+            }
+        }
+    }
+
+    fn user_event(&mut self, _event_loop: &ActiveEventLoop, event: script::Event) {
+        if let Some(desktop) = &mut self.desktop {
+            desktop.editor.script_event(event);
+            if !self.occluded {
+                desktop.window.request_redraw();
             }
         }
     }
@@ -298,7 +376,9 @@ impl ApplicationHandler for App {
                 app.window.request_redraw();
             } else if app.window.inner_size().width > 0
                 && app.window.inner_size().height > 0
-                && (app.editor.needs_render() || app.last_preview != Some(app.editor.preview()))
+                && (app.editor.needs_render()
+                    || app.last_preview != Some(app.editor.preview())
+                    || app.applied_options != app.editor.options)
             {
                 app.window.request_redraw();
             }
@@ -307,8 +387,15 @@ impl ApplicationHandler for App {
 }
 
 fn run() -> Result<()> {
-    let mut app = App::default();
-    EventLoop::new()?.run_app(&mut app)?;
+    let events = EventLoop::<script::Event>::with_user_event().build()?;
+    let mut app = App {
+        script_events: events.create_proxy(),
+        desktop: None,
+        error: None,
+        settle_frames: 0,
+        occluded: false,
+    };
+    events.run_app(&mut app)?;
     if let Some(error) = app.error {
         return Err(error.into());
     }
