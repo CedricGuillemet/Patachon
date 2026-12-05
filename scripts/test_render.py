@@ -1495,6 +1495,42 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def height_visibility_regression():
+    graph = patachon.Graph()
+    height = graph.add_node("glsl")
+    visibility = graph.add_node("height_visibility")
+    normal = graph.add_node("glsl")
+    graph.set_parameter(normal, "source", "vec4 material(vec2 uv){return texture(input_a,uv);}")
+    graph.connect(height, visibility, "in")
+    graph.connect(visibility, normal, "in", "bent_normal")
+
+    def render(node):
+        return decoded(graph.node_png(node))
+
+    graph.set_parameter(height, "source", "vec4 material(vec2 uv){return vec4(vec3(0.3),1);}")
+    assert render(visibility).getextrema() == ((255, 255),) * 4
+    flat = render(normal).getpixel((128, 128))
+    assert all(abs(a - b) <= 1 for a, b in zip(flat, (128, 128, 255, 255)))
+    graph.set_parameter(height, "source", (
+        "vec4 material(vec2 uv){float h=step(.5,uv.y)*(1.0-step(.5625,uv.y));"
+        "return vec4(vec3(h),1);}"
+    ))
+    ao = render(visibility)
+    assert 64 < ao.getpixel((128, 142))[0] < 215
+    assert ao.getpixel((128, 55))[0] == 255
+    encoded = render(normal)
+    below = encoded.getpixel((128, 142))
+    above = encoded.getpixel((128, 96))
+    assert abs(below[0] - 128) <= 1 and below[1] < 120 and below[2] > 235
+    assert above[1] > 135
+    graph.set_parameter(visibility, "format", "DirectX")
+    dx = render(normal).getpixel((128, 142))
+    assert abs(dx[1] + below[1] - 255) <= 1 and dx[2] == below[2]
+    assert render(visibility).tobytes() == ao.tobytes()
+    graph.set_parameter(visibility, "spread", 5)
+    assert render(visibility).getpixel((128, 142))[0] == 255
+
+
 def height_shadows_regression():
     graph = patachon.Graph()
     height = graph.add_node("glsl")
@@ -1777,6 +1813,7 @@ def regression(work, store):
     lighting_cancel_regression()
     mosaic_warp_regression()
     height_shadows_regression()
+    height_visibility_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

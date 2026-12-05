@@ -14,6 +14,7 @@
 - [Height Blend](height_blend.md) — [example JSON](../examples/height_blend.json) · [node](images/height_blend.png) · [graph](images/height_blend-graph.png) · [output](images/height_blend-output.png)
 - [Height Normal Blend](height_normal_blend.md) — [example JSON](../examples/height_normal_blend.json) · [node](images/height_normal_blend.png) · [graph](images/height_normal_blend-graph.png) · [output](images/height_normal_blend-output.png)
 - [Height Shadows](height_shadows.md) — [example JSON](../examples/height_shadows.json) · [node](images/height_shadows.png) · [graph](images/height_shadows-graph.png) · [output](images/height_shadows-output.png)
+- [Height Visibility](height_visibility.md) — [example JSON](../examples/height_visibility.json) · [node](images/height_visibility.png) · [graph](images/height_visibility-graph.png) · [output](images/height_visibility-output.png)
 - [Height to Normal (World Units)](normal_world.md) — [example JSON](../examples/normal_world.json) · [node](images/normal_world.png) · [graph](images/normal_world-graph.png) · [output](images/normal_world-output.png)
 - [Material Blend](material_blend.md) — [example JSON](../examples/material_blend.json) · [node](images/material_blend.png) · [graph](images/material_blend-graph.png) · [output](images/material_blend-output.png)
 - [Material Channels](material_channels.md) — [example JSON](../examples/material_channels.json) · [node](images/material_channels.png) · [graph](images/material_channels-graph.png) · [output](images/material_channels-output.png)

@@ -29,6 +29,15 @@ def category_page(category):
     return "category-" + "-".join(category.lower().split()) + ".md"
 
 
+def mcp_preview(client):
+    content, = client.call("render_preview", {"size": 256})
+    assert content["type"] == "image" and content["mimeType"] == "image/png"
+    data = base64.b64decode(content["data"], validate=True)
+    with Image.open(io.BytesIO(data)) as image:
+        assert image.size == (256, 256)
+        return data, image.convert("RGBA").getextrema()
+
+
 def mcp_example(client, kind, path, output):
     def socket(node, port="out"):
         return {"node": node, "port": port}
@@ -53,23 +62,26 @@ def mcp_example(client, kind, path, output):
     client.call("save", {"path": str(path.resolve())})
     document = json.loads(path.read_text(encoding="utf-8"))
     assert document["output"] == socket(node, port) and document["graph"]["nodes"][str(node)]["type"] == kind
-    content, = client.call("render_preview", {"size": 256})
-    assert content["type"] == "image" and content["mimeType"] == "image/png"
-    data = base64.b64decode(content["data"], validate=True)
-    with Image.open(io.BytesIO(data)) as image:
-        assert image.size == (256, 256), kind
-        bounds = image.convert("RGBA").getextrema()
-        if kind == "min_max":
-            assert bounds[:3] == ((69, 69),) * 3 and bounds[3] == (255, 255), kind
-        elif kind == "blackbody":
-            red, green, blue, alpha = bounds
-            assert red == alpha == (255, 255) and red[0] > green[0] > blue[0], kind
-        elif kind == "metal_reflectance":
-            assert all(lo == hi and abs(lo - expect) <= 1
-                       for (lo, hi), expect in zip(bounds, (255, 183, 86, 255))), kind
-        else:
-            assert any(lo != hi for lo, hi in bounds[:3]), kind
+    data, bounds = mcp_preview(client)
+    if kind == "min_max":
+        assert bounds[:3] == ((69, 69),) * 3 and bounds[3] == (255, 255), kind
+    elif kind == "blackbody":
+        red, green, blue, alpha = bounds
+        assert red == alpha == (255, 255) and red[0] > green[0] > blue[0], kind
+    elif kind == "metal_reflectance":
+        assert all(lo == hi and abs(lo - expect) <= 1
+                   for (lo, hi), expect in zip(bounds, (255, 183, 86, 255))), kind
+    else:
+        assert any(lo != hi for lo, hi in bounds[:3]), kind
     output.write_bytes(data)
+    if kind == "height_visibility":
+        client.call("set_output", socket(node, "bent_normal"))
+        try:
+            normal, bounds = mcp_preview(client)
+            assert any(lo != hi for lo, hi in bounds[:2]), kind
+            output.with_name(f"{kind}-bent-normal.png").write_bytes(normal)
+        finally:
+            client.call("set_output", socket(node, port))
 
 
 def generate(markdown: Path, mcp_url=None, mcp_kinds=()):
@@ -157,6 +169,11 @@ def generate(markdown: Path, mcp_url=None, mcp_kinds=()):
                     f"![Example graph for {title}](images/{kind}-graph.png)", "",
                     f"![Rendered output from {title}](images/{kind}-output.png)", "",
                 ]
+                if kind == "height_visibility":
+                    lines += [
+                        "The saved graph displays `ao`. Select `bent_normal` as the material output to see the mean open direction.", "",
+                        "![Bent normal output](images/height_visibility-bent-normal.png)", "",
+                    ]
             (markdown.parent / f"{kind}.md").write_text("\n".join(lines), encoding="utf-8")
     lines = [
         "# Built-in nodes", "",

@@ -1775,6 +1775,31 @@ float height_shadow_visibility() {
     }
     return visibility/5.0;
 }
+vec4 height_ambient_visibility() {
+    vec4 receiver=texture(a,uv);
+    vec3 normal=vec3(0,0,1);
+    float visibility=1.0;
+    if (receiver.a>0.0 && p.x>0.0 && q.x>0.0) {
+        float height=luminance(receiver.rgb);
+        float min_angle=1.5707963-p.w;
+        float max_weight=cos(min_angle)*cos(min_angle);
+        int rays=int(round(p.z));
+        float weight=0.0;
+        vec3 moment=vec3(0);
+        for (int i=0;i<rays;++i) {
+            float angle=6.2831853*float(i)/float(rays);
+            float horizon=max(min_angle,atan(height_horizon(angle,height)));
+            float c=cos(horizon), s=sin(horizon);
+            weight+=c*c;
+            // First moment of cosine-weighted directions above this horizon.
+            moment+=vec3(vec2(cos(angle),sin(angle))*c*c*c,1.0-s*s*s);
+        }
+        visibility=clamp(weight/(float(rays)*max_weight),0.0,1.0);
+        if (length(moment)>0.000001) normal=normalize(moment);
+    }
+    if (mode==2) normal.y=-normal.y;
+    return vec4(mode==0 ? vec3(visibility) : 0.5+0.5*normal,1.0);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1918,6 +1943,8 @@ void main() {
         color=mosaic_warp();
     } else if (op==98) {
         color=vec4(vec3(height_shadow_visibility()),1.0);
+    } else if (op==99) {
+        color=height_ambient_visibility();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

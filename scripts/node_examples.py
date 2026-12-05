@@ -19,6 +19,9 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 LIBRARY_EXAMPLES = {
     "ao_cancellation": (None, {"strength": 0.86, "max_gain": 4}),
     "mosaic_warp": (None, {"radius": 28, "steps": 12}),
+    "height_visibility": (("brick", {"columns": 5, "rows": 6, "mortar": 0.15, "bevel": 0.2}), {
+        "distance": 40, "steps": 32, "height_scale": 0.10,
+    }),
     "height_shadows": (("glsl", {"source": (
         "vec4 material(vec2 uv){vec2 p=uv-vec2(.60,.60);"
         "float ridge=1.0-smoothstep(.025,.072,length(vec2(p.x*2.3,p.y*.39)));"

@@ -1113,6 +1113,29 @@ impl Pipeline {
                     false,
                 )
             }
+            "height_visibility" => draw(
+                dest,
+                99,
+                if pass.output == "ao" {
+                    0
+                } else {
+                    1 + choice("format")
+                },
+                [
+                    n("distance"),
+                    n("steps"),
+                    n("directions"),
+                    n("spread").to_radians(),
+                ],
+                [
+                    n("height_scale"),
+                    n("bias"),
+                    0.0,
+                    f32::from(value(pass, "wrap").and_then(|v| v.as_bool()) == Some(true)),
+                ],
+                [input("in"), empty, empty],
+                false,
+            ),
             "height_shadows" => draw(
                 dest,
                 98,

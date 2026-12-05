@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 60 | 72 | 1 | 137 |
-| Filters | 3 | 105 | 11 | 5 | 124 |
+| Filters | 3 | 107 | 9 | 5 | 124 |
 | Material filters | 0 | 15 | 19 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **195** | **127** | **19** | **348** |
+| **Total** | **7** | **197** | **125** | **19** | **348** |
 
 ## Texture generators
 
@@ -293,7 +293,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [3D Texture Surface Render](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/3d-texture-surface-render) | N/A | A slice-atlas volume pipeline: needs a common volume layout, 3D sampling and GPU volume passes, outside the 2D graph contract. |
 | [3D Texture Volume Render](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/3d-texture-volume-render) | N/A | A slice-atlas volume pipeline: needs a common volume layout, 3D sampling and GPU volume passes, outside the 2D graph contract. |
 | [Ambient Occlusion (HBAO) (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/ambient-occlusion-hbao-filter-node) | Now (existing) | `Ambient Occlusion` covers height-map horizon-style darkening, not Adobe's units or exact algorithm. |
-| [Ambient Occlusion (RTAO)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/ambient-occlusion-rtao) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
+| [Ambient Occlusion (RTAO)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/ambient-occlusion-rtao) | Now (pass) | The `ao` output of [Height Visibility](nodes/height_visibility.md) integrates bounded GPU horizon samples over a configurable cone, with fixed cosine weighting and UV height scale. |
 | [Bevel (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/bevel-filter-node) | Now (pass) | Bevel uses an approximate signed distance field and outputs height plus OpenGL or DirectX normals. It offers linear, eased, or custom profiles, not a matching smoothing pipeline. |
 | [Cross Section](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/cross-section) | Now (pass) | Cross Section draws an adjustable row or column profile with four styles or a polygonal approximation, without the helper overlay. |
 | [Curvature (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/curvature-filter-node) | Now (pass) | Curvature estimates signed normal divergence with central differences, including DirectX green inversion. |
@@ -348,7 +348,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Normal To Height HQ](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-to-height-hq) | Now (pass) | The same full-resolution solver can normalize the recovered height range. It has no separate quality tiers and cannot recover constant slope or absolute height. |
 | [Normal Transform](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-transform) | Now (pass) | Normal Transform moves the texture and uses the inverse transpose to update tangents for rotation and anisotropic scale. It does not expose arbitrary shear. |
 | [Normal Vector Rotation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/normal-vector-rotation) | Now (pass) | Normal Vector Rotation rotates decoded XY without moving texels, optionally modulated by a map. |
-| [Bent Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/bent-normal) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
+| [Bent Normal](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/normal-map/bent-normal) | Now (pass) | [Height Visibility](nodes/height_visibility.md) outputs the mean open direction around the UV plane, with OpenGL and DirectX encodings. It does not estimate a local slope frame or bake mesh visibility. |
 
 ### Tiling (2)
 

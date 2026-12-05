@@ -764,6 +764,22 @@ pub const NODES: &[NodeSpec] = &[
         fields: &[("strength", "Strength", N(1.0, 0.0, 16.0))],
     },
     NodeSpec {
+        kind: "height_visibility",
+        title: "Height Visibility",
+        category: "Material",
+        inputs: &["in"],
+        fields: &[
+            ("distance", "Trace distance (pixels)", N(48.0, 0.0, 128.0)),
+            ("steps", "Steps per direction", N(24.0, 1.0, 64.0)),
+            ("directions", "Directions", N(16.0, 4.0, 32.0)),
+            ("spread", "Cone half-angle", N(90.0, 5.0, 90.0)),
+            ("height_scale", "Height scale", N(0.2, 0.0, 1.0)),
+            ("bias", "Height bias", N(0.002, 0.0, 0.1)),
+            ("wrap", "Tile the height map", Boolean(false)),
+            ("format", "Bent normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
+    },
+    NodeSpec {
         kind: "height_shadows",
         title: "Height Shadows",
         category: "Material",
@@ -2297,6 +2313,7 @@ impl NodeSpec {
             "min_max" => &["min", "max"],
             "bevel" => &["height", "normal"],
             "height_blend" => &["height", "mask"],
+            "height_visibility" => &["ao", "bent_normal"],
             "height_frequencies" => &["coarse", "detail"],
             "stamp_scatter" => &["out", "instances", "uv"],
             "curvature_smooth" => &["curvature", "convexity", "concavity"],
@@ -2542,6 +2559,9 @@ impl NodeSpec {
             "white_balance" => {
                 "Apply Bradford chromatic adaptation between two blackbody white points, with optional green or magenta tint. Preserves alpha; linear mode retains HDR headroom."
             }
+            "height_visibility" => {
+                "Estimate ambient visibility and a bent normal by integrating the unblocked directions above a height field. AO is white where fully visible. The bent normal points toward the average open direction about the UV plane; it is not a local slope normal."
+            }
             "height_shadows" => {
                 "Measure height-field occlusion toward a distant light and output an opaque grayscale visibility mask (white is lit). This estimates shadows within the 2D height map, not visibility on a 3D mesh."
             }
@@ -2770,6 +2790,15 @@ impl NodeSpec {
             ("white_balance", "space") => {
                 "Process linear RGB directly or decode, clamp to the display gamut, and re-encode sRGB."
             }
+            ("height_visibility", "directions") => {
+                "Number of uniformly spaced azimuths integrated around each pixel."
+            }
+            ("height_visibility", "spread") => {
+                "Cone half-angle from straight up in degrees. Ninety covers the whole upper hemisphere."
+            }
+            ("height_visibility", "format") => {
+                "DirectX flips the encoded green (Y) component. Does not affect AO."
+            }
             ("height_shadows", "azimuth") => {
                 "Direction from the surface toward the light, in degrees. Zero is right; positive turns upward."
             }
@@ -2777,19 +2806,19 @@ impl NodeSpec {
             ("height_shadows", "softness") => {
                 "Angular radius of a soft light in degrees. Zero traces a single hard direction."
             }
-            ("height_shadows", "height_scale") => {
+            ("height_shadows" | "height_visibility", "height_scale") => {
                 "Physical rise of a unit height across a UV tile."
             }
-            ("height_shadows", "distance") => {
-                "Maximum horizontal trace distance. Zero disables shadows."
+            ("height_shadows" | "height_visibility", "distance") => {
+                "Maximum horizontal trace distance. Zero returns unoccluded visibility."
             }
-            ("height_shadows", "steps") => {
+            ("height_shadows" | "height_visibility", "steps") => {
                 "Number of samples per trace; increase for long traces or thin blockers."
             }
-            ("height_shadows", "bias") => {
+            ("height_shadows" | "height_visibility", "bias") => {
                 "Minimum height rise considered, to limit self-shadowing."
             }
-            ("height_shadows", "wrap") => {
+            ("height_shadows" | "height_visibility", "wrap") => {
                 "Continue tracing across tile boundaries rather than stopping at the image edge."
             }
             ("ao_cancellation", "strength") => {
