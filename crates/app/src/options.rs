@@ -14,7 +14,6 @@ pub struct Visibility {
     pub preview: bool,
     pub logger: bool,
     pub script: bool,
-    pub options: bool,
 }
 
 impl Default for Visibility {
@@ -26,7 +25,6 @@ impl Default for Visibility {
             preview: true,
             logger: true,
             script: false,
-            options: false,
         }
     }
 }
@@ -138,12 +136,18 @@ pub struct Options {
 #[serde(default)]
 pub struct Preview3d {
     pub grid_color: [f32; 3],
+    pub grid_fill_color: [f32; 3],
+    pub grid_line_thickness: f32,
 }
+
+const GRID_THICKNESS: std::ops::RangeInclusive<f32> = 0.5..=5.0;
 
 impl Default for Preview3d {
     fn default() -> Self {
         Self {
             grid_color: patachon_render::DEFAULT_GRID_COLOR,
+            grid_fill_color: patachon_render::DEFAULT_GRID_FILL_COLOR,
+            grid_line_thickness: patachon_render::DEFAULT_GRID_LINE_THICKNESS,
         }
     }
 }
@@ -158,7 +162,7 @@ pub enum Category {
 impl Options {
     pub fn draw(&mut self, ui: &Ui, category: &mut Category) {
         ui.child_window("Categories")
-            .size([122.0, 0.0])
+            .size([122.0, 214.0])
             .border(true)
             .build(ui, || {
                 for (label, page) in [
@@ -176,12 +180,23 @@ impl Options {
             });
         ui.same_line();
         ui.child_window("Category options")
-            .size([0.0, 0.0])
+            .size([410.0, 214.0])
             .build(ui, || match category {
                 Category::Colors => self.colors.draw(ui),
                 Category::Preview3d => {
-                    ui.color_edit3("Grid color", &mut self.preview_3d.grid_color);
-                    if ui.button("Reset grid color") {
+                    ui.color_edit3("Grid line color", &mut self.preview_3d.grid_color);
+                    ui.color_edit3("Grid fill color", &mut self.preview_3d.grid_fill_color);
+                    ui.slider_config(
+                        "Line thickness",
+                        *GRID_THICKNESS.start(),
+                        *GRID_THICKNESS.end(),
+                    )
+                    .flags(dear_imgui_rs::SliderFlags::ALWAYS_CLAMP)
+                    .display_format(
+                        dear_imgui_rs::NumericFormat::new("%.2fx").expect("Valid thickness format"),
+                    )
+                    .build(&mut self.preview_3d.grid_line_thickness);
+                    if ui.button("Reset grid settings") {
                         self.preview_3d = Preview3d::default();
                     }
                 }
@@ -194,11 +209,18 @@ impl Options {
             .preview_3d
             .grid_color
             .iter()
+            .chain(&self.preview_3d.grid_fill_color)
             .any(|v| !(0.0..=1.0).contains(v))
         {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidData,
                 "Grid color channels must be between 0 and 1",
+            ));
+        }
+        if !GRID_THICKNESS.contains(&self.preview_3d.grid_line_thickness) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "Grid line thickness must be between 0.5 and 5",
             ));
         }
         Ok(())
@@ -268,6 +290,8 @@ mod tests {
         options.windows.script = true;
         options.colors.active_title = [0.1, 0.3, 0.4, 1.0];
         options.preview_3d.grid_color = [0.1, 0.3, 0.8];
+        options.preview_3d.grid_fill_color = [0.2, 0.4, 0.6];
+        options.preview_3d.grid_line_thickness = 3.0;
         options.save(&path).unwrap();
         options.windows.logger = false;
         options.save(&path).unwrap();
@@ -277,15 +301,29 @@ mod tests {
     }
 
     #[test]
-    fn older_configs_default_to_gray_and_out_of_range_grid_colors_are_rejected() {
-        let old: Options = serde_json::from_str(r#"{"windows":{"palette":false}}"#).unwrap();
-        assert_eq!(old.preview_3d.grid_color, [0.52; 3]);
-        assert!(!old.windows.palette);
-        let invalid: Options =
-            serde_json::from_str(r#"{"preview_3d":{"grid_color":[0,2,0]}}"#).unwrap();
+    fn older_configs_default_new_grid_fields_and_reject_invalid_values() {
+        let old: Options = serde_json::from_str(
+            r#"{"windows":{"palette":false,"options":true},"preview_3d":{"grid_color":[0,0.2,0.3]}}"#,
+        ).unwrap();
+        assert_eq!(old.preview_3d.grid_color, [0.0, 0.2, 0.3]);
+        let defaults = Preview3d::default();
+        assert_eq!(old.preview_3d.grid_fill_color, defaults.grid_fill_color);
         assert_eq!(
-            invalid.validate().unwrap_err().kind(),
-            io::ErrorKind::InvalidData
+            old.preview_3d.grid_line_thickness,
+            defaults.grid_line_thickness
         );
+        assert!(!old.windows.palette);
+        for field in [
+            r#""grid_color":[0,2,0]"#,
+            r#""grid_fill_color":[0,-1,0]"#,
+            r#""grid_line_thickness":6"#,
+        ] {
+            let invalid: Options =
+                serde_json::from_str(&format!(r#"{{"preview_3d":{{{field}}}}}"#)).unwrap();
+            assert_eq!(
+                invalid.validate().unwrap_err().kind(),
+                io::ErrorKind::InvalidData
+            );
+        }
     }
 }

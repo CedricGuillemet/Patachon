@@ -175,6 +175,8 @@ impl PataGraph {
                     pitch: 0.0,
                     grid: false,
                     grid_color: patachon_render::DEFAULT_GRID_COLOR,
+                    grid_fill_color: patachon_render::DEFAULT_GRID_FILL_COLOR,
+                    grid_line_thickness: patachon_render::DEFAULT_GRID_LINE_THICKNESS,
                     zoom: 1.0,
                 },
                 &self.base,

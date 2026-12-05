@@ -11,6 +11,8 @@ use std::{
 
 pub const IMAGE_SIZE: u32 = 256;
 pub const DEFAULT_GRID_COLOR: [f32; 3] = [0.52; 3];
+pub const DEFAULT_GRID_FILL_COLOR: [f32; 3] = [0.95, 0.935, 0.915];
+pub const DEFAULT_GRID_LINE_THICKNESS: f32 = 1.0;
 const SIZE: i32 = IMAGE_SIZE as i32;
 const VIEW: i32 = 768;
 
@@ -21,6 +23,8 @@ pub struct Preview {
     pub pitch: f32,
     pub grid: bool,
     pub grid_color: [f32; 3],
+    pub grid_fill_color: [f32; 3],
+    pub grid_line_thickness: f32,
     pub zoom: f32,
 }
 
@@ -970,18 +974,24 @@ impl Pipeline {
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.view_fbo.name));
             gl.viewport(0, 0, VIEW, VIEW);
             gl.enable(glow::DEPTH_TEST);
-            if preview.grid && preview.mesh != Mesh::Flat {
-                gl.clear_color(0.95, 0.935, 0.915, 1.0);
+            let show_grid = preview.grid && preview.mesh != Mesh::Flat;
+            if show_grid {
+                let [r, g, b] = preview.grid_fill_color;
+                gl.clear_color(r, g, b, 1.0);
             } else {
                 gl.clear_color(0.050, 0.065, 0.085, 1.0);
             }
             gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
-            if preview.grid && preview.mesh != Mesh::Flat {
+            if show_grid {
                 gl.use_program(Some(self.backdrop.name));
-                let loc = gl.get_uniform_location(self.backdrop.name, "mvp");
-                gl.uniform_matrix_4_f32_slice(loc.as_ref(), false, &mvp.to_cols_array());
-                let color = gl.get_uniform_location(self.backdrop.name, "grid_color");
-                gl.uniform_3_f32_slice(color.as_ref(), &preview.grid_color);
+                let loc = |name| gl.get_uniform_location(self.backdrop.name, name);
+                gl.uniform_matrix_4_f32_slice(loc("mvp").as_ref(), false, &mvp.to_cols_array());
+                gl.uniform_3_f32_slice(loc("grid_color").as_ref(), &preview.grid_color);
+                gl.uniform_3_f32_slice(loc("grid_fill_color").as_ref(), &preview.grid_fill_color);
+                gl.uniform_1_f32(
+                    loc("grid_line_thickness").as_ref(),
+                    preview.grid_line_thickness,
+                );
                 gl.bind_vertex_array(Some(self.backdrop_mesh.vao));
                 gl.enable(glow::CULL_FACE);
                 gl.front_face(glow::CCW);

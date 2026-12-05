@@ -19,6 +19,7 @@ const PROPS: &str = "Properties";
 const PALETTE: &str = "Node Palette";
 const PREVIEW: &str = "3D Preview";
 const LOG: &str = "Logger";
+const OPTIONS: &str = "Options";
 
 fn toolbar(ui: &Ui, icon: &str, label: &str, selected: bool) -> bool {
     let _color = selected.then(|| {
@@ -271,6 +272,8 @@ impl Editor {
             pitch: self.pitch,
             grid: self.grid,
             grid_color: self.options.preview_3d.grid_color,
+            grid_fill_color: self.options.preview_3d.grid_fill_color,
+            grid_line_thickness: self.options.preview_3d.grid_line_thickness,
             zoom: self.zoom,
         }
     }
@@ -623,6 +626,7 @@ impl Editor {
         thumbnails: &BTreeMap<&'static str, TextureId>,
         mcp: &mut crate::McpControl,
     ) -> Result<(), String> {
+        let mut open_options = false;
         ui.main_menu_bar(|| {
             ui.menu("File", || {
                 if ui.menu_item("New") {
@@ -675,25 +679,52 @@ impl Editor {
                     (PREVIEW, &mut windows.preview),
                     (LOG, &mut windows.logger),
                     ("Script", &mut windows.script),
-                    ("Options", &mut windows.options),
                 ] {
                     ui.menu_item_toggle_no_shortcut(name, visible, true);
                 }
+                ui.separator();
+                open_options = ui.menu_item("Options...");
             });
             ui.menu("View", || {
                 if ui.menu_item_with_shortcut("Frame Graph", "F") {
                     self.view().frame_requested = true;
                 }
             });
-            ui.menu(mcp.menu_label(), || {
-                let mut enabled = mcp.enabled();
-                if ui.menu_item_toggle_no_shortcut("Enable local server", &mut enabled, true) {
-                    mcp.set_enabled(enabled, self);
+            ui.same_line();
+            let width = ui.frame_height();
+            let remaining = ui.content_region_avail_width();
+            if remaining >= width {
+                ui.set_cursor_pos_x(ui.cursor_pos()[0] + remaining - width);
+                if ui.invisible_button("MCP status", [width, ui.text_line_height()]) {
+                    ui.open_popup("MCP server");
                 }
-                ui.text(crate::mcp::url(mcp.port()));
-            });
+                let [x, y] = ui.item_rect_min();
+                let [right, bottom] = ui.item_rect_max();
+                ui.get_window_draw_list()
+                    .add_circle(
+                        [(x + right) * 0.5, (y + bottom) * 0.5],
+                        ui.text_line_height() * 0.26,
+                        mcp.indicator_color(),
+                    )
+                    .filled(true)
+                    .build();
+                if ui.is_item_hovered() {
+                    ui.set_tooltip(format!("{}\n{}", mcp.status_label(), mcp.url()));
+                }
+                ui.popup("MCP server", || {
+                    let mut enabled = mcp.enabled();
+                    if ui.menu_item_toggle_no_shortcut("Enable local server", &mut enabled, true) {
+                        mcp.set_enabled(enabled, self);
+                    }
+                    ui.text(mcp.url());
+                });
+            }
         });
+        if open_options {
+            ui.open_popup(OPTIONS);
+        }
         if self.discard.is_none()
+            && !ui.is_popup_open(OPTIONS)
             && !ui.io().want_text_input()
             && (ui.io().key_ctrl() || ui.io().key_super())
         {
@@ -814,13 +845,24 @@ impl Editor {
             });
         }
         self.script_window(ui);
-        if self.options.windows.options {
-            let mut open = true;
-            ui.window("Options")
-                .opened(&mut open)
-                .size([560.0, 265.0], Condition::FirstUseEver)
-                .build(|| self.options.draw(ui, &mut self.options_category));
-            self.options.windows.options = open;
+        if let Some(_modal) = ui
+            .begin_modal_popup_config(OPTIONS)
+            .flags(
+                dear_imgui_rs::WindowFlags::ALWAYS_AUTO_RESIZE
+                    | dear_imgui_rs::WindowFlags::NO_SAVED_SETTINGS
+                    | dear_imgui_rs::WindowFlags::NO_DOCKING,
+            )
+            .begin()
+        {
+            if self.discard_popup {
+                ui.close_current_popup();
+            } else {
+                self.options.draw(ui, &mut self.options_category);
+                ui.separator();
+                if ui.button("Close") || ui.is_key_pressed(Key::Escape) {
+                    ui.close_current_popup();
+                }
+            }
         }
         if std::mem::take(&mut self.discard_popup) {
             ui.open_popup("Unsaved material");

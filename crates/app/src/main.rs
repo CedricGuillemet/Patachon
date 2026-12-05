@@ -54,21 +54,29 @@ struct McpControl {
 }
 
 impl McpControl {
-    fn port(&self) -> NonZeroU16 {
-        self.port
+    fn url(&self) -> String {
+        mcp::url(self.port)
     }
 
     fn enabled(&self) -> bool {
         self.listener.is_some()
     }
 
-    fn menu_label(&self) -> &'static str {
+    fn status_label(&self) -> &'static str {
         if self.listening {
-            "MCP: On"
+            "MCP server is running"
         } else if self.enabled() {
-            "MCP: Starting"
+            "MCP server is starting"
         } else {
-            "MCP: Off"
+            "MCP server is stopped"
+        }
+    }
+
+    fn indicator_color(&self) -> [f32; 4] {
+        if self.listening {
+            [0.25, 0.84, 0.40, 1.0]
+        } else {
+            [0.38, 0.40, 0.43, 1.0]
         }
     }
 
