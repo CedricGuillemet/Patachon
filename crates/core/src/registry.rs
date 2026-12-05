@@ -118,6 +118,48 @@ pub const QUAD_CORNERS: [(&str, &str); 4] = [
 ];
 pub const NODES: &[NodeSpec] = &[
     NodeSpec {
+        kind: "anisotropic_noise",
+        title: "Anisotropic Noise",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Columns", N(24.0, 1.0, 256.0)),
+            ("rows", "Rows", N(4.0, 1.0, 256.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            (
+                "orientation",
+                "Orientation",
+                C(0, &["Default", "Rotate 90 degrees"]),
+            ),
+            ("smoothness", "Transition width", N(0.75, 0.0, 1.0)),
+            ("curve", "Transition curve", C(1, &["Linear", "Smooth"])),
+            ("offset_x", "Offset U", N(0.0, -2.0, 2.0)),
+            ("offset_y", "Offset V", N(0.0, -2.0, 2.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "directional_noise",
+        title: "Directional Noise",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            (
+                "profile",
+                "Profile",
+                C(0, &["Soft", "Ridges", "Fibers", "Broken"]),
+            ),
+            ("scale", "Grid scale", N(15.0, 2.0, 64.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("angle", "Angle", N(25.0, -180.0, 180.0)),
+            ("spread", "Angle variation", N(7.0, 0.0, 180.0)),
+            ("jitter", "Position jitter", N(0.7, 0.0, 1.0)),
+            ("length", "Length", N(0.9, 0.2, 1.35)),
+            ("width", "Width", N(0.2, 0.06, 0.8)),
+            ("offset_x", "Offset U", N(0.0, -2.0, 2.0)),
+            ("offset_y", "Offset V", N(0.0, -2.0, 2.0)),
+        ],
+    },
+    NodeSpec {
         kind: "fractal_noise",
         title: "Fractal Noise",
         category: "Generators",
@@ -1828,6 +1870,12 @@ impl NodeSpec {
             "fractal_noise" => {
                 "Generate a seamless grayscale octave stack using sum, cloud, or ridged profiles."
             }
+            "anisotropic_noise" => {
+                "Generate a seamless grayscale grid of seeded strips. Unequal row and column counts stretch the strips along one axis."
+            }
+            "directional_noise" => {
+                "Generate seamless directional grayscale noise by layering oriented streaks on a seeded grid. Profiles are original Patachon variations."
+            }
             "gaussian_noise" => {
                 "Generate seamless smooth noise by interpolating normally distributed lattice values."
             }
@@ -2555,6 +2603,42 @@ impl NodeSpec {
             }
             ("fractal_noise" | "gaussian_noise" | "cell_scatter", "seed") => {
                 "Deterministic lattice seed, rounded to an integer."
+            }
+            ("anisotropic_noise" | "directional_noise", "seed") => {
+                "Integer seed for the repeating grid."
+            }
+            ("anisotropic_noise" | "directional_noise", "offset_x" | "offset_y") => {
+                "Shift the sampling position in UV units. An offset of one repeats the same tile."
+            }
+            ("anisotropic_noise", "columns" | "rows") => {
+                "Integer strip grid size along the corresponding axis before rotation."
+            }
+            ("anisotropic_noise", "orientation") => {
+                "Rotate the generated strip tile counterclockwise in 90-degree increments."
+            }
+            ("anisotropic_noise", "smoothness") => {
+                "Fraction of each strip spent fading between neighboring values. Zero yields hard boundaries."
+            }
+            ("anisotropic_noise", "curve") => {
+                "Use a linear fade or a cubic smoothstep with flat endpoints."
+            }
+            ("directional_noise", "profile") => {
+                "Select soft strokes, a sharper ridge, paired fine fibers, or strokes broken by longitudinal modulation."
+            }
+            ("directional_noise", "scale") => {
+                "Number of cells along each tile axis, rounded to an integer."
+            }
+            ("directional_noise", "angle") => {
+                "Long axis of the strokes, counterclockwise from U in degrees."
+            }
+            ("directional_noise", "spread") => {
+                "Maximum independent angle deviation for each stroke, in degrees."
+            }
+            ("directional_noise", "jitter") => {
+                "Displace stroke centers independently within their cells."
+            }
+            ("directional_noise", "length" | "width") => {
+                "Half-extent of the stroke along or across its long axis, in cell units."
             }
             ("fractal_noise" | "gaussian_noise" | "cell_scatter", "scale") => {
                 "Number of lattice cells across the tile, rounded to an integer."

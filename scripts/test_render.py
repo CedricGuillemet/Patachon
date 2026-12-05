@@ -901,6 +901,33 @@ def library_regression():
     assert max(abs(frame.getpixel((0, y))[0] - frame.getpixel((255, y))[0]) for y in range(256)) <= 1
     graph.set_parameter(fractal, "seed", 9)
     assert first != graph.node_png(fractal)
+    strips = add("anisotropic_noise", columns=8, rows=1, smoothness=0, seed=8)
+    vertical = render(strips)
+    assert len(set(vertical.crop((0, 0, 256, 1)).getdata())) == 8
+    assert vertical.tobytes() == vertical.crop((0, 0, 256, 1)).resize((256, 256)).tobytes()
+    graph.set_parameter(strips, "orientation", "Rotate 90 degrees")
+    horizontal = render(strips)
+    assert horizontal.getpixel((18, 48)) == vertical.getpixel((207, 18))
+    graph.set_parameter(strips, "smoothness", 1)
+    assert len(set(render(strips).getdata())) > 8
+
+    directional = add("directional_noise", seed=8)
+    variants = set()
+    for profile in ("Soft", "Ridges", "Fibers", "Broken"):
+        graph.set_parameter(directional, "profile", profile)
+        picture = render(directional)
+        assert len(set(picture.getdata())) > 20
+        variants.add(picture.tobytes())
+        graph.set_parameter(directional, "offset_x", 1)
+        assert render(directional).tobytes() == picture.tobytes()
+        graph.set_parameter(directional, "offset_x", 0.25)
+        shifted = render(directional)
+        assert all(abs(shifted.getpixel((x, 128))[0] - picture.getpixel(((x + 64) % 256, 128))[0]) <= 1
+                   for x in range(256))
+        graph.set_parameter(directional, "offset_x", 0)
+    assert len(variants) == 4
+    graph.set_parameter(directional, "angle", 115)
+    assert render(directional).tobytes() not in variants
     graph.set_parameter(fractal, "profile", "Ridged")
     assert render(fractal).getextrema()[0][1] >= 240
 

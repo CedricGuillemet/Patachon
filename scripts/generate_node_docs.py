@@ -78,6 +78,8 @@ def generate(markdown: Path, mcp_url=None, mcp_kinds=()):
             kind, title = spec["type"], spec["title"]
             category = spec["category"]
             categories[category].append((title, kind))
+            if client and mcp_kinds and kind not in refresh:
+                continue
             example_file = examples / f"{kind}.json"
             output = screenshots / f"{kind}-output.png"
             if kind in LIBRARY_EXAMPLES:

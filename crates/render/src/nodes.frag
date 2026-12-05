@@ -1287,6 +1287,41 @@ vec4 project_baked_maps() {
     vec4 decal=texture(mask_tex,point);
     return vec4(decal.rgb,decal.a*coverage);
 }
+float directional_noise() {
+    if (mode<2) {
+        vec2 grid=p.xz;
+        vec2 point=fract((mode==1 ? vec2(uv.y,1.0-uv.x) : uv)+fract(q.xy))*grid-0.5;
+        vec2 cell=floor(point), f=fract(point);
+        vec2 w=p.w>0.0 ? clamp((f-0.5)/p.w+0.5,0.0,1.0) : step(vec2(0.5),f);
+        if (q.z>0.5) w=w*w*(3.0-2.0*w);
+        float a0=random_at(mod(cell,grid)), a1=random_at(mod(cell+vec2(1,0),grid));
+        float b0=random_at(mod(cell+vec2(0,1),grid)), b1=random_at(mod(cell+1.0,grid));
+        return mix(mix(a0,a1,w.x),mix(b0,b1,w.x),w.y);
+    }
+    vec2 point=fract(uv+fract(surface[0].xy))*p.x, home=floor(point);
+    float total=0.0;
+    for (int y=-2;y<=2;++y) for (int x=-2;x<=2;++x) {
+        vec2 cell=home+vec2(x,y), id=mod(cell,p.x);
+        vec2 jitter=vec2(random_at(id+vec2(173,131)),random_at(id+vec2(179,211)));
+        vec2 delta=point-(cell+0.5+0.9*q.x*(jitter-0.5));
+        float angle=p.z+p.w*(2.0*random_at(id+vec2(223,101))-1.0);
+        vec2 local=rotate_to_axis(delta,angle)/q.yz;
+        float radius=dot(local,local);
+        if (radius>=1.0) continue;
+        float pulse=1.0-radius;
+        if (mode==3) pulse*=pulse;
+        if (mode==4) {
+            float strand=sin(local.y*3.14159265);
+            pulse*=strand*strand;
+        }
+        if (mode==5) {
+            float gaps=cos(9.0*local.x+6.2831853*random_at(id));
+            pulse*=0.4+0.6*gaps*gaps;
+        }
+        total+=pulse*(0.35+0.65*random_at(id+vec2(109,149)));
+    }
+    return 1.0-exp(-1.4*total);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1361,6 +1396,8 @@ void main() {
         color=symmetry();
     } else if (op==75) {
         color=project_baked_maps();
+    } else if (op==76) {
+        color=vec4(vec3(directional_noise()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

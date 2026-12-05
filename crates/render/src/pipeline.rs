@@ -1196,6 +1196,37 @@ impl Pipeline {
                 [input("base"), input("detail"), input("mask")],
                 pass.inputs.contains_key("mask"),
             ),
+            "anisotropic_noise" => draw(
+                dest,
+                76,
+                choice("orientation"),
+                [
+                    n("columns").round(),
+                    n("seed").round(),
+                    n("rows").round(),
+                    n("smoothness"),
+                ],
+                [n("offset_x"), n("offset_y"), choice("curve") as f32, 0.0],
+                blank,
+                false,
+            ),
+            "directional_noise" => {
+                surface_params(&[[n("offset_x"), n("offset_y"), 0.0, 0.0]]);
+                draw(
+                    dest,
+                    76,
+                    2 + choice("profile"),
+                    [
+                        n("scale").round(),
+                        n("seed").round(),
+                        n("angle").to_radians(),
+                        n("spread").to_radians(),
+                    ],
+                    [n("jitter"), n("length"), n("width"), 0.0],
+                    blank,
+                    false,
+                )
+            }
             "fractal_noise" => draw(
                 dest,
                 29,

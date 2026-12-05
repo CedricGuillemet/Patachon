@@ -17,6 +17,10 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "anisotropic_noise": (None, {"columns": 26, "rows": 3, "seed": 9}),
+    "directional_noise": (None, {
+        "profile": "Fibers", "angle": 34, "spread": 7, "length": 1.25, "width": 0.22, "seed": 65,
+    }),
     "checker": (None, {
         "columns": 8, "rows": 8,
         "color_a": [0.032, 0.075, 0.21, 1], "color_b": [0.93, 0.62, 0.23, 1],
