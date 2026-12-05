@@ -129,6 +129,13 @@ LIBRARY_EXAMPLES = {
     "replace_color": (("checker", {
         "color_a": [0.9, 0.06, 0.1, 1], "color_b": [0.55, 0.08, 0.16, 1],
     }), {"source": [1, 0, 0], "target": [0, 0.55, 1]}),
+    "replace_color_range": (("checker", {
+        "color_a": [1, 0.03, 0.03, 1], "color_b": [0.06, 0.71, 0.14, 1],
+    }), {"target": [0.06, 0.42, 0.94]}),
+    "color_match": (("checker", {
+        "columns": 6, "rows": 6, "color_a": [0.65, 0.27, 0.11, 1],
+        "color_b": [0.24, 0.09, 0.04, 1],
+    }), {"target": [0.16, 0.44, 0.82]}),
     "highpass": (("brick", {"bevel": 0.18, "mortar": 0.12}), {"radius": 18, "strength": 1.5}),
     "curvature": (None, {"kernel": "Sobel", "radius": 3, "strength": 4}),
     "emboss": (("solid", {"color": [0.47, 0.24, 0.08, 1]}), {

@@ -1016,6 +1016,51 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "replace_color_range" => {
+                let [r, g, b] = color(pass, "source", [1.0, 0.0, 0.0]);
+                let [tr, tg, tb] = color(pass, "target", [0.0, 1.0, 0.0]);
+                draw(
+                    dest,
+                    73,
+                    2,
+                    [r, g, b, n("tolerance")],
+                    [tr, tg, tb, n("fade")],
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
+            "color_match" => {
+                let image = input("in");
+                let (reference, mode) = match choice("source_mode") {
+                    0 => (self.reduce_texture(image, 73, z)?, 0.0),
+                    2 if pass.inputs.contains_key("source_color") => (input("source_color"), 2.0),
+                    _ => (empty, 1.0),
+                };
+                let [r, g, b] = color(pass, "source", [1.0, 0.0, 0.0]);
+                let [tr, tg, tb] = color(pass, "target", [0.12, 0.55, 0.76]);
+                surface_params(&[
+                    [r, g, b, mode],
+                    [
+                        tr,
+                        tg,
+                        tb,
+                        f32::from(
+                            choice("target_mode") == 1 && pass.inputs.contains_key("target_color"),
+                        ),
+                    ],
+                ]);
+                unsafe {
+                    self.draw_node(
+                        dest,
+                        73,
+                        if pass.output == "mask" { 4 } else { 3 },
+                        [n("strength"), 0.0, 0.0, 0.0],
+                        z,
+                        &[image, reference, input("target_color"), input("mask")],
+                        pass.inputs.contains_key("mask"),
+                    )
+                }
+            }
             "replace_color" => {
                 let [r, g, b] = color(pass, "source", [1.0, 0.0, 0.0]);
                 let [tr, tg, tb] = color(pass, "target", [0.0, 1.0, 0.0]);

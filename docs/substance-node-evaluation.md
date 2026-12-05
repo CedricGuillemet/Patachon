@@ -58,11 +58,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 40 | 92 | 1 | 137 |
-| Filters | 3 | 90 | 26 | 5 | 124 |
+| Filters | 3 | 92 | 24 | 5 | 124 |
 | Material filters | 0 | 1 | 33 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **131** | **191** | **19** | **348** |
+| **Total** | **7** | **133** | **189** | **19** | **348** |
 
 ## Texture generators
 
@@ -223,7 +223,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Channel Mixer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/channel-mixer) | Now (pass) | Channel Mixer remaps linear RGB with signed per-channel weights, preserving alpha. |
 | [Chrominance Extract](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/chrominance-extract) | Now (pass) | Chrominance Extract removes Rec. 709 luminance variation and gamut-compresses color at fixed luminance while preserving alpha. |
 | [Clamp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/clamp) | Now (pass) | Clamp restricts each RGB channel to a configurable interval and preserves alpha. |
-| [Color Match](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/color-match) | Later | Add reference/input color statistics and a documented color-space transform. |
+| [Color Match](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/color-match) | Now (pass) | [Color Match](nodes/color_match.md) shifts OKLab by a source-to-target offset from a coverage-weighted input average, swatches, or reference textures, with optional masking. |
 | [Color To Mask](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/color-to-mask) | Now (pass) | Color to Mask selects a swatch or per-pixel reference with threshold and fade. It uses linear RGB, luma, OKLab, or normal angle rather than weighted CIEDE2000. |
 | [Contrast/Luminosity](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/contrast-luminosity) | Now (pass) | Contrast / Luminosity adjusts linear RGB around middle gray and preserves alpha. |
 | [Convert To Linear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/convert-to-linear) | Now (pass) | Color Space decodes sRGB RGB samples to linear values and preserves alpha. |
@@ -246,7 +246,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Pow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/pow) | Now (pass) | Power raises the nonnegative RGB channels to an exponent and preserves alpha. |
 | [Quantize](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/quantize) | Now (pass) | Quantize rounds RGB to an evenly spaced set of levels and preserves alpha. |
 | [Replace Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color) | Now (pass) | Replace Color rotates image hues using two reference colors; it is not an isolated color-range replacement. |
-| [Replace Color Range](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color-range) | Later | Use pointwise kernels with defined color space, masks/clamping and straight-alpha behavior. |
+| [Replace Color Range](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color-range) | Now (pass) | [Replace Color Range](nodes/replace_color_range.md) selects and feathers by OKLab distance, shifting the selected colors while preserving alpha. |
 | [Threshold](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/threshold) | Now (existing) | `Threshold` supplies hard or softened luminance cutoff; exact variants/defaults are not implied. |
 
 ### Blending (9)

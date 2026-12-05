@@ -1154,6 +1154,43 @@ vec4 reaction_diffusion() {
         0.5*lap.y+reaction-(p.y+p.z)*state.y);
     return vec4(clamp(state+delta,0.0,1.0),0,1);
 }
+vec4 color_match() {
+    if (mode<2) {
+        ivec2 start=2*ivec2(gl_FragCoord.xy), size=textureSize(a,0);
+        vec4 sum=vec4(0);
+        for (int y=0;y<2;++y) for (int x=0;x<2;++x) {
+            ivec2 at=start+ivec2(x,y);
+            if (any(greaterThanEqual(at,size))) continue;
+            vec4 sample_value=texelFetch(a,at,0);
+            sum+=mode==0 ? premultiplied(sample_value) : sample_value;
+        }
+        return 0.25*sum;
+    }
+    vec4 src=texture(a,uv);
+    vec3 sample_value=oklab(src.rgb), reference, targeted;
+    float coverage;
+    if (mode==2) {
+        reference=oklab(p.rgb);
+        targeted=oklab(q.rgb);
+        float d=distance(reference,sample_value);
+        coverage=q.w>0.0 ? 1.0-smoothstep(p.w,p.w+q.w,d) : float(d<=p.w);
+    } else {
+        vec4 average=texelFetch(b,ivec2(0),0);
+        vec4 mapped=texture(b,uv);
+        vec3 from=surface[0].rgb, to=surface[1].rgb;
+        if (surface[0].w==0.0 && average.a>0.0) from=average.rgb/average.a;
+        if (surface[0].w==2.0 && mapped.a>0.0) from=mapped.rgb;
+        vec4 target_sample=texture(mask_tex,uv);
+        if (surface[1].w>0.5 && target_sample.a>0.0) to=target_sample.rgb;
+        reference=oklab(from);
+        targeted=oklab(to);
+        coverage=p.x*(has_mask!=0 ? map_at(opacity_tex,uv) : 1.0);
+    }
+    if (mode==4) return vec4(vec3(src.a*coverage),1);
+    if (coverage==0.0 || src.a<=0.0) return src;
+    vec3 result=from_oklab(sample_value+coverage*(targeted-reference));
+    return vec4(clamp(result,0.0,1.0),src.a);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1222,6 +1259,8 @@ void main() {
         color=diffusion();
     } else if (op==72) {
         color=reaction_diffusion();
+    } else if (op==73) {
+        color=color_match();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

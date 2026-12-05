@@ -1163,6 +1163,39 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "replace_color_range",
+        title: "Replace Color Range",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("source", "Source color", Color3([1.0, 0.0, 0.0])),
+            ("target", "Target color", Color3([0.0, 1.0, 0.0])),
+            ("tolerance", "Tolerance", N(0.10, 0.0, 1.0)),
+            ("fade", "Fade", N(0.08, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "color_match",
+        title: "Color Match",
+        category: "Filters",
+        inputs: &["in", "source_color", "target_color", "mask"],
+        fields: &[
+            (
+                "source_mode",
+                "Source reference",
+                C(0, &["Average", "Swatch", "Texture"]),
+            ),
+            (
+                "target_mode",
+                "Target reference",
+                C(0, &["Swatch", "Texture"]),
+            ),
+            ("source", "Source swatch", Color3([1.0, 0.0, 0.0])),
+            ("target", "Target swatch", Color3([0.12, 0.55, 0.76])),
+            ("strength", "Strength", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "replace_color",
         title: "Replace Color",
         category: "Filters",
@@ -1598,6 +1631,7 @@ impl NodeSpec {
             "height_blend" => &["height", "mask"],
             "stamp_scatter" => &["out", "instances", "uv"],
             "curvature_smooth" => &["curvature", "convexity", "concavity"],
+            "color_match" => &["out", "mask"],
             _ => &["out"],
         }
     }
@@ -1779,6 +1813,12 @@ impl NodeSpec {
                 "Extract a grayscale selection around a reference swatch or reference texture. Input alpha modulates the mask."
             }
             "normal_sobel" => "Convert height to tangent-space normals with a 3x3 Sobel filter.",
+            "replace_color_range" => {
+                "Replace colors near a swatch with a feathered OKLab offset, retaining local color variation and alpha."
+            }
+            "color_match" => {
+                "Shift image colors by the OKLab difference between source and target references. An optional mask limits the adjustment; the mask output reports its coverage."
+            }
             "normal_to_height" => {
                 "Recover an approximate seamless height field from tangent-space normals. The periodic GPU solver cannot recover constant slope or absolute height, and ignores backward-facing vectors."
             }
@@ -1915,6 +1955,26 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("replace_color_range", "source") => {
+                "Reference color for the selection, in linear RGB."
+            }
+            ("replace_color_range", "target") => "Color that replaces an exact match.",
+            ("replace_color_range", "tolerance") => {
+                "OKLab distance over which colors are fully replaced."
+            }
+            ("replace_color_range", "fade") => {
+                "Additional distance over which replacement fades out."
+            }
+            ("color_match", "source_mode") => {
+                "Use the coverage-weighted input average, the swatch, or a per-pixel reference texture."
+            }
+            ("color_match", "target_mode") => "Use the swatch or a per-pixel target texture.",
+            ("color_match", "source" | "target") => {
+                "Linear RGB reference swatch, also used if its texture is unconnected."
+            }
+            ("color_match", "strength") => {
+                "Amount of the OKLab offset to apply, multiplied by the optional mask."
+            }
             ("blend" | "layers", "seed") => {
                 "Controls the deterministic per-pixel pattern in Dissolve mode only."
             }
