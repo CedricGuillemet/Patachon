@@ -1495,6 +1495,20 @@ impl Pipeline {
                     false,
                 )
             }
+            "fiber_strands" => draw(
+                dest,
+                100,
+                choice("profile"),
+                [
+                    n("count").round(),
+                    n("repeats").round(),
+                    n("width"),
+                    n("disorder"),
+                ],
+                [n("seed").round(), choice("direction") as f32, 0.0, 0.0],
+                blank,
+                false,
+            ),
             "weave" => draw(
                 dest,
                 31,

@@ -329,6 +329,25 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "fiber_strands",
+        title: "Fiber Strands",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            (
+                "profile",
+                "Profile",
+                C(0, &["Straight", "Wavy", "Bristle", "Loose"]),
+            ),
+            ("direction", "Direction", C(0, &["Vertical", "Horizontal"])),
+            ("count", "Strands", N(24.0, 2.0, 96.0)),
+            ("repeats", "Along-strand repeats", N(3.0, 1.0, 12.0)),
+            ("width", "Strand width", N(0.5, 0.1, 1.0)),
+            ("disorder", "Disorder", N(0.35, 0.0, 1.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+        ],
+    },
+    NodeSpec {
         kind: "weave",
         title: "Weave",
         category: "Generators",
@@ -2467,6 +2486,9 @@ impl NodeSpec {
             "stripes" => {
                 "Generate evenly spaced antialiased stripes with adjustable direction, width, and phase."
             }
+            "fiber_strands" => {
+                "Generate seamless grayscale strands for fur, fabric, or rope height detail. Straight and Wavy are continuous strand profiles; Bristle fans out tapered tufts; Loose produces broken, uneven fibers."
+            }
             "weave" => "Generate a seamless height map of alternating over-under threads.",
             "triangle_grid" => "Generate a seamless triangular lattice of antialiased lines.",
             "star" => {
@@ -3252,6 +3274,17 @@ impl NodeSpec {
             ("height_frequencies", "radius") => {
                 "Gaussian support radius in pixels. Zero preserves the input height on coarse and yields neutral midgray detail."
             }
+            ("fiber_strands", "profile") => {
+                "Choose straight ridges, sinusoidally bent ridges, spreading tapered tufts, or sparse broken fibers."
+            }
+            ("fiber_strands", "direction") => "Swap the across-strand and along-strand axes.",
+            ("fiber_strands", "count") => "Whole number of strands across one tile.",
+            ("fiber_strands", "repeats") => "Whole number of repeats along the strand axis.",
+            ("fiber_strands", "width") => "Maximum strand width as a fraction of strand spacing.",
+            ("fiber_strands", "disorder") => {
+                "Amount of seeded spacing, phase and brightness variation."
+            }
+            ("fiber_strands", "seed") => "Seed for the repeatable strand variation.",
             ("highpass", "radius") => "Gaussian support radius in pixels.",
             ("highpass", "strength") => {
                 "Scale the extracted detail before adding it to the output."

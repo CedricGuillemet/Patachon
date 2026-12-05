@@ -1495,6 +1495,45 @@ def library_regression():
     near(normal_combo, (128, 128, 255, 255))
 
 
+def fiber_strands_regression():
+    graph = patachon.Graph()
+    strands = graph.add_node("fiber_strands")
+    graph.set_parameter(strands, "count", 8)
+    graph.set_parameter(strands, "disorder", 0)
+
+    def render():
+        return decoded(graph.node_png(strands)).getchannel("R")
+
+    straight = render()
+    row = [straight.getpixel((x, 48)) for x in range(256)]
+    assert sum(row[x] >= 240 and row[x-1] < 240 for x in range(256)) == 8
+    assert straight.crop((0, 48, 256, 49)).tobytes() == straight.crop((0, 170, 256, 171)).tobytes()
+    graph.set_parameter(strands, "direction", "Horizontal")
+    horizontal = render()
+    assert horizontal.crop((3, 0, 4, 256)).tobytes() == horizontal.crop((201, 0, 202, 256)).tobytes()
+    assert horizontal.tobytes() != straight.tobytes()
+    graph.set_parameter(strands, "direction", "Vertical")
+    graph.set_parameter(strands, "disorder", 0.6)
+
+    variants = set()
+    for profile in ("Wavy", "Bristle", "Loose"):
+        graph.set_parameter(strands, "profile", profile)
+        frame = render()
+        assert frame.getextrema()[0] < 20 and frame.getextrema()[1] > 155
+        assert frame.crop((0, 48, 256, 49)).tobytes() != frame.crop((0, 170, 256, 171)).tobytes()
+        pixels = frame.load()
+        for axis in (0, 1):
+            def jump(pos, next_pos):
+                pairs = ((pixels[pos, i], pixels[next_pos, i]) if axis == 0
+                         else (pixels[i, pos], pixels[i, next_pos]) for i in range(256))
+                return sum(abs(a - b) for a, b in pairs)
+            assert jump(255, 0) <= max(jump(i, i + 1) for i in range(255)) + 256
+        variants.add(frame.tobytes())
+    assert len(variants) == 3
+    graph.set_parameter(strands, "seed", 41)
+    assert render().tobytes() not in variants
+
+
 def height_visibility_regression():
     graph = patachon.Graph()
     height = graph.add_node("glsl")
@@ -1814,6 +1853,7 @@ def regression(work, store):
     mosaic_warp_regression()
     height_shadows_regression()
     height_visibility_regression()
+    fiber_strands_regression()
 
     graph = patachon.Graph()
     shape = graph.add_node("shape")

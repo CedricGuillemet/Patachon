@@ -17,6 +17,7 @@
 - [Checker](checker.md) — [example JSON](../examples/checker.json) · [node](images/checker.png) · [graph](images/checker-graph.png) · [output](images/checker-output.png)
 - [Crystal Noise](crystal_noise.md) — [example JSON](../examples/crystal_noise.json) · [node](images/crystal_noise.png) · [graph](images/crystal_noise-graph.png) · [output](images/crystal_noise-output.png)
 - [Directional Noise](directional_noise.md) — [example JSON](../examples/directional_noise.json) · [node](images/directional_noise.png) · [graph](images/directional_noise-graph.png) · [output](images/directional_noise-output.png)
+- [Fiber Strands](fiber_strands.md) — [example JSON](../examples/fiber_strands.json) · [node](images/fiber_strands.png) · [graph](images/fiber_strands-graph.png) · [output](images/fiber_strands-output.png)
 - [Fractal Noise](fractal_noise.md) — [example JSON](../examples/fractal_noise.json) · [node](images/fractal_noise.png) · [graph](images/fractal_noise-graph.png) · [output](images/fractal_noise-output.png)
 - [Gaussian Noise](gaussian_noise.md) — [example JSON](../examples/gaussian_noise.json) · [node](images/gaussian_noise.png) · [graph](images/gaussian_noise-graph.png) · [output](images/gaussian_noise-output.png)
 - [Gaussian Pattern](gaussian_pattern.md) — [example JSON](../examples/gaussian_pattern.json) · [node](images/gaussian_pattern.png) · [graph](images/gaussian_pattern-graph.png) · [output](images/gaussian_pattern-output.png)

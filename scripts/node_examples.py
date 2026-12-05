@@ -17,6 +17,7 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "fiber_strands": (None, {"profile": "Wavy", "count": 17, "repeats": 3, "disorder": 0.6}),
     "ao_cancellation": (None, {"strength": 0.86, "max_gain": 4}),
     "mosaic_warp": (None, {"radius": 28, "steps": 12}),
     "height_visibility": (("brick", {"columns": 5, "rows": 6, "mortar": 0.15, "bevel": 0.2}), {

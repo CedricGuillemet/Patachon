@@ -1800,6 +1800,41 @@ vec4 height_ambient_visibility() {
     if (mode==2) normal.y=-normal.y;
     return vec4(mode==0 ? vec3(visibility) : 0.5+0.5*normal,1.0);
 }
+float fiber_strands() {
+    vec2 point=(q.y>0.5 ? uv.yx : uv)*p.xy;
+    float aa=max(0.01,0.65*fwidth(point.x));
+    float cell=floor(point.x);
+    float sum=0.0;
+    for (int off=-2;off<=2;++off) {
+        float strand=cell+float(off);
+        float key=mod(strand,p.x);
+        float phase=random_at(vec2(key,q.x));
+        float gain=random_at(vec2(key,q.x+7919.0));
+        float cycle=point.y+phase*p.w;
+        float region=floor(cycle);
+        float t=fract(cycle);
+        float shift=(phase-0.5)*p.w*0.65;
+        float radius=0.5*p.z;
+        float amplitude=mix(1.0,0.35+0.65*gain,p.w);
+        if (mode==1) {
+            shift+=0.45*sin(6.2831853*cycle);
+        } else if (mode==2) {
+            float bend=sin(3.14159265*t);
+            shift+=0.65*bend*cos(6.2831853*phase);
+            radius*=sin(3.14159265*t);
+            amplitude*=smoothstep(0.0,0.18,t)*(1.0-smoothstep(0.55,1.0,t));
+        } else if (mode==3) {
+            float variation=random_at(vec2(key+mod(region,p.y)*131.0,q.x+1723.0));
+            shift+=0.42*sin(6.2831853*(cycle+gain));
+            radius*=0.5+0.5*variation;
+            amplitude*=smoothstep(0.05,0.23,t)*(1.0-smoothstep(0.42+0.4*variation,0.98,t));
+        }
+        float distance=abs(point.x-(strand+0.5+shift));
+        float profile=1.0-smoothstep(max(0.0,radius-aa),radius+aa,distance);
+        sum=max(sum,profile*amplitude);
+    }
+    return sum;
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1945,6 +1980,8 @@ void main() {
         color=vec4(vec3(height_shadow_visibility()),1.0);
     } else if (op==99) {
         color=height_ambient_visibility();
+    } else if (op==100) {
+        color=vec4(vec3(fiber_strands()),1.0);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {
