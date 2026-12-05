@@ -411,8 +411,133 @@ vec4 mask_distance_field() {
     vec3 n=normalize(vec3(-p.y*gradient*vec2(1.0,p.w>0.5 ? -1.0 : 1.0),1.0));
     return vec4(0.5+n*0.5,1);
 }
+vec2 rotate_to_axis(vec2 point, float angle) {
+    vec2 axis=vec2(cos(angle),sin(angle));
+    return vec2(dot(point,axis),dot(point,vec2(-axis.y,axis.x)));
+}
+vec2 cell_random(vec2 cell) {
+    return vec2(random_at(cell),random_at(cell+vec2(127,353)));
+}
+vec4 tile_stamp(vec2 local, vec2 extent, float aa) {
+    vec2 coord=local/extent;
+    float d=mode==1 ? (length(coord)-0.5)*min(extent.x,extent.y)
+        : max(abs(local.x)-0.5*extent.x,abs(local.y)-0.5*extent.y);
+    float coverage=1.0-smoothstep(-aa,aa,d);
+    vec4 stamp=mode==2 ? texture(a,clamp(coord+0.5,0.0,1.0)) : vec4(1);
+    return vec4(stamp.rgb,stamp.a*coverage);
+}
+vec3 tiled_pattern() {
+    vec2 period=vec2(p.x,p.z), point=uv*period, cell=floor(point);
+    float aa=max(0.5*max(fwidth(point.x),fwidth(point.y)),0.000001);
+    vec4 best=vec4(0);
+    for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+        vec2 source=cell+vec2(x,y), key=mod(source,period);
+        if (random_at(key+vec2(89,11))<q.z) continue;
+        vec2 center=source+0.5+q.x*(cell_random(key)-0.5);
+        float angle=(2.0*random_at(key+vec2(31,67))-1.0)*q.y;
+        vec2 point_in_stamp=rotate_to_axis(point-center,angle);
+        if (random_at(key+vec2(59,293))<q.w) {
+            bool horizontal=random_at(key+vec2(17,57))<0.5;
+            float cut=mix(0.3,0.7,random_at(key+vec2(77,91)));
+            vec2 cell_sizes=vec2(cut,1.0-cut);
+            for (int i=0;i<2;++i) {
+                float shift=0.5*(i==0 ? -cell_sizes.y : cell_sizes.x);
+                vec2 offset=horizontal ? vec2(shift,0) : vec2(0,shift);
+                vec2 extent=horizontal ? vec2(cell_sizes[i],1) : vec2(1,cell_sizes[i]);
+                vec4 stamp=tile_stamp(point_in_stamp-offset,extent*p.w,aa);
+                if (stamp.a>best.a) best=stamp;
+            }
+        } else {
+            vec4 stamp=tile_stamp(point_in_stamp,vec2(p.w),aa);
+            if (stamp.a>best.a) best=stamp;
+        }
+    }
+    return best.rgb*best.a;
+}
+float scratch_field() {
+    vec2 point=uv*p.x, cell=floor(point);
+    float aa=max(0.5*max(fwidth(point.x),fwidth(point.y)),0.000001);
+    float value=0.0;
+    for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+        vec2 source=cell+vec2(x,y), key=mod(source,p.x);
+        if (random_at(key+vec2(133,19))>=q.w) continue;
+        vec2 center=source+0.5+0.64*(cell_random(key)-0.5);
+        float angle=q.x+q.y*(2.0*random_at(key+vec2(91,73))-1.0);
+        vec2 local=rotate_to_axis(point-center,angle);
+        vec2 properties=cell_random(key+vec2(43,139));
+        float half_length=p.z*mix(0.24,0.5,properties.x);
+        float nearest_x=clamp(local.x,-half_length,half_length);
+        float t=nearest_x/half_length;
+        float bend=q.z*(2.0*properties.y-1.0)*t*t;
+        float d=length(local-vec2(nearest_x,bend));
+        float width=0.5*p.w*mix(0.4,1.0,random_at(key+vec2(5,121)));
+        value=max(value,1.0-smoothstep(max(width-aa,0.0),width+aa,d));
+    }
+    return value;
+}
+float starburst_field() {
+    const float tau=6.283185307;
+    vec2 point=fract(uv*q.w)-0.5;
+    float r=length(point);
+    float phase=(atan(point.y,point.x+0.000001)-q.x)*p.x/tau;
+    float center=floor(phase+0.5), value=0.0;
+    float footprint=max(fwidth(point.x),fwidth(point.y));
+    float aa=max(footprint*p.x/(tau*max(r,footprint)),0.000001);
+    for (int i=-1;i<=1;++i) {
+        float id=center+float(i), key=mod(id,p.x);
+        vec2 random=cell_random(vec2(key,0));
+        float extent=p.z*mix(1.0,mix(0.32,1.0,random.x),q.z);
+        float taper=clamp(1.0-r/extent,0.0,1.0);
+        float distance=abs(phase-id-q.y*(random.y-0.5));
+        float ray=1.0-smoothstep(max(p.w*taper-aa,0.0),p.w*taper+aa,distance);
+        value=max(value,ray*taper);
+    }
+    return mix(1.0,value,smoothstep(0.0,min(p.z,2.0*footprint),r));
+}
+float crystal_field() {
+    vec2 point=uv*p.x, cell=floor(point);
+    float f1=99.0, f2=99.0;
+    for (int y=-2;y<=2;++y) for (int x=-2;x<=2;++x) {
+        vec2 neighbor=cell+vec2(x,y);
+        vec2 center=neighbor+0.5+p.z*(cell_random(mod(neighbor,p.x))-0.5);
+        vec2 d=abs(rotate_to_axis(center-point,0.38));
+        float distance=max(d.x,d.y)+0.62*min(d.x,d.y);
+        if (distance<f1) { f2=f1; f1=distance; }
+        else f2=min(f2,distance);
+    }
+    return p.w>0.5 ? 1.0-smoothstep(0.0,0.19,f2-f1) : clamp(f1,0.0,1.0);
+}
+vec4 mapped_shape() {
+    const float tau=6.283185307;
+    vec2 point=uv-0.5;
+    float turn=fract((atan(point.y,point.x+0.000001)-q.x)/tau);
+    float along=turn, d=length(point)-p.z;
+    if (q.y>0.5) {
+        float sector=turn*p.x, half_angle=0.5*tau/p.x;
+        float a=(2.0*fract(sector)-1.0)*half_angle;
+        along=(floor(sector)+0.5+0.5*tan(a)/tan(half_angle))/p.x;
+        d=length(point)*cos(a)-p.z*cos(half_angle);
+    }
+    float across=d/p.w+0.5;
+    if (across<0.0 || across>1.0) return vec4(0);
+    return texture(a,vec2(fract(along*p.y),across));
+}
 void main() {
-    if (op==40) {
+    if (op==42) {
+        if (mode==4) color=mapped_shape();
+        else {
+            float value=0.0;
+            if (mode==0) {
+                vec2 d=(fract(uv*p.xy)-0.5)/p.zw;
+                value=exp(-0.5*dot(d,d));
+            } else if (mode==1) value=scratch_field();
+            else if (mode==2) value=starburst_field();
+            else value=crystal_field();
+            color=vec4(vec3(value),1);
+        }
+    } else if (op==43) {
+        color=vec4(tiled_pattern(),1);
+    } else if (op==40) {
         color=texture_extrema();
     } else if (op==41) {
         color=mask_distance_field();
@@ -527,6 +652,7 @@ void main() {
             vec2 axis=p.zw-p.xy;
             float length2=dot(axis,axis);
             v=length2>0.0 ? clamp(dot(uv-p.xy,axis)/length2,0.0,1.0) : 0.0;
+            if (q.x>0.5) v=1.0-abs(2.0*v-1.0);
         }
         color=vec4(vec3(v),1);
     } else if (op==12) {

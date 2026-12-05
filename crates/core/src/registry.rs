@@ -203,11 +203,99 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "tile_pattern",
+        title: "Tile Pattern",
+        category: "Generators",
+        inputs: &["pattern"],
+        fields: &[
+            ("pattern", "Stamp", C(0, &["Rectangle", "Disk", "Image"])),
+            ("columns", "Columns", N(8.0, 1.0, 64.0)),
+            ("rows", "Rows", N(8.0, 1.0, 64.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("size", "Size", N(0.8, 0.02, 1.0)),
+            ("jitter", "Position jitter", N(0.0, 0.0, 0.9)),
+            ("rotation", "Rotation jitter", N(0.0, 0.0, 180.0)),
+            ("skip", "Skip chance", N(0.0, 0.0, 1.0)),
+            ("split", "Split chance", N(0.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "scratches",
+        title: "Scratches",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("scale", "Scale", N(12.0, 1.0, 128.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("length", "Length", N(0.9, 0.02, 1.45)),
+            ("width", "Width", N(0.035, 0.002, 0.15)),
+            ("angle", "Angle", N(35.0, -180.0, 180.0)),
+            ("spread", "Angle variation", N(15.0, 0.0, 180.0)),
+            ("curve", "Curvature", N(0.1, 0.0, 0.25)),
+            ("density", "Density", N(0.8, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "gaussian_pattern",
+        title: "Gaussian Pattern",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("columns", "Columns", N(1.0, 1.0, 32.0)),
+            ("rows", "Rows", N(1.0, 1.0, 32.0)),
+            ("sigma_x", "Width", N(0.18, 0.015, 0.4)),
+            ("sigma_y", "Height", N(0.18, 0.015, 0.4)),
+        ],
+    },
+    NodeSpec {
+        kind: "starburst",
+        title: "Starburst",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("branches", "Branches", N(15.0, 3.0, 128.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("radius", "Radius", N(0.47, 0.015, 0.7)),
+            ("width", "Branch width", N(0.22, 0.01, 0.5)),
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+            ("jitter", "Angle jitter", N(0.0, 0.0, 1.0)),
+            ("variation", "Length variation", N(0.45, 0.0, 1.0)),
+            ("tiling", "Tiling", N(1.0, 1.0, 16.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "shape_mapper",
+        title: "Shape Mapper",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("shape", "Path", C(0, &["Circle", "Polygon"])),
+            ("segments", "Polygon sides", N(6.0, 3.0, 32.0)),
+            ("count", "Repeat count", N(12.0, 1.0, 128.0)),
+            ("radius", "Radius", N(0.34, 0.02, 0.7)),
+            ("width", "Band width", N(0.11, 0.01, 0.65)),
+            ("angle", "Angle", N(0.0, -180.0, 180.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "crystal_noise",
+        title: "Crystal Noise",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("mode", "Mode", C(0, &["Facets", "Creases"])),
+            ("scale", "Scale", N(10.0, 1.0, 128.0)),
+            ("seed", "Seed", N(0.0, 0.0, 65535.0)),
+            ("jitter", "Jitter", N(0.65, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "axial_gradient",
         title: "Axial Gradient",
         category: "Generators",
         inputs: &[],
         fields: &[
+            ("profile", "Profile", C(0, &["Linear", "Reflected"])),
             ("start_x", "Start X", N(0.2, 0.0, 1.0)),
             ("start_y", "Start Y", N(0.2, 0.0, 1.0)),
             ("end_x", "End X", N(0.8, 0.0, 1.0)),
@@ -1034,8 +1122,26 @@ impl NodeSpec {
             "star" => {
                 "Generate a centered antialiased star mask with alternating outer and inner tips."
             }
+            "tile_pattern" => {
+                "Stamp shapes or an image into a seamless grid with deterministic random placement, rotation, omissions, and tile splitting."
+            }
+            "scratches" => {
+                "Scatter seeded scratches in a seamless field with optional directional spread and curvature."
+            }
+            "gaussian_pattern" => {
+                "Repeat a smooth elliptical Gaussian bell, with independent width and height."
+            }
+            "starburst" => {
+                "Draw tapered rays from the center with seeded length and angle variation."
+            }
+            "shape_mapper" => {
+                "Wrap a strip of repeated input texture around a circle or a regular polygon; pixels outside the strip are transparent."
+            }
+            "crystal_noise" => {
+                "Generate angular cellular facets or sharp creases on a seamless lattice."
+            }
             "axial_gradient" => {
-                "Generate an opaque linear ramp from a black point to a white point in UV space."
+                "Generate an opaque linear or reflected ramp between two points in UV space."
             }
             "shape" => {
                 "Generate an opaque black-and-white mask from an antialiased signed distance field."
@@ -1133,6 +1239,57 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("tile_pattern", "pattern") => {
+                "Stamp rectangles, disks, or the image connected to Pattern."
+            }
+            ("tile_pattern" | "gaussian_pattern", "columns" | "rows") => {
+                "Number of horizontal or vertical repeats, rounded to an integer."
+            }
+            ("tile_pattern" | "scratches" | "starburst" | "crystal_noise", "seed") => {
+                "Integer seed for deterministic variation."
+            }
+            ("tile_pattern", "size") => "Width and height relative to each tile cell.",
+            ("tile_pattern", "jitter") => {
+                "Maximum random shift as a fraction of the tile cell size."
+            }
+            ("tile_pattern", "rotation") => {
+                "Maximum random rotation in either direction, in degrees."
+            }
+            ("tile_pattern", "skip") => "Probability of omitting a tile.",
+            ("tile_pattern", "split") => {
+                "Probability of bisecting a tile before placing two smaller stamps."
+            }
+            ("scratches" | "crystal_noise", "scale") => {
+                "Number of seamless lattice cells along an axis, rounded to an integer."
+            }
+            ("scratches", "length") => "Maximum scratch length in lattice-cell units.",
+            ("scratches", "width") => "Maximum thickness in lattice-cell units.",
+            ("scratches" | "starburst" | "shape_mapper", "angle") => "Base orientation in degrees.",
+            ("scratches", "spread") => "Maximum random angle deviation in degrees.",
+            ("scratches", "curve") => "Maximum deviation of the scratch curve in cell units.",
+            ("scratches", "density") => "Probability of placing a scratch in each cell.",
+            ("gaussian_pattern", "sigma_x" | "sigma_y") => {
+                "Gaussian standard deviation relative to the corresponding repeat cell dimension."
+            }
+            ("starburst", "branches") => "Number of rays per starburst, rounded to an integer.",
+            ("starburst" | "shape_mapper", "radius") => "Outer radius in UV units.",
+            ("starburst", "width") => {
+                "Angular half-width as a fraction of the separation between rays."
+            }
+            ("starburst", "jitter") => "Randomize angular positions within each ray's sector.",
+            ("starburst", "variation") => "Randomize ray lengths.",
+            ("starburst", "tiling") => "Number of starburst repeats along each axis.",
+            ("shape_mapper", "shape") => "Choose a circle or a regular polygon.",
+            ("shape_mapper", "segments") => "Number of sides when the path is a polygon.",
+            ("shape_mapper", "count") => "Number of input-image repetitions around the path.",
+            ("shape_mapper", "width") => "Width of the mapped band measured in UV units.",
+            ("crystal_noise", "mode") => {
+                "Show distance to the closest angular facet, or emphasize the boundaries between facets."
+            }
+            ("crystal_noise", "jitter") => "Vary the feature positions inside each lattice cell.",
+            ("axial_gradient", "profile") => {
+                "Linear ends at white. Reflected is black at both endpoints and white halfway between them."
+            }
             ("mask_distance" | "bevel", "threshold") => {
                 "Minimum alpha-weighted luminance classified as inside the mask."
             }
@@ -1302,7 +1459,7 @@ impl NodeSpec {
             }
             ("axial_gradient", "start_x" | "start_y") => "UV coordinate of the black endpoint.",
             ("axial_gradient", "end_x" | "end_y") => {
-                "UV coordinate of the white endpoint. Equal endpoints produce black."
+                "UV coordinate of the last endpoint. Equal endpoints produce black."
             }
             ("contrast_luminosity", "contrast") => {
                 "Scale around 0.5. One leaves contrast unchanged; zero flattens it."

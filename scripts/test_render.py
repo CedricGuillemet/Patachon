@@ -240,6 +240,65 @@ def library_regression():
     graph.set_parameter(bevel, "width", -8)
     assert abs(render(bevel).getpixel((60, 128))[0]-143) <= 1
 
+    tile = add("tile_pattern", columns=2, rows=2, size=0.7)
+    unsplit = render(tile)
+    assert unsplit.getpixel((64, 64)) == (255, 255, 255, 255)
+    assert unsplit.getpixel((128, 128)) == (0, 0, 0, 255)
+    graph.set_parameter(tile, "split", 1)
+    assert render(tile).tobytes() != unsplit.tobytes()
+    graph.set_parameter(tile, "split", 0)
+    graph.set_parameter(tile, "pattern", "Image")
+    graph.connect(warm, tile, "pattern")
+    near(tile, (102, 26, 26, 255))
+    graph.set_parameter(tile, "skip", 1)
+    near(tile, (0, 0, 0, 255))
+
+    gaussian = add("gaussian_pattern", sigma_x=0.125, sigma_y=0.25)
+    bell = render(gaussian)
+    assert bell.getpixel((128, 128))[0] == 255
+    assert 155 <= bell.getpixel((159, 128))[0] <= 160
+    assert 155 <= bell.getpixel((128, 64))[0] <= 160
+    graph.set_parameter(gaussian, "columns", 2)
+    assert render(gaussian).getpixel((64, 128)) == render(gaussian).getpixel((192, 128))
+
+    scratches = add("scratches", density=0)
+    assert render(scratches).getextrema()[0] == (0, 0)
+    graph.set_parameter(scratches, "density", 1)
+    scratched = graph.node_png(scratches)
+    assert decoded(scratched).getextrema()[0][1] >= 220
+    graph.set_parameter(scratches, "seed", 17)
+    assert graph.node_png(scratches) != scratched
+    graph.set_parameter(scratches, "seed", 0)
+    assert graph.node_png(scratches) == scratched
+
+    starburst = add("starburst", branches=9, variation=0, radius=0.44)
+    rays = render(starburst)
+    assert rays.getpixel((128, 128))[0] >= 210
+    assert rays.getpixel((186, 128))[0] > 100 and rays.getpixel((228, 228))[0] == 0
+    graph.set_parameter(starburst, "angle", 20)
+    assert render(starburst).getpixel((186, 128))[0] < 15
+
+    mapper = add("shape_mapper", segments=4, radius=0.34, width=0.09)
+    graph.connect(warm, mapper, "in")
+    circle = render(mapper)
+    assert circle.getpixel((128, 128)) == (0, 0, 0, 0)
+    assert circle.getpixel((189, 67)) == pixel(warm)
+    graph.set_parameter(mapper, "shape", "Polygon")
+    assert render(mapper).getpixel((189, 67)) == (0, 0, 0, 0)
+
+    crystal = add("crystal_noise", scale=8, seed=2)
+    facets = render(crystal)
+    assert facets.getextrema()[0][0] < 5 and facets.getextrema()[0][1] > 130
+    graph.set_parameter(crystal, "mode", "Creases")
+    creases = render(crystal)
+    assert creases.getextrema()[0] == (0, 255) and creases.tobytes() != facets.tobytes()
+
+    reflected = add("axial_gradient", profile="Reflected", start_x=0.25, start_y=0.5,
+                    end_x=0.75, end_y=0.5)
+    frame = render(reflected)
+    assert frame.getpixel((20, 128))[0] == frame.getpixel((230, 128))[0] == 0
+    assert frame.getpixel((127, 128))[0] == frame.getpixel((128, 128))[0] >= 252
+
     swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
     clamp = add("clamp", minimum=0.75, maximum=0.25)
     power = add("pow", exponent=2)

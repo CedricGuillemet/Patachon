@@ -95,6 +95,15 @@ LIBRARY_EXAMPLES = {
     )}), {}),
     "mask_distance": (("shape", {"shape": "Heart", "width": 0.53, "height": 0.51}), {"radius": 40}),
     "bevel": (("shape", {"shape": "Heart", "width": 0.67, "height": 0.65}), {"width": 18}),
+    "tile_pattern": (("shape", {"shape": "Heart", "width": 0.89, "height": 0.87}), {
+        "pattern": "Image", "columns": 6, "rows": 5, "seed": 37, "jitter": 0.19,
+        "rotation": 45, "split": 0.56, "skip": 0.06,
+    }),
+    "scratches": (None, {"scale": 13, "seed": 71, "angle": 35, "curve": 0.12, "width": 0.05}),
+    "gaussian_pattern": (None, {"columns": 4, "rows": 3, "sigma_x": 0.15, "sigma_y": 0.22}),
+    "starburst": (None, {"branches": 27, "seed": 15, "jitter": 0.5, "variation": 0.75}),
+    "shape_mapper": (None, {"shape": "Polygon", "segments": 6, "count": 18, "radius": 0.4, "width": 0.15}),
+    "crystal_noise": (None, {"scale": 11, "seed": 61, "jitter": 0.86, "mode": "Creases"}),
 }
 
 
@@ -128,7 +137,7 @@ def library_example(kind, add, connect):
         connect(height, normal, "in")
         connect(normal, target, "normal")
         return target
-    inputs = [("in", *upstream)] if upstream else []
+    inputs = [("pattern" if kind == "tile_pattern" else "in", *upstream)] if upstream else []
     if kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
     elif kind == "alpha_merge":
@@ -164,6 +173,8 @@ def library_example(kind, add, connect):
             ("intensity_map", "radial_gradient", {"radius": 0.64}),
             ("angle_map", "fractal_noise", {"profile": "Clouds", "scale": 3, "seed": 11}),
         ])
+    elif kind == "shape_mapper":
+        inputs.append(("in", "shape", {"shape": "Heart", "width": 0.93, "height": 0.9}))
     sources = [(port, add(source, settings, [0, 20 + 215 * i]))
                for i, (port, source, settings) in enumerate(inputs)]
     target = add(kind, params, [236 if sources else 0, 20])
