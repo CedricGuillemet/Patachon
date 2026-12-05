@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/render", "crates/graph", "crates/app"]
+members = ["crates/core", "crates/render", "crates/graph", "crates/app", "crates/api"]
 default-members = ["crates/app"]
 resolver = "3"
 
@@ -14,5 +14,6 @@ patachon-render = { path = "crates/render" }
 patachon-graph = { path = "crates/graph" }
 dear-imgui-rs = "0.23"
 glow = "0.18"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tga", "gif", "tiff", "webp"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }

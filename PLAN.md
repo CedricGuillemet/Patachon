@@ -35,3 +35,16 @@ Create graph → save JSON → reload → rendered on mesh in 3D view. Unit test
 
 ## Deferred (designed only)
 Binary export: versioned header, string-free opcode stream (u8 op, varint params, quantized floats), topological order, no editor data. C runtime: single .c/.h, GL ES 2 / GL 3.3 shader set shared with editor GLSL, `patachon_generate(blob, size, out_tex)`.
+
+## Editor and tooling follow-up
+
+1. Extend the node registry with help, Blend, an OpenPBR Surface parameter node, File, and GLSL. Share GPU evaluation across the desktop and native API. Keep the last compiling shader for live editing, but validate a newly opened graph before running it and flag broken nodes.
+2. Share graph geometry between the canvas and screenshot API. Add palette thumbnails and drop-to-insert, a navigable minimap, in-app discard confirmation, group parameter promotion, and interactive selected-node previews. Extend the mesh preview with a box, two-axis orbit, and an optional curved grid.
+3. Expose a C ABI with caller-owned graph handles and explicit result lifetimes. Layer pybind11 and SWIG/Lua over it. Generate Markdown and palette previews with Python, and use the same API to compare the rendered outputs of node and combination graphs against portable references.
+
+## Pass 3: interaction and render polish
+
+1. Make desktop frames event-driven, including a bounded follow-up for queued input and edits. Tile the palette in all three display modes.
+2. Select/delete links and rewire a connected input as one undoable edit. Preserve legacy Rectangle and Sphere output when loading old documents without offering those nodes for new graphs.
+3. Add an opaque SDF Shape mask and inverse-UV TRS Transform with preview handles. Move GLSL editing to a separate syntax-colored window, frame the selected-node preview, and draw the curved grid with the mesh camera and depth buffer.
+4. Regenerate docs, thumbnails and affected image references; verify the Windows editor, graph API and bindings.

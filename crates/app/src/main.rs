@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod editor;
+mod script;
 
 use dear_imgui_glow::{ExternalTextureId, GlowRenderer};
 use dear_imgui_rs::{ConfigFlags, Context};
@@ -15,7 +16,7 @@ use glutin::{
     display::{GetGlDisplay, GlDisplay},
     surface::{GlSurface, Surface, SurfaceAttributesBuilder, SwapInterval, WindowSurface},
 };
-use patachon_render::{Mesh, Pipeline};
+use patachon_render::{Pipeline, Preview};
 use raw_window_handle::HasWindowHandle;
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -44,7 +45,8 @@ struct Desktop {
     window: Arc<Window>,
     editor: editor::Editor,
     texture_ids: BTreeMap<glow::NativeTexture, ExternalTextureId>,
-    last_preview: Option<(Mesh, u32)>,
+    thumbnails: BTreeMap<&'static str, dear_imgui_rs::TextureId>,
+    last_preview: Option<Preview>,
     last_frame: Instant,
 }
 
@@ -89,10 +91,11 @@ impl Desktop {
         };
         let mut imgui = Context::create();
         imgui.io_mut().set_config_flags(ConfigFlags::DOCKING_ENABLE);
+        imgui.io_mut().set_config_input_text_cursor_blink(false);
         let mut platform = WinitPlatform::new(&mut imgui)?;
         platform.attach_window(Arc::clone(&window), HiDpiMode::Default, &mut imgui)?;
         let mut renderer = GlowRenderer::new(gl, &mut imgui)?;
-        let pipeline = match Pipeline::new(
+        let mut pipeline = match Pipeline::new(
             renderer
                 .gl_context()
                 .ok_or("No renderer GL context")?
@@ -109,6 +112,15 @@ impl Desktop {
                 return Err(error.into());
             }
         };
+        let mut thumbnails = BTreeMap::new();
+        let assets: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/thumbnails.rs"));
+        for &(name, png) in assets {
+            let texture = pipeline.thumbnail(name, png)?;
+            thumbnails.insert(
+                name,
+                renderer.register_external_texture(texture)?.texture_id(),
+            );
+        }
         Ok(Self {
             pipeline,
             renderer,
@@ -119,6 +131,7 @@ impl Desktop {
             window,
             editor: editor::Editor::new(),
             texture_ids: BTreeMap::new(),
+            thumbnails,
             last_preview: None,
             last_frame: Instant::now(),
         })
@@ -135,10 +148,14 @@ impl Desktop {
             .set_delta_time((now - self.last_frame).as_secs_f32().max(0.00001));
         self.last_frame = now;
         let changed = self.editor.prepare();
+        if self.editor.take_renderer_reset() {
+            self.pipeline.reset_document();
+        }
         let plan = &self.editor.evaluation;
-        let preview = (self.editor.mesh(), self.editor.angle.to_bits());
+        let preview = self.editor.preview();
         if changed || self.last_preview != Some(preview) {
-            self.pipeline.update(plan, preview.0, self.editor.angle)?;
+            self.pipeline
+                .update(plan, preview, self.editor.document_directory())?;
             self.last_preview = Some(preview);
         }
         let view = self.pipeline.view_texture();
@@ -174,10 +191,15 @@ impl Desktop {
                     .map(|texture| (path.clone(), self.texture_ids[&texture].texture_id()))
             })
             .collect();
+        self.editor.diagnostics(self.pipeline.diagnostics());
         self.platform.prepare_frame(&mut self.imgui, &self.window)?;
         let ui = self.imgui.frame();
-        self.editor
-            .draw(ui, &previews, self.texture_ids[&view].texture_id())?;
+        self.editor.draw(
+            ui,
+            &previews,
+            self.texture_ids[&view].texture_id(),
+            &self.thumbnails,
+        )?;
         let gl = self.renderer.gl_context().ok_or("Missing OpenGL context")?;
         unsafe {
             gl.bind_framebuffer(glow::FRAMEBUFFER, None);
@@ -208,6 +230,8 @@ impl Drop for Desktop {
 struct App {
     desktop: Option<Desktop>,
     error: Option<String>,
+    settle_frames: u8,
+    occluded: bool,
 }
 
 impl ApplicationHandler for App {
@@ -217,6 +241,7 @@ impl ApplicationHandler for App {
         }
         match Desktop::new(event_loop) {
             Ok(desktop) => {
+                self.settle_frames = 2;
                 desktop.window.request_redraw();
                 self.desktop = Some(desktop);
             }
@@ -236,11 +261,10 @@ impl ApplicationHandler for App {
             event_loop.exit();
             return;
         }
+        let redraw = matches!(event, WindowEvent::RedrawRequested);
         match event {
             WindowEvent::CloseRequested => {
-                if app.editor.can_close() {
-                    event_loop.exit();
-                }
+                app.editor.request_close();
             }
             WindowEvent::Resized(size) => {
                 if let (Some(w), Some(h)) =
@@ -249,7 +273,8 @@ impl ApplicationHandler for App {
                     app.surface.resize(&app.gl_context, w, h);
                 }
             }
-            WindowEvent::RedrawRequested => {
+            WindowEvent::Occluded(occluded) => self.occluded = occluded,
+            WindowEvent::RedrawRequested if !self.occluded => {
                 if let Err(e) = app.draw() {
                     self.error = Some(e.to_string());
                     event_loop.exit();
@@ -257,7 +282,27 @@ impl ApplicationHandler for App {
             }
             _ => {}
         }
-        app.window.request_redraw();
+        if app.editor.exit {
+            event_loop.exit();
+            return;
+        }
+        if !redraw {
+            // ImGui may defer a click or release from its input queue to a later frame.
+            self.settle_frames = 3;
+            if !self.occluded {
+                app.window.request_redraw();
+            }
+        } else if !self.occluded {
+            if self.settle_frames > 0 {
+                self.settle_frames -= 1;
+                app.window.request_redraw();
+            } else if app.window.inner_size().width > 0
+                && app.window.inner_size().height > 0
+                && (app.editor.needs_render() || app.last_preview != Some(app.editor.preview()))
+            {
+                app.window.request_redraw();
+            }
+        }
     }
 }
 

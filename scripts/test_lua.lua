@@ -1,0 +1,26 @@
+local module = require("patachon_lua")
+local api = module.patachon or module
+local graph = api.Graph()
+local png_signature = "\137PNG\r\n\26\n"
+assert(api.nodes_json():find('"glsl"', 1, true))
+assert(api.parameters_json("noise"):find('"seed"', 1, true))
+
+local solid = graph:add_node("solid", 3, 5)
+local filter = graph:add_node("blur", 260, 20)
+graph:set_parameter_json(solid, "color", "[0.25,0.5,0.75,1]")
+graph:connect(solid, filter, "in")
+graph:set_output(filter)
+local saved = graph:save_json()
+assert(saved:find('"patachon.material"', 1, true))
+local node = graph:node_png(filter)
+assert(node:sub(1, 8) == png_signature and #node > 100)
+assert(graph:screenshot_png():sub(1, 8) == png_signature)
+assert(graph:screenshot_png(0, 0, 128, 128):sub(1, 8) == png_signature)
+
+local copy = api.Graph()
+copy:load_json(saved)
+assert(copy:node_png(filter) == node)
+copy:remove_node(filter)
+local ok = pcall(function() copy:node_png(filter) end)
+assert(not ok)
+print("Lua bindings: render, PNG bytes, JSON round-trip, and error propagation passed.")

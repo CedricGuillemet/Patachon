@@ -1,0 +1,35 @@
+#include "graph.hpp"
+#include <pybind11/pybind11.h>
+#include <pybind11/stl.h>
+
+namespace py = pybind11;
+using patachon::Graph;
+
+PYBIND11_MODULE(patachon, m) {
+    auto json = py::module_::import("json");
+    m.def("nodes", [json] { return json.attr("loads")(patachon::nodes_json()); });
+    m.def("parameters", [json](const std::string &kind) {
+        return json.attr("loads")(patachon::parameters_json(kind));
+    });
+    py::class_<Graph>(m,"Graph")
+        .def(py::init<>())
+        .def("add_node", &Graph::add_node, py::arg("type"), py::arg("x")=0, py::arg("y")=0)
+        .def("remove_node", &Graph::remove_node)
+        .def("set_parameter", [json](Graph &g, unsigned id, const std::string &key, py::object v) {
+            g.set_parameter_json(id,key,json.attr("dumps")(v).cast<std::string>());
+        })
+        .def("connect", &Graph::connect, py::arg("source"), py::arg("dest"), py::arg("input"), py::arg("output")="out")
+        .def("set_output", &Graph::set_output, py::arg("node"), py::arg("port")="out")
+        .def("save_json",&Graph::save_json)
+        .def("load_json",&Graph::load_json, py::arg("json"), py::arg("directory")="")
+        .def("save",&Graph::save)
+        .def("load",&Graph::load)
+        .def("diagnostics", [json](const Graph &g) { return json.attr("loads")(g.diagnostics_json()); })
+        .def("bounds",&Graph::bounds,py::arg("node")=0)
+        .def("node_png",[](Graph &g,unsigned node){return py::bytes(g.node_png(node));})
+        .def("screenshot_png",[](Graph &g,py::object bounds) {
+            if (bounds.is_none()) return py::bytes(g.screenshot_png());
+            const auto p=bounds.cast<std::array<float,4>>();
+            return py::bytes(g.screenshot_png(p[0],p[1],p[2],p[3]));
+        },py::arg("bounds")=py::none());
+}

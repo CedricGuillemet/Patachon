@@ -3,16 +3,49 @@ use glow::{HasContext, NativeFramebuffer, NativeProgram, NativeTexture};
 use patachon_core::{
     Address, DirtyTracker, Evaluation, Field, Pass, layer_port, layer_slots, spec,
 };
-use std::{collections::BTreeMap, rc::Rc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::{Path, PathBuf},
+    rc::Rc,
+};
 
-const SIZE: i32 = 256;
+pub const IMAGE_SIZE: u32 = 256;
+const SIZE: i32 = IMAGE_SIZE as i32;
 const VIEW: i32 = 768;
+
+#[derive(Clone, Copy, PartialEq)]
+pub struct Preview {
+    pub mesh: Mesh,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub grid: bool,
+}
+
+#[derive(Clone)]
+pub struct Diagnostic {
+    pub node: Address,
+    pub message: String,
+    pub blocked: bool,
+}
+
+enum Asset {
+    File {
+        path: PathBuf,
+        result: Result<Texture, String>,
+    },
+    Shader {
+        source: String,
+        program: Option<Program>,
+        error: Option<String>,
+    },
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Mesh {
     Plane,
     Sphere,
     Flat,
+    Box,
 }
 
 struct Texture {
@@ -92,9 +125,16 @@ pub struct Pipeline {
     quad: MeshBuffer,
     plane: MeshBuffer,
     sphere: MeshBuffer,
+    cube: MeshBuffer,
+    backdrop: Program,
+    backdrop_mesh: MeshBuffer,
+    thumbnails: BTreeMap<&'static str, Texture>,
     textures: BTreeMap<Address, Texture>,
+    assets: BTreeMap<Address, Asset>,
+    diagnostics: Vec<Diagnostic>,
+    broken: BTreeSet<Address>,
     dirty: DirtyTracker,
-    view_stamp: Option<(Option<Address>, Mesh, u32)>,
+    view_stamp: Option<(Option<Address>, Preview)>,
 }
 
 impl Pipeline {
@@ -137,6 +177,13 @@ impl Pipeline {
             let quad = mesh(&gl, &quad(false))?;
             let plane = mesh(&gl, &self::quad(true))?;
             let sphere = mesh(&gl, &sphere())?;
+            let cube = mesh(&gl, &cube())?;
+            let backdrop = program(
+                &gl,
+                include_str!("mesh.vert"),
+                include_str!("backdrop.frag"),
+            )?;
+            let backdrop_mesh = mesh(&gl, &cyclorama())?;
             Ok(Self {
                 gl,
                 node_shader,
@@ -151,7 +198,14 @@ impl Pipeline {
                 quad,
                 plane,
                 sphere,
+                cube,
+                backdrop,
+                backdrop_mesh,
+                thumbnails: BTreeMap::new(),
                 textures: BTreeMap::new(),
+                assets: BTreeMap::new(),
+                diagnostics: Vec::new(),
+                broken: BTreeSet::new(),
                 dirty: DirtyTracker::default(),
                 view_stamp: None,
             })
@@ -159,6 +213,9 @@ impl Pipeline {
     }
 
     pub fn preview(&self, key: &[u32]) -> Option<NativeTexture> {
+        if !self.broken.is_empty() && !self.broken.contains(key) {
+            return None;
+        }
         self.textures.get(key).map(|t| t.name)
     }
 
@@ -171,8 +228,48 @@ impl Pipeline {
         self.textures.retain(|key, _| live.contains(key));
     }
 
-    pub fn update(&mut self, plan: &Evaluation, mesh: Mesh, angle: f32) -> Result<(), String> {
+    pub fn reset_document(&mut self) {
+        self.assets.clear();
+        self.dirty = DirtyTracker::default();
+        self.view_stamp = None;
+    }
+
+    pub fn diagnostics(&self) -> &[Diagnostic] {
+        &self.diagnostics
+    }
+
+    pub fn thumbnail(&mut self, kind: &'static str, png: &[u8]) -> Result<NativeTexture, String> {
+        let rgba = image::load_from_memory_with_format(png, image::ImageFormat::Png)
+            .map_err(|e| e.to_string())?
+            .into_rgba8();
+        let rgba = if rgba.width() == rgba.height() && rgba.width() <= 512 {
+            rgba
+        } else {
+            image::imageops::resize(&rgba, 192, 192, image::imageops::FilterType::Triangle)
+        };
+        let texture = unsafe { texture(&self.gl, rgba.width() as i32, Some(rgba.as_raw()))? };
+        let name = texture.name;
+        self.thumbnails.insert(kind, texture);
+        Ok(name)
+    }
+
+    pub fn update(&mut self, plan: &Evaluation, view: Preview, base: &Path) -> Result<(), String> {
+        if self.update_assets(plan, base) {
+            self.dirty = DirtyTracker::default();
+        }
         let dirty = self.dirty.update(plan);
+        let was_blocked = !self.broken.is_empty();
+        self.broken = self
+            .diagnostics
+            .iter()
+            .filter(|d| d.blocked)
+            .map(|d| d.node.clone())
+            .collect();
+        let blocked = !self.broken.is_empty();
+        if blocked {
+            self.dirty = DirtyTracker::default();
+        }
+        let output = (!blocked).then_some(plan.output.clone()).flatten();
         let result = (|| unsafe {
             let gl = &self.gl;
             gl.disable(glow::BLEND);
@@ -184,19 +281,33 @@ impl Pipeline {
             gl.bind_vertex_array(Some(self.quad.vao));
             gl.use_program(Some(self.node_shader.name));
             for pass in &plan.passes {
-                if dirty.contains(&pass.key) {
+                if self.broken.contains(&pass.key) || (!blocked && dirty.contains(&pass.key)) {
                     if !self.textures.contains_key(&pass.key) {
                         self.textures
                             .insert(pass.key.clone(), texture(gl, SIZE, None)?);
                     }
-                    self.render_pass(pass, self.textures[&pass.key].name)?;
+                    let dest = self.textures[&pass.key].name;
+                    if blocked {
+                        self.draw_node(
+                            dest,
+                            11,
+                            0,
+                            [0.0; 4],
+                            [0.0; 4],
+                            [self.transparent.name; 3],
+                            false,
+                        )?;
+                    } else {
+                        self.render_pass(pass, dest)?;
+                    }
                 }
             }
-            let stamp = (plan.output.clone(), mesh, angle.to_bits());
+            let stamp = (output.clone(), view);
             if self.view_stamp.as_ref() != Some(&stamp)
-                || plan.output.as_ref().is_some_and(|p| dirty.contains(p))
+                || was_blocked != blocked
+                || output.as_ref().is_some_and(|p| dirty.contains(p))
             {
-                self.render_view(plan.output.as_deref(), mesh, angle);
+                self.render_view(output.as_deref(), view);
                 self.view_stamp = Some(stamp);
             }
             let status = gl.get_error();
@@ -216,6 +327,117 @@ impl Pipeline {
             self.view_stamp = None;
         }
         result
+    }
+
+    pub fn read_image(&self, key: &[u32]) -> Result<image::RgbaImage, String> {
+        let texture = self
+            .preview(key)
+            .ok_or("Node output unavailable while evaluation is blocked")?;
+        let mut pixels = vec![0_u8; (SIZE * SIZE * 4) as usize];
+        unsafe {
+            let gl = &self.gl;
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
+            let result = attach(gl, texture);
+            if result.is_ok() {
+                gl.read_pixels(
+                    0,
+                    0,
+                    SIZE,
+                    SIZE,
+                    glow::RGBA,
+                    glow::UNSIGNED_BYTE,
+                    glow::PixelPackData::Slice(Some(&mut pixels)),
+                );
+            }
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            result?;
+        }
+        let mut image = image::RgbaImage::from_raw(IMAGE_SIZE, IMAGE_SIZE, pixels)
+            .ok_or("Invalid texture dimensions")?;
+        image::imageops::flip_vertical_in_place(&mut image);
+        Ok(image)
+    }
+
+    fn update_assets(&mut self, plan: &Evaluation, base: &Path) -> bool {
+        let mut files_changed = false;
+        let live: BTreeSet<_> = plan
+            .passes
+            .iter()
+            .filter(|p| matches!(p.kind.as_str(), "glsl" | "file"))
+            .map(|p| &p.key)
+            .collect();
+        self.assets.retain(|key, _| live.contains(key));
+        self.diagnostics.clear();
+        for pass in &plan.passes {
+            if pass.kind == "file" {
+                let path = value(pass, "path")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or_default();
+                if path.is_empty() {
+                    self.assets.remove(&pass.key);
+                    continue;
+                }
+                let path = base.join(path);
+                if !matches!(self.assets.get(&pass.key), Some(Asset::File { path: old, .. }) if old == &path)
+                {
+                    let result = load_file(&self.gl, &path);
+                    self.assets
+                        .insert(pass.key.clone(), Asset::File { path, result });
+                    files_changed = true;
+                }
+                if let Some(Asset::File {
+                    result: Err(error), ..
+                }) = self.assets.get(&pass.key)
+                {
+                    self.diagnostics.push(Diagnostic {
+                        node: pass.key.clone(),
+                        message: error.clone(),
+                        blocked: true,
+                    });
+                }
+            } else if pass.kind == "glsl" {
+                let source = value(pass, "source")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(patachon_core::DEFAULT_GLSL);
+                if !matches!(self.assets.get(&pass.key), Some(Asset::Shader { source: old, .. }) if old == source)
+                {
+                    let previous = match self.assets.remove(&pass.key) {
+                        Some(Asset::Shader { program, .. }) => program,
+                        _ => None,
+                    };
+                    let fragment = format!(
+                        "#version 330 core\nin vec2 uv;\nout vec4 color;\nuniform sampler2D input_a,input_b,input_c;\nuniform vec2 resolution;\n#line 1\n{source}\n#line 1 1\nvoid main() {{ color=material(uv); }}"
+                    );
+                    let result =
+                        unsafe { program(&self.gl, include_str!("fullscreen.vert"), &fragment) };
+                    let (program, error) = match result {
+                        Ok(p) => (Some(p), None),
+                        Err(error) => (previous, Some(error)),
+                    };
+                    self.assets.insert(
+                        pass.key.clone(),
+                        Asset::Shader {
+                            source: source.into(),
+                            program,
+                            error,
+                        },
+                    );
+                }
+                if let Some(Asset::Shader {
+                    program,
+                    error: Some(error),
+                    ..
+                }) = self.assets.get(&pass.key)
+                {
+                    self.diagnostics.push(Diagnostic {
+                        node: pass.key.clone(),
+                        message: error.clone(),
+                        blocked: program.is_none(),
+                    });
+                }
+            }
+        }
+        files_changed
     }
 
     unsafe fn render_pass(&self, pass: &Pass, dest: NativeTexture) -> Result<(), String> {
@@ -245,15 +467,46 @@ impl Pipeline {
         let z = [0.0; 4];
         let blank = [empty; 3];
         match pass.kind.as_str() {
-            "rectangle" => draw(
+            "shape" => draw(
                 dest,
-                0,
-                0,
+                12,
+                choice("shape"),
                 [n("width"), n("height"), n("x"), n("y")],
-                [n("radius"), n("softness"), 0.0, 0.0],
+                [n("radius"), n("softness"), n("sides"), 0.0],
                 blank,
                 false,
             ),
+            "transform" => {
+                let (s, c) = n("angle").to_radians().sin_cos();
+                draw(
+                    dest,
+                    13,
+                    0,
+                    [n("x"), n("y"), n("scale_x"), n("scale_y")],
+                    [s, c, 0.0, 0.0],
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
+            "rectangle" => {
+                unsafe {
+                    self.gl.uniform_4_f32_slice(
+                        self.gl
+                            .get_uniform_location(self.node_shader.name, "surface[0]")
+                            .as_ref(),
+                        &color(pass, "color", [1.0; 4]),
+                    );
+                }
+                draw(
+                    dest,
+                    0,
+                    0,
+                    [n("width"), n("height"), n("x"), n("y")],
+                    [n("radius"), n("softness"), 0.0, 0.0],
+                    blank,
+                    false,
+                )
+            }
             "sphere" => draw(
                 dest,
                 1,
@@ -283,17 +536,18 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
-            "multiply" => {
-                let a = if pass.inputs.contains_key("base") {
-                    input("base")
-                } else {
+            "multiply" | "blend" => {
+                let multiply = pass.kind == "multiply";
+                let a = if multiply && !pass.inputs.contains_key("base") {
                     self.white.name
+                } else {
+                    input("base")
                 };
                 draw(
                     dest,
                     4,
-                    1,
-                    [1.0, 0.0, 0.0, 0.0],
+                    if multiply { 1 } else { choice("blend") },
+                    [if multiply { 1.0 } else { n("opacity") }, 0.0, 0.0, 0.0],
                     z,
                     [a, input("top"), empty],
                     false,
@@ -384,6 +638,141 @@ impl Pipeline {
                 [input("a"), input("b"), input("mask")],
                 pass.inputs.contains_key("mask"),
             ),
+            "file" => {
+                let source = match self.assets.get(&pass.key) {
+                    Some(Asset::File {
+                        result: Ok(texture),
+                        ..
+                    }) => texture.name,
+                    _ => empty,
+                };
+                draw(dest, 9, 0, z, z, [source, empty, empty], false)
+            }
+            "glsl" => {
+                let Some(Asset::Shader {
+                    program: Some(program),
+                    ..
+                }) = self.assets.get(&pass.key)
+                else {
+                    return Err("GLSL passed validation without a program".into());
+                };
+                unsafe {
+                    let gl = &self.gl;
+                    attach(gl, dest)?;
+                    gl.use_program(Some(program.name));
+                    for (i, (sampler, slot)) in
+                        [("input_a", "in"), ("input_b", "b"), ("input_c", "c")]
+                            .into_iter()
+                            .enumerate()
+                    {
+                        gl.active_texture(glow::TEXTURE0 + i as u32);
+                        gl.bind_texture(glow::TEXTURE_2D, Some(input(slot)));
+                        gl.uniform_1_i32(
+                            gl.get_uniform_location(program.name, sampler).as_ref(),
+                            i as i32,
+                        );
+                    }
+                    gl.uniform_2_f32(
+                        gl.get_uniform_location(program.name, "resolution").as_ref(),
+                        SIZE as f32,
+                        SIZE as f32,
+                    );
+                    gl.draw_arrays(glow::TRIANGLES, 0, 3);
+                    gl.use_program(Some(self.node_shader.name));
+                }
+                Ok(())
+            }
+            "pbr" => {
+                let vec4 = |key, default, alpha| {
+                    let [r, g, b] = color(pass, key, default);
+                    [r, g, b, alpha]
+                };
+                let rgb = |key, alpha| vec4(key, [1.0; 3], alpha);
+                let surface = [
+                    rgb("base_color", n("geometry_opacity")),
+                    rgb("specular_color", n("specular_roughness")),
+                    [
+                        n("base_metalness"),
+                        n("specular_weight"),
+                        n("specular_ior"),
+                        n("base_weight"),
+                    ],
+                    rgb("coat_color", n("coat_weight")),
+                    rgb("emission_color", n("emission_luminance")),
+                    rgb("fuzz_color", n("fuzz_weight")),
+                    rgb("transmission_color", n("transmission_weight")),
+                    rgb("subsurface_color", n("subsurface_weight")),
+                    vec4(
+                        "geometry_normal",
+                        [0.0; 3],
+                        n("specular_roughness_anisotropy"),
+                    ),
+                    vec4(
+                        "geometry_coat_normal",
+                        [0.0; 3],
+                        n("coat_roughness_anisotropy"),
+                    ),
+                    vec4("geometry_tangent", [0.0; 3], 0.0),
+                    vec4("geometry_coat_tangent", [0.0; 3], 0.0),
+                ];
+                let mut channels = 0;
+                unsafe {
+                    let gl = &self.gl;
+                    let loc = |name| gl.get_uniform_location(self.node_shader.name, name);
+                    gl.uniform_4_f32_slice(loc("surface[0]").as_ref(), surface.as_flattened());
+                    for (i, slot) in [
+                        "base_color",
+                        "specular_roughness",
+                        "base_metalness",
+                        "geometry_opacity",
+                        "emission_color",
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        if pass.inputs.contains_key(slot) {
+                            channels |= 1 << i;
+                        }
+                        if i >= 3 {
+                            gl.active_texture(glow::TEXTURE0 + i as u32);
+                            gl.bind_texture(glow::TEXTURE_2D, Some(input(slot)));
+                            gl.uniform_1_i32(
+                                loc(if i == 3 {
+                                    "opacity_tex"
+                                } else {
+                                    "emission_tex"
+                                })
+                                .as_ref(),
+                                i as i32,
+                            );
+                        }
+                    }
+                    gl.uniform_1_i32(loc("channels").as_ref(), channels);
+                }
+                draw(
+                    dest,
+                    10,
+                    0,
+                    [
+                        n("thin_film_weight"),
+                        n("thin_film_thickness"),
+                        n("thin_film_ior"),
+                        n("base_diffuse_roughness"),
+                    ],
+                    [
+                        n("coat_roughness"),
+                        ((n("coat_ior") - 1.0) / (n("coat_ior") + 1.0)).powi(2),
+                        n("coat_darkening"),
+                        n("fuzz_roughness"),
+                    ],
+                    [
+                        input("base_color"),
+                        input("specular_roughness"),
+                        input("base_metalness"),
+                    ],
+                    false,
+                )
+            }
             _ => draw(dest, 8, 0, z, z, blank, false),
         }
     }
@@ -418,16 +807,18 @@ impl Pipeline {
         Ok(())
     }
 
-    unsafe fn render_view(&self, source: Option<&[u32]>, mesh: Mesh, angle: f32) {
+    unsafe fn render_view(&self, source: Option<&[u32]>, preview: Preview) {
         let gl = &self.gl;
-        let (index, geom, eye) = match mesh {
+        let (index, geom, eye) = match preview.mesh {
             Mesh::Plane => (0, &self.plane, Vec3::new(1.85, 2.05, 2.55)),
             Mesh::Sphere => (1, &self.sphere, Vec3::new(0.0, 0.2, 3.0)),
             Mesh::Flat => (2, &self.quad, Vec3::Z),
+            Mesh::Box => (3, &self.cube, Vec3::new(1.7, 1.5, 3.2)),
         };
+        let model = Mat4::from_rotation_x(preview.pitch) * Mat4::from_rotation_y(preview.yaw);
         let mvp = Mat4::perspective_rh_gl(45f32.to_radians(), 1.0, 0.1, 20.0)
             * Mat4::look_at_rh(eye, Vec3::ZERO, Vec3::Y)
-            * Mat4::from_rotation_y(angle);
+            * model;
         let source = source
             .and_then(|key| self.textures.get(key))
             .unwrap_or(&self.transparent);
@@ -437,9 +828,17 @@ impl Pipeline {
             gl.enable(glow::DEPTH_TEST);
             gl.clear_color(0.050, 0.065, 0.085, 1.0);
             gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
+            if preview.grid && preview.mesh != Mesh::Flat {
+                gl.use_program(Some(self.backdrop.name));
+                let loc = gl.get_uniform_location(self.backdrop.name, "mvp");
+                gl.uniform_matrix_4_f32_slice(loc.as_ref(), false, &mvp.to_cols_array());
+                gl.bind_vertex_array(Some(self.backdrop_mesh.vao));
+                gl.draw_arrays(glow::TRIANGLES, 0, self.backdrop_mesh.count);
+            }
             gl.use_program(Some(self.view_shader.name));
             let loc = |name| gl.get_uniform_location(self.view_shader.name, name);
             gl.uniform_matrix_4_f32_slice(loc("mvp").as_ref(), false, &mvp.to_cols_array());
+            gl.uniform_matrix_4_f32_slice(loc("model").as_ref(), false, &model.to_cols_array());
             gl.uniform_1_i32(loc("mesh").as_ref(), index);
             gl.uniform_1_i32(loc("material").as_ref(), 0);
             gl.active_texture(glow::TEXTURE0);
@@ -450,6 +849,93 @@ impl Pipeline {
     }
 }
 
+fn cyclorama() -> Vec<[f32; 8]> {
+    let floor = -1.05;
+    let bend_start = -1.65;
+    let radius = 1.65;
+    let mut profile = vec![(floor, 7.0, 0.0), (floor, bend_start, 7.0 - bend_start)];
+    for i in 1..=24 {
+        let t = i as f32 * std::f32::consts::FRAC_PI_2 / 24.0;
+        profile.push((
+            floor + radius * (1.0 - t.cos()),
+            bend_start - radius * t.sin(),
+            7.0 - bend_start + radius * t,
+        ));
+    }
+    let (y, z, distance) = *profile.last().unwrap();
+    profile.push((y + 6.0, z, distance + 6.0));
+    profile
+        .windows(2)
+        .flat_map(|segment| {
+            [
+                (-7.0, 0),
+                (7.0, 0),
+                (7.0, 1),
+                (-7.0, 0),
+                (7.0, 1),
+                (-7.0, 1),
+            ]
+            .map(|(x, row)| {
+                let (y, z, d) = segment[row];
+                [x, y, z, x * 2.0, d * 2.0, 0.0, 1.0, 0.0]
+            })
+        })
+        .collect()
+}
+
+fn color<const N: usize>(pass: &Pass, key: &str, fallback: [f32; N]) -> [f32; N] {
+    value(pass, key)
+        .and_then(|v| v.as_array())
+        .filter(|v| v.len() == N)
+        .map_or(fallback, |v| {
+            std::array::from_fn(|i| v[i].as_f64().unwrap() as f32)
+        })
+}
+
+fn load_file(gl: &Rc<glow::Context>, path: &Path) -> Result<Texture, String> {
+    let read = || -> Result<image::RgbaImage, image::ImageError> {
+        let mut reader = image::ImageReader::open(path)?.with_guessed_format()?;
+        let mut limits = image::Limits::default();
+        limits.max_image_width = Some(8192);
+        limits.max_image_height = Some(8192);
+        reader.limits(limits);
+        Ok(reader.decode()?.into_rgba8())
+    };
+    let pixels = read().map_err(|e| format!("{}: {e}", path.display()))?;
+    let mut pixels = image::imageops::resize(
+        &pixels,
+        IMAGE_SIZE,
+        IMAGE_SIZE,
+        image::imageops::FilterType::Triangle,
+    );
+    image::imageops::flip_vertical_in_place(&mut pixels);
+    unsafe { texture(gl, SIZE, Some(pixels.as_raw())) }
+}
+
+fn cube() -> Vec<[f32; 8]> {
+    let mut result = Vec::new();
+    for (n, right, up) in [
+        (Vec3::Z, Vec3::X, Vec3::Y),
+        (-Vec3::Z, -Vec3::X, Vec3::Y),
+        (Vec3::X, -Vec3::Z, Vec3::Y),
+        (-Vec3::X, Vec3::Z, Vec3::Y),
+        (Vec3::Y, Vec3::X, -Vec3::Z),
+        (-Vec3::Y, Vec3::X, Vec3::Z),
+    ] {
+        for (u, v) in [
+            (0.0, 0.0),
+            (1.0, 0.0),
+            (1.0, 1.0),
+            (0.0, 0.0),
+            (1.0, 1.0),
+            (0.0, 1.0),
+        ] {
+            let p = (n + right * (u * 2.0 - 1.0) + up * (v * 2.0 - 1.0)) * 0.72;
+            result.push([p.x, p.y, p.z, u, v, n.x, n.y, n.z]);
+        }
+    }
+    result
+}
 fn field(pass: &Pass, name: &str) -> Option<Field> {
     spec(&pass.kind)?
         .fields

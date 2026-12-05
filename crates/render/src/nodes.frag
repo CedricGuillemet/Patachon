@@ -3,7 +3,20 @@ in vec2 uv;
 out vec4 color;
 uniform int op, mode, has_mask;
 uniform vec4 p, q;
-uniform sampler2D a, b, mask_tex;
+uniform sampler2D a, b, mask_tex, opacity_tex, emission_tex;
+uniform int channels;
+uniform vec4 surface[12];
+
+vec3 normal_or(vec3 value, vec3 fallback) {
+    return dot(value,value)>0.000001 ? normalize(value) : fallback;
+}
+
+vec2 half_tangent(vec3 n, vec3 h, vec3 preferred) {
+    vec3 axis=abs(n.x)<0.99 ? vec3(1,0,0) : vec3(0,1,0);
+    vec3 fallback=normalize(axis-n*dot(axis,n));
+    vec3 t=normal_or(preferred-n*dot(preferred,n),fallback);
+    return vec2(dot(h,t),dot(h,cross(n,t)));
+}
 
 uint hash(uvec2 v) {
     uint h = v.x * 1597334677u ^ v.y * 3812015801u ^ uint(p.y) * 2798796415u;
@@ -89,13 +102,53 @@ vec3 blend_rgb(vec3 a_rgb, vec3 b_rgb) {
     return b_rgb;
 }
 float luminance(vec3 c) { return dot(c,vec3(0.2126,0.7152,0.0722)); }
+float shape_distance(vec2 pos, vec2 extent) {
+    if (mode==1) {
+        float r=min(q.x,min(extent.x,extent.y));
+        vec2 d=abs(pos)-extent+r;
+        return length(max(d,0.0))+min(max(d.x,d.y),0.0)-r;
+    }
+    if (mode==5) {
+        vec2 p=abs(pos);
+        float r=min(extent.x,extent.y);
+        return length(max(p-max(extent-r,0.0),0.0))-r;
+    }
+    vec2 p=pos/extent;
+    float unit=min(extent.x,extent.y);
+    if (mode==0) return (length(p)-1.0)*unit;
+    if (mode==2) {
+        float sector=6.28318530718/clamp(floor(q.z+0.5),3.0,32.0);
+        float a=atan(p.y,p.x+0.000001);
+        return (length(p)*cos(round(a/sector)*sector-a)-cos(0.5*sector))*unit;
+    }
+    if (mode==3) {
+        vec2 h=vec2(abs(p.x)*0.63,p.y*0.58+0.37);
+        if (h.y+h.x>1.0) return (length(h-vec2(0.25,0.75))-0.35355339)*unit;
+        vec2 a=h-vec2(0.0,1.0);
+        vec2 b=h-0.5*max(h.x+h.y,0.0);
+        return sqrt(min(dot(a,a),dot(b,b)))*sign(h.x-h.y)*unit;
+    }
+    return (abs(p.x)+abs(p.y)-1.0)*unit*0.70710678;
+}
 void main() {
-    if (op==0) {
+    if (op==12) {
+        float dist=shape_distance(uv-p.zw,0.5*p.xy);
+        float edge=max(max(q.y,0.5*fwidth(dist)),0.000001);
+        color=vec4(vec3(1.0-smoothstep(-edge,edge,dist)),1.0);
+    } else if (op==13) {
+        vec2 point=uv-0.5-p.xy;
+        vec2 sample_uv=mat2(q.y,-q.x,q.x,q.y)*point/p.zw+0.5;
+        if (any(lessThan(sample_uv,vec2(0))) || any(greaterThan(sample_uv,vec2(1)))) {
+            color=vec4(0);
+        } else {
+            color=texture(a,sample_uv);
+        }
+    } else if (op==0) {
         vec2 half_size=p.xy*0.5;
         float r=min(q.x,min(half_size.x,half_size.y));
         vec2 d=abs(uv-p.zw)-half_size+r;
         float dist=length(max(d,0.0))+min(max(d.x,d.y),0.0)-r;
-        color=vec4(1,1,1,1.0-smoothstep(-max(q.y,0.001),max(q.y,0.001),dist));
+        color=vec4(surface[0].rgb,surface[0].a*(1.0-smoothstep(-max(q.y,0.001),max(q.y,0.001),dist)));
     } else if (op==1) {
         vec2 d=(uv-p.yz)/p.x;
         float z=sqrt(max(0.0,1.0-dot(d,d)));
@@ -154,6 +207,60 @@ void main() {
             c=from_hsv(h);
         }
         color=vec4(c,mix(x.a,y.a,t));
+    } else if (op==9) {
+        vec4 tex=texture(a,uv);
+        color=vec4(linear_rgb(tex.rgb),tex.a);
+    } else if (op==10) {
+        vec4 base=surface[0], spec=surface[1], coat=surface[3], emit=surface[4], fuzz=surface[5], trans=surface[6], subs=surface[7];
+        vec4 data=surface[2];
+        if ((channels&1)!=0) base.rgb=texture(a,uv).rgb;
+        if ((channels&2)!=0) spec.a=luminance(texture(b,uv).rgb);
+        if ((channels&4)!=0) data.x=luminance(texture(mask_tex,uv).rgb);
+        if ((channels&8)!=0) base.a=luminance(texture(opacity_tex,uv).rgb)*texture(opacity_tex,uv).a;
+        if ((channels&16)!=0) emit.rgb=texture(emission_tex,uv).rgb;
+        vec2 xy=uv*2.0-1.0;
+        vec3 swatch=normalize(vec3(xy,sqrt(max(0.0,1.0-dot(xy,xy)))));
+        vec3 n=normal_or(surface[8].xyz,swatch);
+        vec3 cn=normal_or(surface[9].xyz,swatch);
+        vec3 light=normalize(vec3(-0.45,0.65,0.9));
+        vec3 h=normalize(light+vec3(0,0,1));
+        float nl=max(dot(n,light),0.0), nv=max(n.z,0.001), nh=max(dot(n,h),0.0);
+        float rough=max(spec.a*spec.a,0.04);
+        float rr=rough*rough;
+        float d=rr/(3.141593*pow(1.0+nh*nh*(rr-1.0),2.0));
+        if (surface[8].w>0.0) {
+            float aspect=sqrt(1.0-0.9*surface[8].w);
+            vec2 axes=vec2(rough/aspect,rough*aspect);
+            vec2 ht=half_tangent(n,h,surface[10].xyz)/axes;
+            d=1.0/(3.141593*rr*pow(max(dot(ht,ht)+nh*nh,0.00001),2.0));
+        }
+        float k=pow(rough+1.0,2.0)*0.125;
+        float g=nl/(nl*(1.0-k)+k)*nv/(nv*(1.0-k)+k);
+        float f0=pow((data.z-1.0)/(data.z+1.0),2.0)*data.y;
+        vec3 f=mix(f0*spec.rgb,base.rgb,data.x);
+        f=f+(1.0-f)*pow(1.0-max(dot(light,h),0.0),5.0);
+        vec3 diffuse=mix(base.rgb,subs.rgb,subs.a)*(1.0-data.x)*(1.0-trans.a)*(1.0-f);
+        vec3 rgb=data.w*(diffuse*mix(0.2+0.8*nl,0.35+0.65*nl,p.w)+f*d*g/(4.0*nv));
+        float cnh=max(dot(cn,h),0.0);
+        float coat_highlight=pow(cnh,mix(150.0,4.0,q.x));
+        if (surface[9].w>0.0) {
+            vec2 ht=half_tangent(cn,h,surface[11].xyz);
+            float a=surface[9].w*0.9;
+            coat_highlight=pow(cnh,mix(150.0,4.0,q.x)*(1.0-a))
+                * exp(-mix(150.0,4.0,q.x)*a*ht.y*ht.y);
+        }
+        rgb=mix(rgb,rgb*coat.rgb,coat.a*q.z)+coat.a*q.y*coat_highlight;
+        rgb+=trans.rgb*trans.a*(0.18+0.18*nv)+fuzz.rgb*fuzz.a*pow(1.0-nv,mix(5.0,1.0,q.w))*0.5;
+        rgb=mix(rgb,rgb*(0.6+0.4*cos(vec3(0,2.1,4.2)+p.y*p.z*9.0*nv)),p.x);
+        color=vec4(rgb+emit.rgb*emit.a,base.a);
+    } else if (op==11) {
+        vec2 px=floor(uv*24.0);
+        bool body=length(px-vec2(10,9))<6.2 || (px.x>=11.0 && px.x<=14.0 && px.y>=13.0 && px.y<=16.0);
+        bool fuse=(px.y==17.0 && px.x>=13.0 && px.x<=16.0) || (px.x==16.0 && px.y>=17.0 && px.y<=19.0);
+        bool spark=abs(px.x-18.0)+abs(px.y-20.0)<3.0;
+        vec3 bg=mix(vec3(0.21,0.11,0.14),vec3(0.32,0.15,0.2),mod(floor(px.x/3.0)+floor(px.y/3.0),2.0));
+        color=vec4(spark ? vec3(1,0.62,0.15) : (fuse ? vec3(0.9,0.7,0.48) :
+             (body ? (px.x==7.0 && px.y>=8.0 && px.y<=11.0 ? vec3(0.65,0.69,0.75) : vec3(0.035,0.04,0.065)) : bg)),1);
     } else {
         float stripe=step(0.5,fract(12.0*(uv.x+uv.y)));
         color=vec4(mix(vec3(0.14,0.01,0.13),vec3(1,0.02,0.55),stripe),1);

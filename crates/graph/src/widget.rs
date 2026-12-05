@@ -1,5 +1,10 @@
-use dear_imgui_rs::{DrawListMut, Key, MouseButton, TextureId, Ui, WindowFlags};
-use patachon_core::{Composite, Definition, Graph, Id, Node, Port};
+use dear_imgui_rs::{
+    DrawListMut, Key, MouseButton, TextureId, Ui, WindowFlags, WindowHoveredFlags,
+};
+use patachon_core::{
+    Composite, Definition, Graph, Id, Node, PREVIEW_INSET, PREVIEW_SIZE, PREVIEW_TOP, Port, bezier,
+    card_size, curve,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 type Point = [f32; 2];
@@ -18,6 +23,7 @@ pub enum Action {
     Move(BTreeSet<Id>, Point),
     EndMove,
     Connect { input: Port, output: Port },
+    Rewire { from: Port, to: Option<Port> },
     Disconnect(Port),
     Delete(BTreeSet<Id>),
     Inspect(Id),
@@ -26,13 +32,26 @@ pub enum Action {
 enum Gesture {
     None,
     Pan,
+    Minimap(Minimap),
     Move,
-    Select { start: Point, base: BTreeSet<Id> },
-    Link { port: Port, output: bool },
+    Select {
+        start: Point,
+        base: BTreeSet<Id>,
+    },
+    Link {
+        port: Port,
+        output: bool,
+    },
+    Rewire {
+        input: Port,
+        output: Port,
+        dragged: bool,
+    },
 }
 
 pub struct GraphEditor {
     pub selected: BTreeSet<Id>,
+    selected_link: Option<Port>,
     pub insert_position: Point,
     pan: Point,
     zoom: f32,
@@ -52,12 +71,14 @@ pub struct Canvas<'a> {
 pub struct Interaction {
     pub actions: Vec<Action>,
     pub search: bool,
+    pub drop: Option<(usize, Point, Option<Port>)>,
 }
 
 impl Default for GraphEditor {
     fn default() -> Self {
         Self {
             selected: BTreeSet::new(),
+            selected_link: None,
             insert_position: [36.0, 38.0],
             pan: [18.0, 14.0],
             zoom: 1.0,
@@ -66,6 +87,7 @@ impl Default for GraphEditor {
     }
 }
 
+#[derive(Clone, Copy)]
 struct Bounds {
     min: Point,
     max: Point,
@@ -108,6 +130,13 @@ impl GraphEditor {
         let mut result = Interaction::default();
         self.selected
             .retain(|id| canvas.graph.nodes.contains_key(id));
+        self.selected_link = self.selected_link.take().filter(|p| {
+            canvas
+                .graph
+                .nodes
+                .get(&p.node)
+                .is_some_and(|node| node.inputs.contains_key(&p.port))
+        });
         ui.child_window("Canvas")
             .flags(WindowFlags::NO_SCROLLBAR | WindowFlags::NO_SCROLL_WITH_MOUSE)
             .build(ui, || {
@@ -121,9 +150,29 @@ impl GraphEditor {
                     max: plus(min, avail),
                 };
                 let mouse = ui.mouse_pos();
-                let hovered = ui.is_window_hovered() && rect.contains(mouse);
+                let map = match self.gesture {
+                    Gesture::Minimap(map) => Some(map),
+                    _ => Minimap::new(&canvas, &rect, self.pan, self.zoom),
+                };
+                let in_map = map.as_ref().is_some_and(|map| map.rect.contains(mouse));
+                let hovered = ui.is_window_hovered() && rect.contains(mouse) && !in_map;
                 let state = ui.io();
                 let delta = state.mouse_delta();
+                if let Some(map) = map
+                    && in_map
+                    && ui.is_window_hovered()
+                    && ui.is_mouse_clicked(MouseButton::Left)
+                    && matches!(self.gesture, Gesture::None)
+                {
+                    self.gesture = Gesture::Minimap(map);
+                }
+                if let Gesture::Minimap(map) = self.gesture {
+                    if ui.is_mouse_down(MouseButton::Left) {
+                        self.pan = minus(scale(avail, 0.5), scale(map.world(mouse), self.zoom));
+                    } else {
+                        self.gesture = Gesture::None;
+                    }
+                }
                 if hovered && state.mouse_wheel() != 0.0 && matches!(self.gesture, Gesture::None) {
                     let point = scale(minus(mouse, plus(min, self.pan)), 1.0 / self.zoom);
                     self.zoom = (self.zoom * 1.14f32.powf(state.mouse_wheel())).clamp(0.35, 2.4);
@@ -150,6 +199,52 @@ impl GraphEditor {
                     .map(|n| card(n, origin, self.zoom, &canvas))
                     .collect();
                 let covered = cards.iter().rev().find(|c| c.rect.contains(mouse));
+                let ports: BTreeMap<_, _> = cards
+                    .iter()
+                    .flat_map(|c| {
+                        c.outs
+                            .iter()
+                            .map(|(name, p)| (Port::new(c.node.id, name), *p))
+                    })
+                    .collect();
+                let edges: Vec<_> = cards
+                    .iter()
+                    .flat_map(|c| {
+                        let ports = &ports;
+                        c.ins.iter().filter_map(move |(name, p, _)| {
+                            let source = c.node.inputs.get(name)?;
+                            let a = *ports
+                                .get(source)
+                                .or_else(|| ports.get(&Port::new(source.node, "out")))?;
+                            Some((Port::new(c.node.id, name), a, *p))
+                        })
+                    })
+                    .collect();
+                let hit_link = covered.is_none().then(|| {
+                    edges.iter().filter_map(|(dest, a, b)| {
+                        let distance = edge_distance(mouse, curve(*a, *b, self.zoom));
+                        (distance < 9.0).then_some((dest, distance))
+                    }).min_by(|a,b| a.1.total_cmp(&b.1)).map(|(p,_)| p.clone())
+                }).flatten();
+                ui.invisible_button("##palette-drop", avail);
+                let mut drop_link = None;
+                if rect.contains(mouse)
+                    && !in_map
+                    && canvas.editable
+                    && let Some(target) = ui.drag_drop_target()
+                {
+                    let dropped = target.accept_payload::<usize, _>(
+                        "PATA_NODE",
+                        dear_imgui_rs::DragDropTargetFlags::BEFORE_DELIVERY,
+                    );
+                    if let Some(Ok(payload)) = dropped {
+                        drop_link.clone_from(&hit_link);
+                        if payload.delivery {
+                            let world = scale(minus(mouse, origin), 1.0 / self.zoom);
+                            result.drop = Some((payload.data, world, drop_link.clone()));
+                        }
+                    }
+                }
                 let hit_range = (8.0 * self.zoom).clamp(5.0, 12.0);
                 let near = |p| {
                     let d = minus(mouse, p);
@@ -174,10 +269,16 @@ impl GraphEditor {
                     && ui.is_mouse_clicked(MouseButton::Left)
                     && matches!(self.gesture, Gesture::None)
                 {
-                    ui.set_window_focus(None);
                     if let Some((port, output)) = pin.clone().filter(|_| canvas.editable) {
-                        self.gesture = Gesture::Link { port, output };
+                        self.selected_link = None;
+                        self.gesture = match canvas.graph.nodes[&port.node].inputs.get(&port.port) {
+                            Some(source) if !output => Gesture::Rewire {
+                                input: port, output: source.clone(), dragged: false,
+                            },
+                            _ => Gesture::Link { port, output },
+                        };
                     } else if let Some(c) = covered {
+                        self.selected_link = None;
                         let id = c.node.id;
                         if state.key_ctrl() || state.key_shift() {
                             if !self.selected.insert(id) {
@@ -194,7 +295,11 @@ impl GraphEditor {
                             result.actions.push(Action::BeginMove);
                             self.gesture = Gesture::Move;
                         }
+                    } else if let Some(link) = hit_link.clone() {
+                        self.selected.clear();
+                        self.selected_link = Some(link);
                     } else {
+                        self.selected_link = None;
                         if !state.key_shift() {
                             self.selected.clear();
                         }
@@ -230,11 +335,25 @@ impl GraphEditor {
                         scale(delta, 1.0 / self.zoom),
                     ));
                 }
+                if let Gesture::Rewire { dragged, .. } = &mut self.gesture {
+                    *dragged |= ui.mouse_drag_delta(MouseButton::Left) != [0.0; 2];
+                }
                 if !ui.is_mouse_down(MouseButton::Left) {
+                    let over_canvas = rect.contains(mouse)
+                        && !in_map
+                        && ui.is_window_hovered_with_flags(
+                            WindowHoveredFlags::ALLOW_WHEN_BLOCKED_BY_ACTIVE_ITEM,
+                        );
                     match std::mem::replace(&mut self.gesture, Gesture::None) {
                         Gesture::Move => result.actions.push(Action::EndMove),
+                        Gesture::Rewire { input, dragged: true, .. }
+                            if ui.is_mouse_released(MouseButton::Left) =>
+                        {
+                            let to = pin.clone().filter(|(_, out)| over_canvas && !out).map(|(p, _)| p);
+                            result.actions.push(Action::Rewire { from: input, to });
+                        }
                         Gesture::Link { port, output }
-                            if hovered && ui.is_mouse_released(MouseButton::Left) =>
+                            if over_canvas && ui.is_mouse_released(MouseButton::Left) =>
                         {
                             if let Some((other, side)) = &pin
                                 && *side != output
@@ -261,6 +380,9 @@ impl GraphEditor {
                         .filter(|(p, _)| canvas.graph.nodes[&p.node].inputs.contains_key(&p.port))
                     {
                         result.actions.push(Action::Disconnect(input));
+                    } else if let Some(input) = hit_link.clone() {
+                        self.selected.clear();
+                        self.selected_link = Some(input);
                     } else {
                         result.search = true;
                     }
@@ -273,10 +395,12 @@ impl GraphEditor {
                     if ui.is_key_pressed_with_repeat(Key::Tab, false) {
                         result.search = true;
                     }
-                    if ui.is_key_pressed_with_repeat(Key::Delete, false)
-                        && !self.selected.is_empty()
-                    {
-                        result.actions.push(Action::Delete(self.selected.clone()));
+                    if ui.is_key_pressed_with_repeat(Key::Delete, false) {
+                        if let Some(link) = self.selected_link.take() {
+                            result.actions.push(Action::Disconnect(link));
+                        } else if !self.selected.is_empty() {
+                            result.actions.push(Action::Delete(self.selected.clone()));
+                        }
                     }
                 }
                 if result.search {
@@ -291,23 +415,9 @@ impl GraphEditor {
                 {
                     let _clip = draw.push_clip_rect(rect.min, rect.max, true);
                     grid(&draw, &rect, origin, self.zoom);
-                    let ports: BTreeMap<_, _> = cards
-                        .iter()
-                        .flat_map(|c| {
-                            c.outs
-                                .iter()
-                                .map(|(name, p)| (Port::new(c.node.id, name), *p))
-                        })
-                        .collect();
-                    for c in &cards {
-                        for (name, p, _) in &c.ins {
-                            if let Some(src) = c.node.inputs.get(name)
-                                && let Some(source) = ports
-                                    .get(src)
-                                    .or_else(|| ports.get(&Port::new(src.node, "out")))
-                            {
-                                link(&draw, *source, *p, self.zoom);
-                            }
+                    for (dest, a, b) in &edges {
+                        if !matches!(&self.gesture, Gesture::Rewire { input, dragged: true, .. } if input == dest) {
+                            link(&draw, *a, *b, self.zoom, drop_link.as_ref() == Some(dest) || self.selected_link.as_ref() == Some(dest));
                         }
                     }
                     for c in &cards {
@@ -323,6 +433,11 @@ impl GraphEditor {
                         }
                     }
                     match &self.gesture {
+                        Gesture::Rewire { output, dragged: true, .. } => {
+                            if let Some(&p) = ports.get(output) {
+                                link(&draw, p, mouse, self.zoom, false);
+                            }
+                        }
                         Gesture::Link { port, output } => {
                             let p = if *output {
                                 ports.get(port).copied()
@@ -336,9 +451,9 @@ impl GraphEditor {
                             };
                             if let Some(p) = p {
                                 if *output {
-                                    link(&draw, p, mouse, self.zoom);
+                                    link(&draw, p, mouse, self.zoom, false);
                                 } else {
-                                    link(&draw, mouse, p, self.zoom);
+                                    link(&draw, mouse, p, self.zoom, false);
                                 }
                             }
                         }
@@ -350,6 +465,9 @@ impl GraphEditor {
                             draw.add_rect(area.min, area.max, rgba(ACCENT)).build();
                         }
                         _ => {}
+                    }
+                    if let Some(map) = map {
+                        map.draw(&draw, &canvas, self.pan, self.zoom, avail);
                     }
                 }
             });
@@ -369,8 +487,7 @@ fn card<'a>(node: &'a Node, origin: Point, zoom: f32, canvas: &Canvas<'a>) -> Ca
         node.input_names_with_reserved(canvas.definitions, reserved.iter().map(String::as_str));
     let outs = node.output_names(canvas.definitions);
     let left = plus(origin, scale(node.position, zoom));
-    let width = 168.0 * zoom;
-    let height = (44.0 + (ins.len().max(outs.len()).max(6) * 18) as f32) * zoom;
+    let [width, height] = scale(card_size(node, canvas.definitions, canvas.boundary), zoom);
     let rect = Bounds {
         min: left,
         max: plus(left, [width, height]),
@@ -447,13 +564,13 @@ fn draw_card(
         let _clip = draw.push_clip_rect(off(5.0, 2.0), off(163.0, 26.0), true);
         draw.add_text(off(8.0, 6.0), rgba(WHITE), c.node.title(canvas.definitions));
     }
-    let x = if c.ins.is_empty() { 38.0 } else { 60.0 };
-    let size = if c.ins.is_empty() { 92.0 } else { 81.0 };
+    let x = PREVIEW_INSET;
+    let size = PREVIEW_SIZE;
     for row in 0..8 {
         for col in 0..8 {
             let unit = size / 8.0;
             let x = x + col as f32 * unit;
-            let y = 44.0 + row as f32 * unit;
+            let y = PREVIEW_TOP + row as f32 * unit;
             draw.add_rect(
                 off(x, y),
                 off(x + unit, y + unit),
@@ -470,8 +587,8 @@ fn draw_card(
     if let Some(&tex) = canvas.previews.get(&c.node.id) {
         draw.add_image(
             tex,
-            off(x, 44.0),
-            off(x + size, 44.0 + size),
+            off(x, PREVIEW_TOP),
+            off(x + size, PREVIEW_TOP + size),
             [0.0, 1.0],
             [1.0, 0.0],
             rgba(WHITE),
@@ -537,11 +654,107 @@ fn paint_pin(draw: &DrawListMut<'_>, p: Point, z: f32, hot: bool, connected: boo
     .build();
 }
 
-fn link(draw: &DrawListMut<'_>, a: Point, b: Point, z: f32) {
-    let d = ((b[0] - a[0]).abs() * 0.5).clamp(35.0 * z, 165.0 * z);
-    draw.add_bezier_curve(a, plus(a, [d, 0.0]), plus(b, [-d, 0.0]), b, rgba(LINK))
-        .thickness((2.3 * z).max(1.0))
+fn link(draw: &DrawListMut<'_>, a: Point, b: Point, z: f32, highlighted: bool) {
+    let [a, c, d, b] = curve(a, b, z);
+    let (color, width) = if highlighted {
+        ([255, 202, 87, 255], (4.0 * z).max(2.0))
+    } else {
+        (LINK, (2.3 * z).max(1.0))
+    };
+    draw.add_bezier_curve(a, c, d, b, rgba(color))
+        .thickness(width)
         .build();
+}
+
+fn edge_distance(point: Point, controls: [Point; 4]) -> f32 {
+    let mut previous = controls[0];
+    let mut best = f32::INFINITY;
+    for i in 1..=24 {
+        let next = bezier(controls, i as f32 / 24.0);
+        let v = minus(next, previous);
+        let d = minus(point, previous);
+        let t =
+            ((d[0] * v[0] + d[1] * v[1]) / (v[0] * v[0] + v[1] * v[1]).max(0.001)).clamp(0.0, 1.0);
+        let d = minus(d, scale(v, t));
+        best = best.min(d[0].hypot(d[1]));
+        previous = next;
+    }
+    best
+}
+
+#[derive(Clone, Copy)]
+struct Minimap {
+    rect: Bounds,
+    min: Point,
+    drawn: Point,
+    factor: f32,
+}
+impl Minimap {
+    fn new(canvas: &Canvas<'_>, rect: &Bounds, pan: Point, zoom: f32) -> Option<Self> {
+        if rect.max[0] - rect.min[0] < 235.0 || rect.max[1] - rect.min[1] < 160.0 {
+            return None;
+        }
+        let [x, y, r, b] =
+            patachon_core::bounds(canvas.graph, canvas.definitions, canvas.boundary)?;
+        let start = scale(pan, -1.0 / zoom);
+        let end = plus(start, scale(minus(rect.max, rect.min), 1.0 / zoom));
+        let min = [x.min(start[0]) - 24.0, y.min(start[1]) - 24.0];
+        let size = minus([r.max(end[0]) + 24.0, b.max(end[1]) + 24.0], min);
+        let max = minus(rect.max, [11.0, 11.0]);
+        let rect = Bounds {
+            min: minus(max, [178.0, 110.0]),
+            max,
+        };
+        let factor = (162.0 / size[0]).min(94.0 / size[1]);
+        let drawn = plus(
+            rect.min,
+            scale(minus([178.0, 110.0], scale(size, factor)), 0.5),
+        );
+        Some(Self {
+            rect,
+            min,
+            drawn,
+            factor,
+        })
+    }
+    fn world(&self, p: Point) -> Point {
+        plus(self.min, scale(minus(p, self.drawn), 1.0 / self.factor))
+    }
+    fn map(&self, p: Point) -> Point {
+        plus(self.drawn, scale(minus(p, self.min), self.factor))
+    }
+    fn draw(
+        &self,
+        draw: &DrawListMut<'_>,
+        canvas: &Canvas<'_>,
+        pan: Point,
+        zoom: f32,
+        avail: Point,
+    ) {
+        draw.add_rect(self.rect.min, self.rect.max, rgba([22, 32, 44, 245]))
+            .filled(true)
+            .rounding(4.0)
+            .build();
+        draw.add_rect(self.rect.min, self.rect.max, rgba([102, 125, 147, 255]))
+            .rounding(4.0)
+            .build();
+        let _clip = draw.push_clip_rect(self.rect.min, self.rect.max, true);
+        for node in canvas.graph.nodes.values() {
+            let size = card_size(node, canvas.definitions, canvas.boundary);
+            draw.add_rect(
+                self.map(node.position),
+                self.map(plus(node.position, size)),
+                rgba([110, 142, 163, 255]),
+            )
+            .filled(true)
+            .build();
+        }
+        let left = scale(pan, -1.0 / zoom);
+        let right = plus(left, scale(avail, 1.0 / zoom));
+        draw.add_rect(self.map(left), self.map(right), rgba(ACCENT))
+            .thickness(1.5)
+            .build();
+    }
 }
 
 fn grid(draw: &DrawListMut<'_>, area: &Bounds, origin: Point, z: f32) {

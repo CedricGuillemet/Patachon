@@ -1,5 +1,7 @@
 mod registry;
 pub use registry::*;
+mod layout;
+pub use layout::*;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -33,6 +35,8 @@ pub struct Node {
     pub type_version: u32,
     #[serde(default)]
     pub params: Params,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub pinned: BTreeSet<String>,
     #[serde(default)]
     pub inputs: BTreeMap<String, Port>,
     #[serde(default)]
@@ -49,6 +53,7 @@ impl Node {
     pub fn new(id: Id, kind: &str, position: [f32; 2]) -> Self {
         Self {
             id,
+            pinned: BTreeSet::new(),
             kind: kind.into(),
             type_version: 1,
             position,
@@ -527,6 +532,9 @@ fn migrate(graph: &mut Graph, warnings: &mut Vec<String>) -> Result<(), String> 
             ));
         }
         if let Some(s) = spec(&node.kind) {
+            if matches!(node.kind.as_str(), "rectangle" | "sphere") {
+                warnings.push(format!("{tag}: legacy node retained to preserve rendering"));
+            }
             if node.type_version == 0 {
                 if node.kind == "threshold"
                     && let Some(old) = node.params.remove("cutoff")

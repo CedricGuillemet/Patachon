@@ -1,0 +1,53 @@
+#ifndef PATACHON_H
+#define PATACHON_H
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct PataGraph PataGraph;
+typedef struct PataRect { float left, top, right, bottom; } PataRect;
+typedef struct PataBuffer { uint8_t *data; size_t length; } PataBuffer;
+
+/* All strings are NUL-terminated UTF-8. Never alias or concurrently access a
+   graph handle; thread-affine rendering must happen on one graphics-capable
+   thread (main thread on macOS), with no other current OpenGL context.
+   Status functions return 1 for success or 0 for error. Returned pointers and
+   node IDs are null/zero on error. Read the thread-local error immediately.
+   Caller supplies writable out parameters; outputs are unchanged on failure.
+   Buffers and owned strings must be freed by this library, not free(). */
+const char *pata_last_error(void);
+PataGraph *pata_graph_create(void);
+void pata_graph_destroy(PataGraph *);
+void pata_string_free(char *);
+void pata_buffer_free(PataBuffer);
+
+int32_t pata_graph_load_json(PataGraph *, const char *json, const char *base_directory);
+char *pata_graph_save_json(PataGraph *);
+int32_t pata_graph_load_file(PataGraph *, const char *path);
+int32_t pata_graph_save_file(PataGraph *, const char *path);
+char *pata_nodes_json(void);
+char *pata_parameters_json(const char *type);
+char *pata_graph_diagnostics_json(PataGraph *);
+uint32_t pata_graph_add_node(PataGraph *, const char *type, float x, float y);
+int32_t pata_graph_remove_node(PataGraph *, uint32_t node);
+int32_t pata_graph_set_parameter(PataGraph *, uint32_t node, const char *key, const char *json_value);
+int32_t pata_graph_connect(PataGraph *, uint32_t source, const char *output,
+                           uint32_t dest, const char *input);
+int32_t pata_graph_set_output(PataGraph *, uint32_t node, const char *port);
+
+/* Bounds are canvas units (left/top inclusive); node=0 selects the whole
+   graph. An empty graph has zero bounds. Screenshot clip=NULL fits content.
+   PNG images are top-down straight RGBA8. Numeric RGB is linear, not sRGB.
+   If a loaded graph is broken, its failed nodes return a diagnostic tile;
+   other node outputs are unavailable until the error is resolved. */
+int32_t pata_graph_bounds(PataGraph *, uint32_t node, PataRect *out);
+int32_t pata_graph_node_png(PataGraph *, uint32_t node, PataBuffer *out);
+int32_t pata_graph_screenshot_png(PataGraph *, const PataRect *clip, PataBuffer *out);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

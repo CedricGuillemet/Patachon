@@ -7,6 +7,74 @@ fn out(id: Id) -> Port {
 }
 
 #[test]
+fn rewiring_keeps_the_source_and_replaces_the_destination_as_one_edit() {
+    let mut graph = Graph::default();
+    let source = graph.add("solid", [0.0, 0.0]);
+    let replaced = graph.add("noise", [0.0, 0.0]);
+    let blur = graph.add("blur", [0.0, 0.0]);
+    let blend = graph.add("blend", [0.0, 0.0]);
+    let from = Port::new(blur, "in");
+    let to = Port::new(blend, "base");
+    graph.connect(from.clone(), out(source), &[]).unwrap();
+    graph.connect(to.clone(), out(replaced), &[]).unwrap();
+    let before = graph.clone();
+    assert!(
+        graph
+            .rewire(from.clone(), Some(Port::new(blend, "invalid")), &[], None)
+            .is_err()
+    );
+    assert_eq!(graph, before);
+    graph
+        .rewire(from.clone(), Some(from.clone()), &[], None)
+        .unwrap();
+    assert_eq!(graph, before);
+    graph.rewire(from, Some(to.clone()), &[], None).unwrap();
+    assert!(graph.nodes[&blur].inputs.is_empty());
+    assert_eq!(graph.nodes[&blend].inputs["base"], out(source));
+    graph.rewire(to, None, &[], None).unwrap();
+    assert!(graph.nodes[&blend].inputs.is_empty());
+}
+
+#[test]
+fn splicing_keeps_the_original_link_when_the_node_cannot_be_inserted() {
+    let mut graph = Graph::default();
+    let source = graph.add("noise", [-50.0, 0.0]);
+    let target = graph.add("threshold", [350.0, 0.0]);
+    let invalid = graph.add("solid", [150.0, 0.0]);
+    let filter = graph.add("blur", [150.0, 0.0]);
+    let dest = Port::new(target, "in");
+    graph.connect(dest.clone(), out(source), &[]).unwrap();
+    let before = graph.clone();
+    assert!(graph.splice(invalid, dest.clone(), &[], None).is_err());
+    assert_eq!(graph, before);
+    graph.splice(filter, dest, &[], None).unwrap();
+    assert_eq!(graph.nodes[&filter].inputs["in"], out(source));
+    assert_eq!(graph.nodes[&target].inputs["in"], out(filter));
+}
+
+#[test]
+fn pin_state_is_preserved_in_nested_groups() {
+    let mut doc = Material::default();
+    let node = doc.graph.add("shape", [0.0, 0.0]);
+    doc.graph
+        .nodes
+        .get_mut(&node)
+        .unwrap()
+        .pinned
+        .insert("width".into());
+    let group = group_selection(&mut doc, &[], &BTreeSet::from([node])).unwrap();
+    let (loaded, warnings) = Material::from_json(&doc.to_json().unwrap()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    let shape = loaded.graph.nodes[&group]
+        .composite(&loaded.definitions)
+        .unwrap();
+    assert_eq!(
+        shape.graph.nodes[&node].pinned,
+        BTreeSet::from(["width".into()])
+    );
+}
+
+#[test]
 fn json_round_trip_keeps_graph_output_and_editor_state() {
     let mut doc = Material::default();
     let red = doc.graph.add("solid", [20.0, -45.0]);
@@ -66,7 +134,7 @@ fn dirty_changes_cascade_without_invalidating_unrelated_or_moved_nodes() {
     let a = doc.graph.add("noise", [0.0, 0.0]);
     let b = doc.graph.add("blur", [0.0, 0.0]);
     let c = doc.graph.add("threshold", [0.0, 0.0]);
-    doc.graph.add("sphere", [0.0, 0.0]);
+    doc.graph.add("shape", [0.0, 0.0]);
     doc.graph.connect(Port::new(b, "in"), out(a), &[]).unwrap();
     doc.graph.connect(Port::new(c, "in"), out(b), &[]).unwrap();
     let mut tracker = DirtyTracker::default();
@@ -137,7 +205,7 @@ fn layer_slots_keep_existing_connections_and_exactly_one_spare() {
 fn one_transaction_undoes_a_drag_and_new_edit_discards_redo() {
     let mut doc = Material::default();
     let mut history = History::default();
-    let a = doc.graph.add("rectangle", [0.0, 0.0]);
+    let a = doc.graph.add("shape", [0.0, 0.0]);
     for x in [20.0, 30.0, 40.0] {
         history.begin(&doc);
         doc.graph.nodes.get_mut(&a).unwrap().position[0] = x;
@@ -149,7 +217,7 @@ fn one_transaction_undoes_a_drag_and_new_edit_discards_redo() {
     assert_eq!(doc.graph.nodes[&a].position[0], 40.0);
     assert!(history.undo(&mut doc));
     history.begin(&doc);
-    doc.graph.add("sphere", [0.0, 0.0]);
+    doc.graph.add("shape", [0.0, 0.0]);
     history.commit(&doc);
     assert!(!history.redo(&mut doc));
 }
@@ -198,7 +266,7 @@ fn groups_round_trip_cross_boundary_links_and_root_output() {
 #[test]
 fn published_instances_are_embedded_pinned_and_recursion_is_rejected() {
     let mut doc = Material::default();
-    let src = doc.graph.add("sphere", [0.0, 0.0]);
+    let src = doc.graph.add("shape", [0.0, 0.0]);
     doc.output = Some(out(src));
     let rev1 = doc.publish(&[], "Marble".into()).unwrap();
     let instance = doc.graph.add("published", [40.0, 20.0]);
