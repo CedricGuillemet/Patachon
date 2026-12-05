@@ -931,6 +931,66 @@ vec4 scatter_mask() {
     float value=keep ? (mode==0 ? key.a : 1.0) : 0.0;
     return vec4(vec3(value),1);
 }
+vec4 hdr_viewer() {
+    vec4 src=texture(a,uv);
+    float low=min(src.r,min(src.g,src.b)), high=max(src.r,max(src.g,src.b));
+    float gray=0.8*clamp(luminance(src.rgb),0.0,1.0);
+    float below=low<0.0 ? 0.35+0.65*clamp(low/min(p.x,-1e-6),0.0,1.0) : 0.0;
+    float above=high>1.0 ? 0.35+0.65*clamp((high-1.0)/max(p.y-1.0,1e-6),0.0,1.0) : 0.0;
+    vec3 result=vec3(gray);
+    if (below>0.0 && above>0.0) result=vec3(1,0,1)*max(below,above);
+    else if (below>0.0) result=vec3(0,0.85,1)*below;
+    else if (above>0.0) result=vec3(1,0.42,0)*above;
+    return vec4(result,src.a);
+}
+float slice_height(float u) {
+    vec2 at=q.y>0.5 ? vec2(p.x,u) : vec2(u,p.x);
+    return p.y*luminance(texture(a,at).rgb)+p.z;
+}
+vec4 cross_section() {
+    float height;
+    if (p.w>0.0) {
+        float segment=uv.x*p.w;
+        float base=floor(segment)/p.w;
+        height=mix(slice_height(base),slice_height(base+1.0/p.w),fract(segment));
+    } else {
+        height=slice_height(uv.x);
+    }
+    float y=mode==3 ? abs(2.0*uv.y-1.0) : uv.y;
+    float aa=max(0.5*fwidth(uv.y),1e-6);
+    float value=1.0-smoothstep(-aa,aa,y-height);
+    if (mode==1) {
+        float slope=dFdx(height)/max(dFdx(uv.x),1e-6);
+        float distance=abs(y-height)/sqrt(1.0+slope*slope);
+        value=1.0-smoothstep((q.x-1.0)*aa,(q.x+1.0)*aa,distance);
+    } else if (mode>=2) {
+        value*=clamp(y/max(height,1e-6),0.0,1.0);
+    }
+    return vec4(vec3(value),1);
+}
+vec4 extend_shape() {
+    vec2 axis=p.xy;
+    float coordinate=dot(uv-0.5,axis);
+    float before=mode==0 ? 0.5*p.w : 0.0;
+    float after=p.w-before;
+    float shift=clamp(coordinate-p.z,-before,after);
+    vec2 point=uv-axis*shift;
+    if (any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))) return vec4(0);
+    return texture(a,point);
+}
+vec4 curvature_smooth() {
+    const float weight[5]=float[5](1,4,6,4,1);
+    const float derivative[5]=float[5](-1,-2,0,2,1);
+    vec2 spacing=p.x/vec2(textureSize(a,0));
+    float divergence=0.0;
+    for (int y=0;y<5;++y) for (int x=0;x<5;++x) {
+        vec2 tap=normal_xy(uv+vec2(x-2,y-2)*spacing);
+        divergence+=dot(tap,vec2(derivative[x]*weight[y],weight[x]*derivative[y]));
+    }
+    float signed_curvature=p.y*divergence/128.0;
+    float value=mode==0 ? 0.5+0.5*signed_curvature : (mode==1 ? signed_curvature : -signed_curvature);
+    return vec4(vec3(clamp(value,0.0,1.0)),1);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -978,6 +1038,20 @@ void main() {
         color=stamp_scatter();
     } else if (op==63) {
         color=scatter_mask();
+    } else if (op==64) {
+        vec4 src=texture(a,uv);
+        vec3 chroma=src.rgb-luminance(src.rgb);
+        vec3 excursion=abs(chroma);
+        float span=max(excursion.r,max(excursion.g,excursion.b));
+        color=vec4(0.5+chroma*(0.5/max(0.5,span)),src.a);
+    } else if (op==65) {
+        color=hdr_viewer();
+    } else if (op==66) {
+        color=cross_section();
+    } else if (op==67) {
+        color=extend_shape();
+    } else if (op==68) {
+        color=curvature_smooth();
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

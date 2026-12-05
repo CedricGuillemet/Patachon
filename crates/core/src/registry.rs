@@ -1061,6 +1061,58 @@ pub const NODES: &[NodeSpec] = &[
         fields: &[("position", "Position", N(0.0, 0.0, 1.0))],
     },
     NodeSpec {
+        kind: "chrominance",
+        title: "Chrominance Extract",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "hdr_viewer",
+        title: "HDR Range Viewer",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("low", "Minimum highlight", N(-1.0, -2.0, 0.0)),
+            ("high", "Maximum highlight", N(2.0, 1.0, 3.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "cross_section",
+        title: "Cross Section",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("axis", "Slice axis", C(0, &["Horizontal", "Vertical"])),
+            ("position", "Slice position", N(0.5, 0.0, 1.0)),
+            ("scale", "Height scale", N(1.0, 0.0, 8.0)),
+            ("offset", "Height offset", N(0.0, -2.0, 2.0)),
+            (
+                "style",
+                "Style",
+                C(0, &["Solid", "Line", "Gradient", "Mirrored gradient"]),
+            ),
+            ("thickness", "Line width (texels)", N(2.0, 1.0, 12.0)),
+            (
+                "segments",
+                "Polygon segments (0 = smooth)",
+                N(0.0, 0.0, 64.0),
+            ),
+        ],
+    },
+    NodeSpec {
+        kind: "extend_shape",
+        title: "Extend Shape",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("mode", "Direction", C(0, &["Both directions", "Forward"])),
+            ("angle", "Extension angle", N(0.0, -180.0, 180.0)),
+            ("position", "Offset from center", N(0.0, -0.71, 0.71)),
+            ("distance", "Extension length", N(0.3, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "color_mask",
         title: "Color to Mask",
         category: "Filters",
@@ -1109,6 +1161,17 @@ pub const NODES: &[NodeSpec] = &[
         category: "Compositing",
         inputs: &["in", "alpha"],
         fields: &[],
+    },
+    NodeSpec {
+        kind: "curvature_smooth",
+        title: "Curvature Smooth",
+        category: "Material",
+        inputs: &["normal"],
+        fields: &[
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+            ("radius", "Sample spacing (texels)", N(4.0, 1.0, 24.0)),
+            ("strength", "Strength", N(3.0, 0.0, 16.0)),
+        ],
     },
     NodeSpec {
         kind: "normal_sobel",
@@ -1429,6 +1492,7 @@ impl NodeSpec {
             "bevel" => &["height", "normal"],
             "height_blend" => &["height", "mask"],
             "stamp_scatter" => &["out", "instances", "uv"],
+            "curvature_smooth" => &["curvature", "convexity", "concavity"],
             _ => &["out"],
         }
     }
@@ -1681,6 +1745,21 @@ impl NodeSpec {
             "trapezoid_transform" => {
                 "Project the image onto a centered trapezoid with independent top and bottom width."
             }
+            "chrominance" => {
+                "Remove Rec. 709 luminance variation. The result has constant midgray luminance; out-of-gamut chroma is compressed without changing its direction."
+            }
+            "hdr_viewer" => {
+                "Show negative source channels in cyan, channels above one in orange, and pixels with both in magenta. In-range pixels are grayscale."
+            }
+            "cross_section" => {
+                "Plot a horizontal or vertical heightmap slice as a line or filled profile."
+            }
+            "extend_shape" => {
+                "Extrude one perpendicular slice of the image over a distance, moving the remainder of the image aside."
+            }
+            "curvature_smooth" => {
+                "Measure normal-map curvature with a wider derivative kernel. Signed curvature has a midgray baseline, with separate convex and concave masks."
+            }
             "swirl" => {
                 "Twist the input in a circular region. The rotation decreases smoothly to zero at the radius."
             }
@@ -1727,6 +1806,40 @@ impl NodeSpec {
             }
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("hdr_viewer", "low") => {
+                "Negative value at which the cyan highlight reaches full intensity."
+            }
+            ("hdr_viewer", "high") => {
+                "HDR value at which the orange highlight reaches full intensity."
+            }
+            ("cross_section", "axis") => "Horizontal varies source X. Vertical varies source Y.",
+            ("cross_section", "position") => "Fixed coordinate perpendicular to the slice.",
+            ("cross_section", "scale") => "Multiplier applied to the source height.",
+            ("cross_section", "offset") => "Added to the height after scaling.",
+            ("cross_section", "style") => {
+                "Draw a solid profile, line, vertical gradient, or gradient reflected around the middle."
+            }
+            ("cross_section", "thickness") => "Line width in output texels.",
+            ("cross_section", "segments") => {
+                "Interpolate between this many evenly spaced linear segments, or use the full profile at zero."
+            }
+            ("extend_shape", "position") => {
+                "Signed offset of the source slice along the extension axis."
+            }
+            ("extend_shape", "distance") => "Total added length in UV units.",
+            ("extend_shape", "angle") => {
+                "Direction of extrusion, counterclockwise from positive X."
+            }
+            ("extend_shape", "mode") => {
+                "Extrude on one side or split the length evenly across both sides."
+            }
+            ("curvature_smooth", "radius") => {
+                "Spacing between taps in the five-by-five derivative kernel."
+            }
+            ("curvature_smooth", "strength") => "Scales the signed estimate before display.",
+            ("curvature_smooth", "format") => {
+                "Choose the convention of the source normal map. DirectX flips decoded Y."
             }
             ("stamp_scatter", "size") => "Stamp width in grid cells before size variation.",
             ("stamp_scatter", "jitter") => {

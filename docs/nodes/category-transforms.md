@@ -4,6 +4,7 @@
 
 - [Auto Crop](auto_crop.md) — [example JSON](../examples/auto_crop.json) · [node](images/auto_crop.png) · [graph](images/auto_crop-graph.png) · [output](images/auto_crop-output.png)
 - [Directional Warp](directional_warp.md) — [example JSON](../examples/directional_warp.json) · [node](images/directional_warp.png) · [graph](images/directional_warp-graph.png) · [output](images/directional_warp-output.png)
+- [Extend Shape](extend_shape.md) — [example JSON](../examples/extend_shape.json) · [node](images/extend_shape.png) · [graph](images/extend_shape-graph.png) · [output](images/extend_shape-output.png)
 - [Mirror](mirror.md) — [example JSON](../examples/mirror.json) · [node](images/mirror.png) · [graph](images/mirror-graph.png) · [output](images/mirror-output.png)
 - [Multi Directional Warp](multi_directional_warp.md) — [example JSON](../examples/multi_directional_warp.json) · [node](images/multi_directional_warp.png) · [graph](images/multi_directional_warp-graph.png) · [output](images/multi_directional_warp-output.png)
 - [Perturb](perturb.md)

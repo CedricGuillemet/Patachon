@@ -893,6 +893,19 @@ impl Pipeline {
                     false,
                 )
             }
+            "curvature_smooth" => draw(
+                dest,
+                68,
+                match pass.output {
+                    "convexity" => 1,
+                    "concavity" => 2,
+                    _ => 0,
+                },
+                [n("radius"), n("strength"), choice("format") as f32, 0.0],
+                z,
+                [input("normal"), empty, empty],
+                false,
+            ),
             "curvature" => draw(
                 dest,
                 36,
@@ -1462,6 +1475,42 @@ impl Pipeline {
                 [input("in"), empty, empty],
                 false,
             ),
+            "chrominance" => draw(dest, 64, 0, z, z, [input("in"), empty, empty], false),
+            "hdr_viewer" => draw(
+                dest,
+                65,
+                0,
+                [n("low"), n("high"), 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "cross_section" => draw(
+                dest,
+                66,
+                choice("style"),
+                [
+                    n("position"),
+                    n("scale"),
+                    n("offset"),
+                    n("segments").round(),
+                ],
+                [n("thickness"), choice("axis") as f32, 0.0, 0.0],
+                [input("in"), empty, empty],
+                false,
+            ),
+            "extend_shape" => {
+                let (sin, cos) = n("angle").to_radians().sin_cos();
+                draw(
+                    dest,
+                    67,
+                    choice("mode"),
+                    [cos, sin, n("position"), n("distance")],
+                    z,
+                    [input("in"), empty, empty],
+                    false,
+                )
+            }
             "grayscale" => draw(
                 dest,
                 23,

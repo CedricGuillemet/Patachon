@@ -66,6 +66,17 @@ LIBRARY_EXAMPLES = {
     "trapezoid_transform": (("checker", {"columns": 8, "rows": 8}), {"top": 0.42, "bottom": 0.94}),
     "stamp_scatter": (None, {"columns": 7, "rows": 7, "seed": 45, "size": 1.28}),
     "scatter_mask": (None, {"pattern": "B", "mode": "Binary", "density": 0.8}),
+    "chrominance": (("glsl", {"source": (
+        "vec4 material(vec2 uv){return vec4(uv.x,.3+.4*uv.y,1-uv.x,1);}"
+    )}), {}),
+    "hdr_viewer": (("glsl", {"source": (
+        "vec4 material(vec2 uv){return vec4(4*uv.x-1.5,uv.y,.4,1);}"
+    )}), {}),
+    "cross_section": (("noise", {"noise": "Perlin", "scale": 5}), {"style": "Line", "thickness": 3}),
+    "extend_shape": (("shape", {
+        "shape": "Disk", "width": 0.42, "height": 0.42,
+    }), {"angle": 30, "distance": 0.44}),
+    "curvature_smooth": (None, {"radius": 4, "strength": 8}),
     "blend": (None, {"blend": "Difference"}),
     "fractal_noise": (None, {"profile": "Clouds", "seed": 21, "scale": 6, "gain": 0.64}),
     "gaussian_noise": (None, {"seed": 11, "scale": 13, "deviation": 0.28}),
@@ -217,7 +228,7 @@ def library_example(kind, add, connect):
         for port in ("r", "g", "b", "a"):
             connect(split, target, port, port)
         return target
-    if kind == "curvature":
+    if kind in {"curvature", "curvature_smooth"}:
         height = add("brick", {"bevel": 0.24}, [0, 20])
         normal = add("normalize", {"strength": 8.0}, [236, 20])
         target = add(kind, params, [472, 20])

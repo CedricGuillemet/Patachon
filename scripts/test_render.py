@@ -215,6 +215,53 @@ def library_regression():
     graph.connect(dark, scatter, "mask")
     assert render(scatter).getbbox() is None
 
+    chroma = add("chrominance")
+    graph.connect(rgb, chroma, "in")
+    r, g, b, alpha = pixel(chroma)
+    assert r == 255 and r > g > b and alpha == 128
+    assert abs((0.2126*r + 0.7152*g + 0.0722*b) - 127.5) <= 1
+
+    hdr_source = add("glsl", source=(
+        "vec4 material(vec2 uv) { int i=int(uv.x*4);"
+        "return i==0?vec4(-1,0,0,1):i==1?vec4(.5,.5,.5,1):"
+        "i==2?vec4(2,0,0,1):vec4(-1,2,0,1); }"
+    ))
+    hdr = add("hdr_viewer")
+    graph.connect(hdr_source, hdr, "in")
+    frame = render(hdr)
+    assert [frame.getpixel((x, 128)) for x in (32, 96, 160, 224)] == [
+        (0, 217, 255, 255), (102, 102, 102, 255), (255, 107, 0, 255), (255, 0, 255, 255)]
+
+    section = add("cross_section", position=0.25)
+    graph.connect(uv_source, section, "in")
+    frame = render(section)
+    assert frame.getpixel((32, 192))[0] == 0 and frame.getpixel((224, 192))[0] == 255
+    graph.set_parameter(section, "axis", "Vertical")
+    graph.set_parameter(section, "style", "Line")
+    frame = render(section)
+    assert frame.getpixel((128, 150))[0] > 200 and frame.getpixel((128, 140))[0] == 0
+
+    extension = add("extend_shape", mode="Forward", distance=0.25)
+    graph.connect(uv_source, extension, "in")
+    frame = render(extension)
+    assert [frame.getpixel((x, 128))[0] for x in (64, 160, 224)] == [64, 128, 160]
+    graph.set_parameter(extension, "mode", "Both directions")
+    frame = render(extension)
+    assert [frame.getpixel((x, 128))[0] for x in (64, 128, 224)] == [96, 128, 192]
+
+    n_ramp = add("glsl", source="vec4 material(vec2 uv) { return vec4(0.5,uv.y,1,1); }")
+    curved = add("curvature_smooth", radius=4, strength=8)
+    graph.connect(n_ramp, curved, "normal")
+    convex, concave = (add("invert", amount=0) for _ in range(2))
+    graph.connect(curved, convex, "in", "convexity")
+    graph.connect(curved, concave, "in", "concavity")
+    near(curved, (159, 159, 159, 255))
+    near(convex, (64, 64, 64, 255))
+    near(concave, (0, 0, 0, 255))
+    graph.set_parameter(curved, "format", "DirectX")
+    near(curved, (96, 96, 96, 255))
+    near(concave, (64, 64, 64, 255))
+
     tone = add("solid", color=[0.25, 0.25, 0.25, 0.5])
     levels = add("levels", input_black=0.125, input_white=0.625, gamma=2,
                  output_black=0.2, output_white=0.8)
