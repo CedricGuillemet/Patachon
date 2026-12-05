@@ -50,7 +50,12 @@ def mcp_example(client, kind, path, output):
     assert content["type"] == "image" and content["mimeType"] == "image/png"
     data = base64.b64decode(content["data"], validate=True)
     with Image.open(io.BytesIO(data)) as image:
-        assert image.size == (256, 256) and any(lo != hi for lo, hi in image.getextrema()[:3]), kind
+        assert image.size == (256, 256), kind
+        bounds = image.convert("RGBA").getextrema()
+        if kind == "min_max":
+            assert bounds[:3] == ((69, 69),) * 3 and bounds[3] == (255, 255), kind
+        else:
+            assert any(lo != hi for lo, hi in bounds[:3]), kind
     output.write_bytes(data)
 
 

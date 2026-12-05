@@ -49,17 +49,18 @@ $entries | Sort-Object Url -Unique | Measure-Object
 - The index's **RT Shadow**, **Perlin Noise**, and **White Noise** are transcribed as written, even though their destination headings use “RT Shadows,” “Perlin noise,” and “White noise.”
 - `Clamp`, `Power`, and `Quantize` work per RGB channel. `Color Space` covers both transfer directions, and `Alpha Association` covers both association directions. These five nodes cover seven linked entries.
 - `Levels` and `Hue / Saturation / Lightness` add atomic-style tonal controls but are not counted among the linked library entries. The Histogram filters operate on individual pixels; they do not require image-wide statistics.
+- `Mask Distance` supplies a signed, approximate GPU distance field for an input mask. It is infrastructure for contour effects, not a separate matching library entry.
 
 ## Totals and per-entry evaluation
 
 | Adobe section | Now (existing) | Now (pass) | Later | N/A | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 18 | 114 | 1 | 137 |
-| Filters | 3 | 41 | 75 | 5 | 124 |
+| Filters | 3 | 44 | 72 | 5 | 124 |
 | Material filters | 0 | 0 | 34 | 0 | 34 |
 | Mesh based generators | 0 | 0 | 36 | 0 | 36 |
 | 3D View (Library) | 0 | 0 | 4 | 13 | 17 |
-| **Total** | **7** | **59** | **263** | **19** | **348** |
+| **Total** | **7** | **62** | **260** | **19** | **348** |
 
 ## Texture generators
 
@@ -216,7 +217,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 
 | Adobe library entry | Status | Patachon equivalent or reason |
 | --- | --- | --- |
-| [Auto Levels](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/auto-levels) | Later | Add image-wide GPU min/max reduction and a way for downstream passes to consume its statistics. |
+| [Auto Levels](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/auto-levels) | Now (pass) | Auto Levels reduces luminance extrema across visible pixels and stretches non-flat inputs to black and white on the GPU. |
 | [Channel Mixer](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/channel-mixer) | Now (pass) | Channel Mixer remaps linear RGB with signed per-channel weights, preserving alpha. |
 | [Chrominance Extract](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/chrominance-extract) | Later | Use pointwise kernels with defined color space, masks/clamping and straight-alpha behavior. |
 | [Clamp](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/clamp) | Now (pass) | Clamp restricts each RGB channel to a configurable interval and preserves alpha. |
@@ -239,7 +240,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Lighting Cancel High Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-high-frequencies) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
 | [Lighting Cancel Low Frequencies](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/lighting-cancel-low-frequencies) | Later | Build multiscale blur and band separation before composing original frequency-selective filters. |
 | [Luminance Highpass](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/luminance-highpass) | Now (pass) | The Cancel Lighting mode of Highpass corrects luminance while retaining RGB channel differences before clamping. |
-| [Min Max](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/min-max) | Later | Add image-wide GPU min/max reduction and a way for downstream passes to consume its statistics. |
+| [Min Max](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/min-max) | Now (pass) | Min Max provides separate constant-texture outputs, rather than a scalar value type; wire them to Levels' endpoint maps. |
 | [Pow](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/pow) | Now (pass) | Power raises the nonnegative RGB channels to an exponent and preserves alpha. |
 | [Quantize](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/quantize) | Now (pass) | Quantize rounds RGB to an evenly spaced set of levels and preserves alpha. |
 | [Replace Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/adjustments/replace-color) | Now (pass) | Replace Color rotates image hues using two reference colors; it is not an isolated color-range replacement. |
@@ -291,7 +292,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [3D Texture Volume Render](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/3d-texture-volume-render) | N/A | A slice-atlas volume pipeline: needs a common volume layout, 3D sampling and GPU volume passes, outside the 2D graph contract. |
 | [Ambient Occlusion (HBAO) (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/ambient-occlusion-hbao-filter-node) | Now (existing) | `Ambient Occlusion` covers height-map horizon-style darkening, not Adobe's units or exact algorithm. |
 | [Ambient Occlusion (RTAO)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/ambient-occlusion-rtao) | Later | Use bounded height-field ray sampling on GPU, with shared sampling and performance controls; additional outputs need graph plumbing. |
-| [Bevel (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/bevel-filter-node) | Later | Build a GPU mask distance field with signed distances and explicit edge semantics. |
+| [Bevel (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/bevel-filter-node) | Now (pass) | Bevel uses an approximate signed distance field and outputs height plus OpenGL or DirectX normals. It offers linear, eased, or custom profiles, not a matching smoothing pipeline. |
 | [Cross Section](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/cross-section) | Later | Sample an input along a selectable row or column, then rasterize its profile into a 2D texture. |
 | [Curvature (Filter Node)](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/curvature-filter-node) | Now (pass) | Curvature estimates signed normal divergence with central differences, including DirectX green inversion. |
 | [Curvature Smooth](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/filters/effects/curvature-smooth) | Later | Define normal/height encoding and derive curvature with shared gradients and smoothing. |

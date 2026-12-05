@@ -3,6 +3,7 @@
 [All built-in nodes](index.md)
 
 - [Alpha Association](alpha_association.md) — [example JSON](../examples/alpha_association.json) · [node](images/alpha_association.png) · [graph](images/alpha_association-graph.png) · [output](images/alpha_association-output.png)
+- [Auto Levels](auto_levels.md) — [example JSON](../examples/auto_levels.json) · [node](images/auto_levels.png) · [graph](images/auto_levels-graph.png) · [output](images/auto_levels-output.png)
 - [Blur](blur.md)
 - [Channel Mixer](channel_mixer.md) — [example JSON](../examples/channel_mixer.json) · [node](images/channel_mixer.png) · [graph](images/channel_mixer-graph.png) · [output](images/channel_mixer-output.png)
 - [Clamp](clamp.md) — [example JSON](../examples/clamp.json) · [node](images/clamp.png) · [graph](images/clamp-graph.png) · [output](images/clamp-output.png)
@@ -19,6 +20,8 @@
 - [Hue / Saturation / Lightness](hsl.md) — [example JSON](../examples/hsl.json) · [node](images/hsl.png) · [graph](images/hsl-graph.png) · [output](images/hsl-output.png)
 - [Invert](invert.md) — [example JSON](../examples/invert.json) · [node](images/invert.png) · [graph](images/invert-graph.png) · [output](images/invert-output.png)
 - [Levels](levels.md) — [example JSON](../examples/levels.json) · [node](images/levels.png) · [graph](images/levels-graph.png) · [output](images/levels-output.png)
+- [Mask Distance](mask_distance.md) — [example JSON](../examples/mask_distance.json) · [node](images/mask_distance.png) · [graph](images/mask_distance-graph.png) · [output](images/mask_distance-output.png)
+- [Min Max](min_max.md) — [example JSON](../examples/min_max.json) · [node](images/min_max.png) · [graph](images/min_max-graph.png) · [output](images/min_max-output.png)
 - [Non-Uniform Blur](nonuniform_blur.md) — [example JSON](../examples/nonuniform_blur.json) · [node](images/nonuniform_blur.png) · [graph](images/nonuniform_blur-graph.png) · [output](images/nonuniform_blur-output.png)
 - [Power](pow.md) — [example JSON](../examples/pow.json) · [node](images/pow.png) · [graph](images/pow-graph.png) · [output](images/pow-output.png)
 - [Quantize](quantize.md) — [example JSON](../examples/quantize.json) · [node](images/quantize.png) · [graph](images/quantize-graph.png) · [output](images/quantize-output.png)

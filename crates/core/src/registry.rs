@@ -601,10 +601,47 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "auto_levels",
+        title: "Auto Levels",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "min_max",
+        title: "Min Max",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[],
+    },
+    NodeSpec {
+        kind: "mask_distance",
+        title: "Mask Distance",
+        category: "Filters",
+        inputs: &["in"],
+        fields: &[
+            ("threshold", "Threshold", N(0.5, 0.0, 1.0)),
+            ("radius", "Radius", N(24.0, 1.0, 128.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "bevel",
+        title: "Bevel",
+        category: "Material",
+        inputs: &["in", "curve"],
+        fields: &[
+            ("threshold", "Threshold", N(0.5, 0.0, 1.0)),
+            ("width", "Width", N(12.0, -64.0, 64.0)),
+            ("profile", "Profile", C(1, &["Linear", "Smooth"])),
+            ("strength", "Normal strength", N(3.0, 0.0, 16.0)),
+            ("format", "Normal format", C(0, &["OpenGL", "DirectX"])),
+        ],
+    },
+    NodeSpec {
         kind: "levels",
         title: "Levels",
         category: "Filters",
-        inputs: &["in"],
+        inputs: &["in", "black_map", "white_map"],
         fields: &[
             ("input_black", "Input black", N(0.0, 0.0, 1.0)),
             ("input_white", "Input white", N(1.0, 0.0, 1.0)),
@@ -907,6 +944,8 @@ impl NodeSpec {
         match self.kind {
             "rgba_split" => &["r", "g", "b", "a"],
             "alpha_split" => &["rgb", "alpha"],
+            "min_max" => &["min", "max"],
+            "bevel" => &["height", "normal"],
             _ => &["out"],
         }
     }
@@ -949,8 +988,20 @@ impl NodeSpec {
             "directional_warp" => {
                 "Resample along an image-controlled UV displacement. Optional trails follow the displacement field, and texture edges clamp."
             }
+            "auto_levels" => {
+                "Stretch covered luminance to black and white using the darkest and brightest visible pixels. A flat-range image passes through unchanged."
+            }
+            "min_max" => {
+                "Find the darkest and brightest visible pixels across the entire image. Outputs are constant opaque grayscale textures; an empty image yields zero on both ports."
+            }
+            "mask_distance" => {
+                "Estimate the signed distance to a thresholded mask's edge on the GPU. Midgray is the edge, positive distance is inside, and negative is outside."
+            }
+            "bevel" => {
+                "Convert a thresholded mask into a beveled height map and a matching tangent-space normal map. A connected curve remaps the bevel profile."
+            }
             "levels" => {
-                "Remap each linear RGB channel through input endpoints, gamma, and output endpoints. Preserves alpha."
+                "Remap each linear RGB channel through input endpoints, gamma, and output endpoints. Connected input endpoint maps override the corresponding controls. Preserves alpha."
             }
             "hsl" => {
                 "Adjust hue, saturation, and lightness in the HSL representation of clamped linear RGB. Preserves alpha."
@@ -1082,6 +1133,22 @@ impl NodeSpec {
 
     pub fn parameter_help(&self, key: &str) -> &'static str {
         match (self.kind, key) {
+            ("mask_distance" | "bevel", "threshold") => {
+                "Minimum alpha-weighted luminance classified as inside the mask."
+            }
+            ("mask_distance", "radius") => {
+                "Distances at or beyond this pixel radius saturate at black or white."
+            }
+            ("bevel", "width") => {
+                "Extent in pixels. Positive widths slope inward; negative widths slope outward."
+            }
+            ("bevel", "profile") => {
+                "Use a linear ramp or ease both ends. A connected curve takes precedence, sampled left to right at its vertical midpoint."
+            }
+            ("bevel", "strength") => {
+                "Scale the tilt of the normal map without changing the height map."
+            }
+            ("bevel", "format") => "DirectX inverts the normal output's green channel.",
             ("highpass", "mode") => {
                 "Choose neutral-centered RGB or grayscale detail, or retain color while canceling low-frequency luminance."
             }

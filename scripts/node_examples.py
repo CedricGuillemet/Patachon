@@ -89,6 +89,12 @@ LIBRARY_EXAMPLES = {
     "directional_warp": (("weave", {"columns": 9, "rows": 9}), {
         "strength": 0.17, "angle_span": 180, "trail": 0.35, "fade": 0.75,
     }),
+    "auto_levels": (("histogram_range", {"position": 0.42, "range": 0.25}), {}),
+    "min_max": (("glsl", {"source": (
+        "vec4 material(vec2 uv) { return vec4(vec3(mix(0.27, 0.83, uv.x)), 1); }"
+    )}), {}),
+    "mask_distance": (("shape", {"shape": "Heart", "width": 0.53, "height": 0.51}), {"radius": 40}),
+    "bevel": (("shape", {"shape": "Heart", "width": 0.67, "height": 0.65}), {"width": 18}),
 }
 
 
@@ -98,6 +104,13 @@ def primary_output(kind):
 
 def library_example(kind, add, connect):
     upstream, params = LIBRARY_EXAMPLES[kind]
+    if kind == "auto_levels":
+        gradient = add("radial_gradient", {"radius": 0.65}, [0, 20])
+        compress = add(*upstream, [236, 20])
+        target = add(kind, params, [472, 20])
+        connect(gradient, compress, "in")
+        connect(compress, target, "in")
+        return target
     if kind == "rgba_merge":
         source = add("glsl", {"source": (
             "vec4 material(vec2 uv) { return vec4(uv, 1-uv.x, 0.2 + 0.8*uv.y); }"

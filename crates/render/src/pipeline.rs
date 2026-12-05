@@ -130,6 +130,7 @@ pub struct Pipeline {
     transparent: Texture,
     white: Texture,
     scratch: [Texture; 2],
+    extrema: Vec<(i32, Texture)>,
     view: Texture,
     quad: MeshBuffer,
     plane: MeshBuffer,
@@ -188,6 +189,15 @@ impl Pipeline {
             let transparent = texture(&gl, 1, Some(&[0, 0, 0, 0]))?;
             let white = texture(&gl, 1, Some(&[255, 255, 255, 255]))?;
             let scratch = [texture(&gl, SIZE, None)?, texture(&gl, SIZE, None)?];
+            let mut extrema = Vec::new();
+            let mut extent = SIZE;
+            loop {
+                extent = (extent + 1) / 2;
+                extrema.push((extent, texture(&gl, extent, None)?));
+                if extent == 1 {
+                    break;
+                }
+            }
             let quad = mesh(&gl, &quad(false))?;
             let plane = mesh(&gl, &self::quad(true))?;
             let sphere = mesh(&gl, &sphere())?;
@@ -208,6 +218,7 @@ impl Pipeline {
                 transparent,
                 white,
                 scratch,
+                extrema,
                 view,
                 quad,
                 plane,
@@ -560,6 +571,59 @@ impl Pipeline {
             )
         };
         match pass.kind.as_str() {
+            "auto_levels" | "min_max" => {
+                let auto = pass.kind == "auto_levels";
+                let source = input("in");
+                let stats = if pass.inputs.contains_key("in") {
+                    self.reduce_extrema(source)?
+                } else {
+                    empty
+                };
+                draw(
+                    dest,
+                    40,
+                    if auto {
+                        4
+                    } else if pass.output == "max" {
+                        3
+                    } else {
+                        2
+                    },
+                    z,
+                    z,
+                    [source, stats, empty],
+                    false,
+                )
+            }
+            "mask_distance" | "bevel" => {
+                let field = self.mask_distance(input("in"), n("threshold"))?;
+                if pass.kind == "mask_distance" {
+                    draw(
+                        dest,
+                        41,
+                        2,
+                        [n("radius"), 0.0, 0.0, 0.0],
+                        z,
+                        [field, empty, empty],
+                        false,
+                    )
+                } else {
+                    draw(
+                        dest,
+                        41,
+                        if pass.output == "normal" { 4 } else { 3 },
+                        [
+                            n("width"),
+                            n("strength"),
+                            choice("profile") as f32,
+                            choice("format") as f32,
+                        ],
+                        z,
+                        [field, input("curve"), empty],
+                        pass.inputs.contains_key("curve"),
+                    )
+                }
+            }
             "highpass" => {
                 let radius = n("radius");
                 let source = input("in");
@@ -668,8 +732,13 @@ impl Pipeline {
                     n("gamma"),
                     n("output_black"),
                 ],
-                [n("output_white"), 0.0, 0.0, 0.0],
-                [input("in"), empty, empty],
+                [
+                    n("output_white"),
+                    f32::from(pass.inputs.contains_key("black_map")),
+                    f32::from(pass.inputs.contains_key("white_map")),
+                    0.0,
+                ],
+                [input("in"), input("black_map"), input("white_map")],
                 false,
             ),
             "hsl" => draw(
@@ -1414,6 +1483,81 @@ impl Pipeline {
                 Ok(())
             }
             _ => draw(dest, 8, 0, z, z, blank, false),
+        }
+    }
+
+    fn reduce_extrema(&self, source: NativeTexture) -> Result<NativeTexture, String> {
+        let zero = [0.0; 4];
+        let mut input = source;
+        let result = self
+            .extrema
+            .iter()
+            .enumerate()
+            .try_for_each(|(i, (size, dest))| {
+                unsafe {
+                    self.gl.viewport(0, 0, *size, *size);
+                    self.draw_node(
+                        dest.name,
+                        40,
+                        i32::from(i != 0),
+                        zero,
+                        zero,
+                        &[input],
+                        false,
+                    )?;
+                }
+                input = dest.name;
+                Ok::<_, String>(())
+            });
+        unsafe { self.gl.viewport(0, 0, SIZE, SIZE) };
+        result?;
+        Ok(input)
+    }
+
+    fn mask_distance(
+        &self,
+        source: NativeTexture,
+        threshold: f32,
+    ) -> Result<NativeTexture, String> {
+        let zero = [0.0; 4];
+        let mut index = 0;
+        unsafe {
+            self.draw_node(
+                self.scratch[0].name,
+                41,
+                0,
+                [threshold, 0.0, 0.0, 0.0],
+                zero,
+                &[source],
+                false,
+            )?;
+            let mut jump = SIZE / 2;
+            while jump > 0 {
+                let dest = index ^ 1;
+                self.draw_node(
+                    self.scratch[dest].name,
+                    41,
+                    1,
+                    [jump as f32, 0.0, 0.0, 0.0],
+                    zero,
+                    &[self.scratch[index].name],
+                    false,
+                )?;
+                index = dest;
+                jump /= 2;
+            }
+            // An additional unit jump refines boundaries left by the coarse jumps.
+            let dest = index ^ 1;
+            self.draw_node(
+                self.scratch[dest].name,
+                41,
+                1,
+                [1.0, 0.0, 0.0, 0.0],
+                zero,
+                &[self.scratch[index].name],
+                false,
+            )?;
+            Ok(self.scratch[dest].name)
         }
     }
 

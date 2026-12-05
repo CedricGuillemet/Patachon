@@ -2,11 +2,11 @@
 
 [All built-in nodes](index.md) · [Filters](category-filters.md)
 
-Remap each linear RGB channel through input endpoints, gamma, and output endpoints. Preserves alpha.
+Remap each linear RGB channel through input endpoints, gamma, and output endpoints. Connected input endpoint maps override the corresponding controls. Preserves alpha.
 
 ![Levels node](images/levels.png)
 
-**Type:** `levels`. **Inputs:** `in`. **Output:** `out`.
+**Type:** `levels`. **Inputs:** `in`, `black_map`, `white_map`. **Output:** `out`.
 
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |

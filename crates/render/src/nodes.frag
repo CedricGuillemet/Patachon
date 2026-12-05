@@ -188,8 +188,10 @@ vec3 hsl_rgb(vec3 hsl) {
 vec4 tonal_adjust() {
     vec4 src=texture(a,uv);
     if (mode==0) {
-        float span=p.y-p.x;
-        vec3 t=abs(span)<0.000001 ? step(vec3(p.x),src.rgb) : clamp((src.rgb-p.x)/span,0.0,1.0);
+        float low=q.y>0.5 ? scalar_sample(b) : p.x;
+        float high=q.z>0.5 ? scalar_sample(mask_tex) : p.y;
+        float span=high-low;
+        vec3 t=abs(span)<0.000001 ? step(vec3(low),src.rgb) : clamp((src.rgb-low)/span,0.0,1.0);
         return vec4(mix(vec3(p.w),vec3(q.x),pow(t,vec3(1.0/p.z))),src.a);
     }
     if (mode==1 || mode==2) {
@@ -331,8 +333,90 @@ vec4 directional_warp() {
     }
     return mode==0 ? straight_average(sum,total) : result;
 }
+vec4 texture_extrema() {
+    if (mode<=1) {
+        ivec2 point=ivec2(gl_FragCoord.xy)*2, limit=textureSize(a,0);
+        vec2 result=vec2(1,0);
+        for (int y=0;y<2;++y) for (int x=0;x<2;++x) {
+            ivec2 tap=point+ivec2(x,y);
+            if (any(greaterThanEqual(tap,limit))) continue;
+            vec4 value=texelFetch(a,tap,0);
+            vec2 interval=value.rg;
+            if (mode==0) {
+                if (value.a<=0.0) continue;
+                interval=vec2(clamp(luminance(value.rgb),0.0,1.0));
+            }
+            result=vec2(min(result.x,interval.x),max(result.y,interval.y));
+        }
+        return vec4(result,0,1);
+    }
+    vec2 interval=texelFetch(b,ivec2(0),0).rg;
+    if (mode<=3) {
+        float endpoint=interval.x>interval.y ? 0.0 : (mode==2 ? interval.x : interval.y);
+        return vec4(vec3(endpoint),1);
+    }
+    vec4 src=texture(a,uv);
+    float span=interval.y-interval.x;
+    if (span<=0.000001 || src.a<=0.0) return src;
+    return vec4(vec3(clamp((luminance(src.rgb)-interval.x)/span,0.0,1.0)),src.a);
+}
+float distance_sq(vec2 seed, vec2 at) {
+    if (seed.x<0.0) return 1e10;
+    vec2 d=seed-at;
+    return dot(d,d);
+}
+float signed_distance_at(ivec2 at) {
+    vec4 seeds=texelFetch(a,clamp(at,ivec2(0),textureSize(a,0)-1),0);
+    vec2 point=vec2(clamp(at,ivec2(0),textureSize(a,0)-1));
+    bool inside=all(equal(seeds.xy,point));
+    float dist=sqrt(distance_sq(inside ? seeds.zw : seeds.xy,point))-0.5;
+    return inside ? dist : -dist;
+}
+float bevel_height(ivec2 at) {
+    float sd=signed_distance_at(at);
+    if (abs(p.x)<0.000001) return step(0.0,sd);
+    float height=p.x>0.0 ? sd/p.x : 1.0-sd/p.x;
+    height=clamp(height,0.0,1.0);
+    if (has_mask!=0) {
+        float width=float(textureSize(b,0).x);
+        return map_at(b,vec2((height*(width-1.0)+0.5)/width,0.5));
+    }
+    return p.z>0.5 ? smoothstep(0.0,1.0,height) : height;
+}
+vec4 mask_distance_field() {
+    ivec2 at=ivec2(gl_FragCoord.xy);
+    vec2 point=vec2(at), missing=vec2(-1);
+    if (mode==0) {
+        return map_at(a,uv)>=p.x ? vec4(point,missing) : vec4(missing,point);
+    }
+    if (mode==1) {
+        vec4 nearest=texelFetch(a,at,0);
+        vec2 best=vec2(distance_sq(nearest.xy,point),distance_sq(nearest.zw,point));
+        ivec2 limit=textureSize(a,0);
+        for (int y=-1;y<=1;++y) for (int x=-1;x<=1;++x) {
+            if (x==0 && y==0) continue;
+            ivec2 tap=at+ivec2(x,y)*int(p.x);
+            if (any(lessThan(tap,ivec2(0))) || any(greaterThanEqual(tap,limit))) continue;
+            vec4 candidate=texelFetch(a,tap,0);
+            float da=distance_sq(candidate.xy,point), db=distance_sq(candidate.zw,point);
+            if (da<best.x) { nearest.xy=candidate.xy; best.x=da; }
+            if (db<best.y) { nearest.zw=candidate.zw; best.y=db; }
+        }
+        return nearest;
+    }
+    if (mode==2) return vec4(vec3(clamp(0.5+signed_distance_at(at)/(2.0*p.x),0.0,1.0)),1);
+    if (mode==3) return vec4(vec3(bevel_height(at)),1);
+    ivec2 dx=ivec2(1,0), dy=ivec2(0,1);
+    vec2 gradient=vec2(bevel_height(at+dx)-bevel_height(at-dx),bevel_height(at+dy)-bevel_height(at-dy))*0.5;
+    vec3 n=normalize(vec3(-p.y*gradient*vec2(1.0,p.w>0.5 ? -1.0 : 1.0),1.0));
+    return vec4(0.5+n*0.5,1);
+}
 void main() {
-    if (op==35) {
+    if (op==40) {
+        color=texture_extrema();
+    } else if (op==41) {
+        color=mask_distance_field();
+    } else if (op==35) {
         vec4 src=texture(a,uv);
         vec3 detail=src.rgb-texture(b,uv).rgb;
         float lum=luminance(detail);

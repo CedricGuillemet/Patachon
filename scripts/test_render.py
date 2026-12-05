@@ -196,6 +196,50 @@ def library_regression():
     graph.set_parameter(warp, "trail_mode", "Max")
     near(warp, (176, 176, 176, 255))
 
+    signal = add("glsl", source=(
+        "vec4 material(vec2 uv){ivec2 p=ivec2(uv*256);"
+        "if(p==ivec2(31,163))return vec4(vec3(0.25),1);"
+        "if(p==ivec2(202,13))return vec4(vec3(0.75),0.5);"
+        "if(p.x<2)return vec4(1,1,1,0);return vec4(vec3(0.5),1);}"
+    ))
+    auto = add("auto_levels")
+    extrema = add("min_max")
+    manual = add("levels")
+    for node in (auto, extrema, manual):
+        graph.connect(signal, node, "in")
+    graph.connect(extrema, manual, "black_map", "min")
+    graph.connect(extrema, manual, "white_map", "max")
+    near(extrema, (64, 64, 64, 255))
+    assert graph.node_png(manual) == graph.node_png(auto)
+    adjusted = render(auto)
+    assert adjusted.getpixel((31, 92)) == (0, 0, 0, 255)
+    assert adjusted.getpixel((202, 242)) == (255, 255, 255, 128)
+    assert adjusted.getpixel((0, 80)) == (255, 255, 255, 0)
+    near(auto, (128, 128, 128, 255))
+    graph.connect(warm, auto, "in")
+    near(auto, pixel(warm))
+
+    box = add("glsl", source=(
+        "vec4 material(vec2 uv){vec2 p=step(abs(uv-0.5),vec2(0.25));"
+        "return vec4(vec3(p.x*p.y),1);}"
+    ))
+    distance = add("mask_distance", radius=8)
+    bevel = add("bevel", width=8, profile="Linear")
+    normal_out = add("invert", amount=0)
+    graph.connect(box, distance, "in")
+    graph.connect(box, bevel, "in")
+    graph.connect(bevel, normal_out, "in", "normal")
+    edt = render(distance)
+    for x, expected in ((40, 0), (63, 120), (64, 135), (71, 247), (80, 255)):
+        assert abs(edt.getpixel((x, 128))[0]-expected) <= 1, (x, edt.getpixel((x, 128)))
+    assert abs(render(bevel).getpixel((67, 128))[0]-112) <= 1
+    nx, ny, nz, alpha = render(normal_out).getpixel((67, 128))
+    assert 82 <= nx <= 84 and 127 <= ny <= 128 and nz >= 246 and alpha == 255
+    graph.set_parameter(bevel, "format", "DirectX")
+    assert render(normal_out).getpixel((128, 67))[1] < 128
+    graph.set_parameter(bevel, "width", -8)
+    assert abs(render(bevel).getpixel((60, 128))[0]-143) <= 1
+
     swatch = add("solid", color=[0.125, 0.5, 0.875, 0.5])
     clamp = add("clamp", minimum=0.75, maximum=0.25)
     power = add("pow", exponent=2)
