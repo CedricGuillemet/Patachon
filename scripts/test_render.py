@@ -733,6 +733,33 @@ def library_regression():
     graph.connect(quarter, curvature_mask, "mask")
     near(curvature_mask, (16, 16, 16, 255), (192, 128))
 
+    baked_ao = add("glsl", source=(
+        "vec4 material(vec2 uv){return vec4(vec3(uv.x<0.25 ? 0.0 : 0.5),1);}"
+    ))
+    baked_normal = add("glsl", source=(
+        "vec4 material(vec2 uv){return vec4(0.5,uv.x<0.5 ? 1.0 : 0.0,0.5,1);}"
+    ))
+    deposition = add("deposition_mask", occlusion=1, breakup=0)
+    graph.connect(baked_ao, deposition, "ao")
+    near(deposition, (0, 0, 0, 255))
+    graph.connect(curvature_input, deposition, "curvature")
+    near(deposition, (255, 255, 255, 255), (32, 128))
+    near(deposition, (128, 128, 128, 255), (96, 128))
+    near(deposition, (0, 0, 0, 255), (192, 128))
+    graph.set_parameter(deposition, "profile", "Upward dust")
+    near(deposition, (0, 0, 0, 255))
+    graph.connect(baked_normal, deposition, "normal")
+    near(deposition, (255, 255, 255, 255), (32, 128))
+    near(deposition, (128, 128, 128, 255), (96, 128))
+    near(deposition, (0, 0, 0, 255), (192, 128))
+    graph.set_parameter(deposition, "occlusion", 0)
+    near(deposition, (255, 255, 255, 255), (96, 128))
+    graph.set_parameter(deposition, "breakup", 1)
+    graph.connect(quarter, deposition, "variation")
+    near(deposition, (64, 64, 64, 255), (96, 128))
+    graph.connect(quarter, deposition, "mask")
+    near(deposition, (16, 16, 16, 255), (96, 128))
+
     volume_noise = add("volume_noise", scale=6, octaves=1, seed=17)
     perlin = graph.node_png(volume_noise)
     graph.set_parameter(volume_noise, "gain", 0)

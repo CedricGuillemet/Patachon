@@ -1507,6 +1507,22 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "deposition_mask",
+        title: "Dirt and Dust Mask",
+        category: "Material",
+        inputs: &["ao", "curvature", "normal", "variation", "mask"],
+        fields: &[
+            ("profile", "Profile", C(0, &["Crease dirt", "Upward dust"])),
+            ("level", "Level", N(1.0, 0.0, 1.0)),
+            ("threshold", "Threshold", N(0.0, 0.0, 1.0)),
+            ("occlusion", "Occlusion influence", N(0.7, 0.0, 1.0)),
+            ("shape", "Curvature or facing influence", N(1.0, 0.0, 1.0)),
+            ("breakup", "Breakup", N(0.35, 0.0, 1.0)),
+            ("scale", "Noise scale", N(24.0, 2.0, 128.0)),
+            ("seed", "Noise seed", N(0.0, 0.0, 65535.0)),
+        ],
+    },
+    NodeSpec {
         kind: "curvature_mask",
         title: "Curvature Mask",
         category: "Material",
@@ -2283,6 +2299,9 @@ impl NodeSpec {
             }
             "material_selector" => {
                 "Make a union mask for up to four colors in a material ID map. The graph texels are read without interpolation, but upstream resampling cannot be undone."
+            }
+            "deposition_mask" => {
+                "Build a dirt mask from ambient occlusion and signed curvature, or a dust mask from ambient occlusion and +Y-facing world normals. White AO means unoccluded; neutral gray curvature is flat. Supply AO and the profile's geometry map."
             }
             "curvature_mask" => {
                 "Select convex edges for wear or concave creases for dirt from a signed grayscale curvature map. Neutral gray is flat. Optionally break up the selection with tileable noise or a custom variation map."
@@ -3145,8 +3164,28 @@ impl NodeSpec {
             ("curvature_mask", "breakup") => {
                 "How strongly the custom variation input or internal noise reduces the selected mask."
             }
-            ("curvature_mask", "scale") => "Number of internal noise cells per tile edge.",
-            ("curvature_mask", "seed") => "Integer seed for the internal noise.",
+            ("curvature_mask" | "deposition_mask", "scale") => {
+                "Number of internal noise cells per tile edge."
+            }
+            ("curvature_mask" | "deposition_mask", "seed") => {
+                "Integer seed for the internal noise."
+            }
+            ("deposition_mask", "profile") => {
+                "Use signed curvature for dirt or an encoded world-space normal for dust."
+            }
+            ("deposition_mask", "level") => "Maximum strength of the output mask.",
+            ("deposition_mask", "threshold") => {
+                "Discard weaker deposition and rescale the remaining mask."
+            }
+            ("deposition_mask", "occlusion") => {
+                "How strongly the mask favors dark ambient occlusion."
+            }
+            ("deposition_mask", "shape") => {
+                "Strength of concave accumulation and convex rejection for dirt, or upward orientation for dust."
+            }
+            ("deposition_mask", "breakup") => {
+                "How strongly the optional variation map or internal noise reduces deposition."
+            }
             ("normal_light", "azimuth") => {
                 "Direction in the XZ plane; zero faces +Z, 90 degrees faces +X."
             }

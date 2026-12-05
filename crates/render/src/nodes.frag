@@ -1563,6 +1563,9 @@ float curvature_band(float magnitude, float threshold, float feather) {
     float upper=min(threshold+feather,1.0);
     return upper>threshold ? smoothstep(threshold,upper,magnitude) : step(threshold,magnitude);
 }
+float deposition_noise() {
+    return 0.65*periodic_noise(uv*p.x,p.x,0)+0.35*periodic_noise(uv*(p.x*3.0),p.x*3.0,0);
+}
 float curvature_mask() {
     vec4 curvature=texture(a,uv);
     if (curvature.a<=0.0) return 0.0;
@@ -1570,11 +1573,32 @@ float curvature_mask() {
     float value=max(p.z*curvature_band(bend,p.w,q.x),
         q.y*curvature_band(-bend,q.z,surface[0].x));
     if (surface[0].y>0.0 && value>0.0) {
-        float variation=surface[0].z>0.5 ? map_at(b,uv)
-            : 0.65*periodic_noise(uv*p.x,p.x,0)+0.35*periodic_noise(uv*(p.x*3.0),p.x*3.0,0);
+        float variation=surface[0].z>0.5 ? map_at(b,uv) : deposition_noise();
         value*=mix(1.0,variation,surface[0].y);
     }
     return value*curvature.a*(has_mask!=0 ? map_at(mask_tex,uv) : 1.0);
+}
+float deposition_mask() {
+    vec4 ao=texture(a,uv);
+    vec4 geometry=mode==0 ? texture(b,uv) : texture(mask_tex,uv);
+    float coverage=min(ao.a,geometry.a);
+    if (coverage<=0.0) return 0.0;
+    float occlusion=1.0-clamp(luminance(ao.rgb),0.0,1.0);
+    float value;
+    if (mode==0) {
+        float bend=2.0*clamp(luminance(geometry.rgb),0.0,1.0)-1.0;
+        value=max(occlusion*q.y,max(-bend,0.0)*q.z)*(1.0-max(bend,0.0)*q.z);
+    } else {
+        float up=max(normal_or(geometry.rgb*2.0-1.0,vec3(0)).y,0.0);
+        value=mix(1.0,up,q.z)*mix(1.0,occlusion,q.y);
+    }
+    value=clamp((value-q.x)/max(1.0-q.x,0.00001),0.0,1.0);
+    if (value<=0.0) return 0.0;
+    if (p.z>0.0) {
+        float variation=q.w>0.5 ? map_at(opacity_tex,uv) : deposition_noise();
+        value*=mix(1.0,variation,p.z);
+    }
+    return value*p.w*coverage*(has_mask!=0 ? map_at(emission_tex,uv) : 1.0);
 }
 void main() {
     if (op==52) {
@@ -1668,6 +1692,8 @@ void main() {
         color=fxaa();
     } else if (op==84) {
         color=vec4(vec3(curvature_mask()),1);
+    } else if (op==85) {
+        color=vec4(vec3(deposition_mask()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -60,9 +60,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Texture generators | 4 | 50 | 82 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 9 | 25 | 0 | 34 |
-| Mesh based generators | 0 | 8 | 28 | 0 | 36 |
+| Mesh based generators | 0 | 10 | 26 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **168** | **154** | **19** | **348** |
+| **Total** | **7** | **170** | **152** | **19** | **348** |
 
 ## Texture generators
 
@@ -453,9 +453,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | --- | --- |
 | [Bottom To Top](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/bottom-to-top) | Now (pass) | [Position Falloff](nodes/position_falloff.md) thresholds or fades on a chosen baked XYZ component, with a variation texture and coverage mask. |
 | [Cloth Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/cloth-wear) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
-| [Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dirt) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
+| [Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dirt) | Now (pass) | Dirt and Dust Mask combines baked AO and signed curvature to collect dirt in recesses and reject raised edges. Use a separate Triplanar Projection for custom grunge mapping if needed. |
 | [Dripping Rust](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dripping-rust) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
-| [Dust](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dust) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
+| [Dust](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dust) | Now (pass) | Dirt and Dust Mask favors baked AO recesses facing world +Y, with original noise, custom breakup and optional coverage masking. |
 | [Edge Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-blur) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
 | [Edge Damages](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-damages) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
 | [Edge Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-dirt) | Now (pass) | Curvature Mask selects creases from signed curvature and supports both an optional coverage mask and a custom variation map in place of internal noise. |

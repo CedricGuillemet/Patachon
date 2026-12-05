@@ -2203,6 +2203,33 @@ impl Pipeline {
                     false,
                 )
             }
+            "deposition_mask" => unsafe {
+                self.draw_node(
+                    dest,
+                    85,
+                    choice("profile"),
+                    [
+                        n("scale").round(),
+                        n("seed").round(),
+                        n("breakup"),
+                        n("level"),
+                    ],
+                    [
+                        n("threshold"),
+                        n("occlusion"),
+                        n("shape"),
+                        f32::from(pass.inputs.contains_key("variation")),
+                    ],
+                    &[
+                        input("ao"),
+                        input("curvature"),
+                        input("normal"),
+                        input("variation"),
+                        input("mask"),
+                    ],
+                    pass.inputs.contains_key("mask"),
+                )
+            },
             "curvature_mask" => {
                 surface_params(&[[
                     n("concave_softness"),

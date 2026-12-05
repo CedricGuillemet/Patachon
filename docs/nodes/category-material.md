@@ -8,6 +8,7 @@
 - [Curvature Mask](curvature_mask.md) — [example JSON](../examples/curvature_mask.json) · [node](images/curvature_mask.png) · [graph](images/curvature_mask-graph.png) · [output](images/curvature_mask-output.png)
 - [Curvature Smooth](curvature_smooth.md) — [example JSON](../examples/curvature_smooth.json) · [node](images/curvature_smooth.png) · [graph](images/curvature_smooth-graph.png) · [output](images/curvature_smooth-output.png)
 - [Dielectric F0](dielectric_f0.md) — [example JSON](../examples/dielectric_f0.json) · [node](images/dielectric_f0.png) · [graph](images/dielectric_f0-graph.png) · [output](images/dielectric_f0-output.png)
+- [Dirt and Dust Mask](deposition_mask.md) — [example JSON](../examples/deposition_mask.json) · [node](images/deposition_mask.png) · [graph](images/deposition_mask-graph.png) · [output](images/deposition_mask-output.png)
 - [Facing Normal](normal_facing.md) — [example JSON](../examples/normal_facing.json) · [node](images/normal_facing.png) · [graph](images/normal_facing-graph.png) · [output](images/normal_facing-output.png)
 - [Height Blend](height_blend.md) — [example JSON](../examples/height_blend.json) · [node](images/height_blend.png) · [graph](images/height_blend-graph.png) · [output](images/height_blend-output.png)
 - [Height Normal Blend](height_normal_blend.md) — [example JSON](../examples/height_normal_blend.json) · [node](images/height_normal_blend.png) · [graph](images/height_normal_blend-graph.png) · [output](images/height_normal_blend-output.png)

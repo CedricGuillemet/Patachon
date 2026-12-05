@@ -74,6 +74,9 @@ LIBRARY_EXAMPLES = {
     )}), {"count": 2}),
     "position_falloff": (HEMISPHERE_POSITION, {"level": 0.62, "strength": 0.2}),
     "curvature_mask": (None, {"breakup": 0.85, "concave": 0.5, "scale": 21, "seed": 57}),
+    "deposition_mask": (None, {
+        "profile": "Upward dust", "threshold": 0.065, "breakup": 0.7, "scale": 36, "seed": 17,
+    }),
     "normal_light": (HEMISPHERE_NORMAL, {"azimuth": -45, "elevation": 25, "focus": 3}),
     "normal_rotate": (None, {"angle": 60}),
     "normal_transform": (None, {"angle": 22, "scale_x": 0.75, "scale_y": 1.14}),
@@ -368,7 +371,16 @@ def library_example(kind, add, connect):
                      "material_transform": "base_color", "dielectric_f0": "ior_map",
                      "albedo_check": "base_color"}.get(kind, "in")
     inputs = [(upstream_port, *upstream)] if upstream else []
-    if kind == "switch":
+    if kind == "deposition_mask":
+        inputs.extend([
+            ("normal", *HEMISPHERE_NORMAL),
+            ("ao", "glsl", {"source": (
+                "vec4 material(vec2 uv) { vec2 d=uv-0.5; "
+                "float recess=1.0-smoothstep(0.025,0.11,abs(d.x+0.18*sin(14.0*d.y))); "
+                "return vec4(vec3(0.92-0.86*recess),1); }"
+            )}),
+        ])
+    elif kind == "switch":
         inputs.extend([("a", "noise", {"noise": "Perlin"}), ("b", "brick", {})])
     elif kind == "mapped_rotation":
         inputs.append(("rotation", "radial_gradient", {"radius": 0.71}))
