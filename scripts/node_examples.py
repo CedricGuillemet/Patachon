@@ -70,6 +70,7 @@ LIBRARY_EXAMPLES = {
         "color_b": [0.85, 0.7, 0.31, 1],
     }), {"angle": 24, "scale_x": 0.62, "scale_y": 0.78, "boundary": "Repeat"}),
     "dielectric_f0": (("linear_gradient", {"angle": 38}), {}),
+    "metal_reflectance": (None, {"metal": "Gold"}),
     "spec_gloss": (("checker", {
         "color_a": [0.88, 0.48, 0.23, 1], "color_b": [0.12, 0.47, 0.64, 1],
     }), {"dielectric_f0": 0.07}),

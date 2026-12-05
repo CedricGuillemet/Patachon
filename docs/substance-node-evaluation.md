@@ -59,10 +59,10 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Texture generators | 4 | 54 | 78 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
-| Material filters | 0 | 13 | 21 | 0 | 34 |
+| Material filters | 0 | 14 | 20 | 0 | 34 |
 | Mesh based generators | 0 | 12 | 24 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **180** | **142** | **19** | **348** |
+| **Total** | **7** | **181** | **141** | **19** | **348** |
 
 ## Texture generators
 
@@ -422,7 +422,7 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [PBR Albedo Safe Color](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-albedo-safe-color) | Now (pass) | [PBR Albedo Check](nodes/albedo_check.md) optionally corrects values using adjustable linear luminance or peak metal reflectance ranges. These are heuristics, not standards compliance. |
 | [PBR BaseColor / Metallic Validate](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-basecolor-metallic-validate) | Now (pass) | [PBR Albedo Check](nodes/albedo_check.md) also emits a diagnostic color map and a separately routable invalid mask; metalness of at least 0.5 selects the metallic policy. |
 | [PBR Dielectric F0](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-dielectric-f0) | Now (pass) | [Dielectric F0](nodes/dielectric_f0.md) computes linear Fresnel reflectance from the incident and transmitted IOR, with representative presets and optional IOR map. |
-| [PBR Metal Reflectance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-metal-reflectance) | Later | Use original physical conversion or independently sourced optical constants with documented working space. |
+| [PBR Metal Reflectance](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-metal-reflectance) | Now (pass) | Metal Reflectance supplies seven linear RGB swatches from independently published Filament values. It does not include nickel or cobalt and is not an exact match for Adobe's swatches. |
 | [PBR Render](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-render) | Later | An in-graph texture renderer: requires material channels, HDR environment sampling and a GPU render-to-texture pass. |
 | [PBR Render Mapping](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/material-filters/pbr-utilities/pbr-render-mapping) | Later | Requires `PBR Render` UV output and a mapping pass that preserves the selected channel's meaning. |
 

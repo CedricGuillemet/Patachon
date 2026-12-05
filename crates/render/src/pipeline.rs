@@ -2228,6 +2228,19 @@ impl Pipeline {
                     )
                 }
             }
+            "metal_reflectance" => {
+                let encoded: [u8; 3] = match choice("metal") {
+                    1 => [250, 249, 245],
+                    2 => [244, 245, 245],
+                    3 => [192, 189, 186],
+                    4 => [251, 216, 184],
+                    5 => [206, 200, 194],
+                    6 => [214, 209, 200],
+                    _ => [255, 220, 157],
+                };
+                let [r, g, b] = encoded.map(|v| ((f32::from(v) / 255.0 + 0.055) / 1.055).powf(2.4));
+                draw(dest, 2, 0, [r, g, b, 1.0], z, blank, false)
+            }
             "spec_gloss" => {
                 let mode = match pass.output {
                     "specular" => 1,

@@ -57,6 +57,9 @@ def mcp_example(client, kind, path, output):
         elif kind == "blackbody":
             red, green, blue, alpha = bounds
             assert red == alpha == (255, 255) and red[0] > green[0] > blue[0], kind
+        elif kind == "metal_reflectance":
+            assert all(lo == hi and abs(lo - expect) <= 1
+                       for (lo, hi), expect in zip(bounds, (255, 183, 86, 255))), kind
         else:
             assert any(lo != hi for lo, hi in bounds[:3]), kind
     output.write_bytes(data)

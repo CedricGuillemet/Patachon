@@ -1214,6 +1214,13 @@ def library_regression():
     near(conversion, (204, 102, 51, 128))
     near(probe, (128, 128, 128, 128))
 
+    metal = add("metal_reflectance")
+    near(metal, (255, 183, 86, 255))
+    graph.set_parameter(metal, "metal", "Silver")
+    near(metal, (244, 242, 233, 255))
+    graph.set_parameter(metal, "metal", "Iron")
+    near(metal, (134, 130, 125, 255))
+
     f0 = add("dielectric_f0")
     near(f0, (10, 10, 10, 255))
     graph.set_parameter(f0, "preset", "Water")

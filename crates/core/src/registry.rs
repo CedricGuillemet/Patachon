@@ -1508,6 +1508,22 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "metal_reflectance",
+        title: "Metal Reflectance",
+        category: "Material",
+        inputs: &[],
+        fields: &[(
+            "metal",
+            "Metal",
+            C(
+                0,
+                &[
+                    "Gold", "Silver", "Aluminum", "Iron", "Copper", "Titanium", "Platinum",
+                ],
+            ),
+        )],
+    },
+    NodeSpec {
         kind: "spec_gloss",
         title: "Specular / Glossiness",
         category: "Material",
@@ -2355,6 +2371,9 @@ impl NodeSpec {
             }
             "material_transform" => {
                 "Apply one UV transform to every material map, including adjusting the tangent-space normal for rotation and scale. Unconnected channels use Material Channels defaults."
+            }
+            "metal_reflectance" => {
+                "Return a linear RGB normal-incidence reflectance swatch for a selected metal. Use it for base color at full metalness, or for specular color in a specular/glossiness material."
             }
             "spec_gloss" => {
                 "Convert linear metalness/roughness textures to diffuse, specular and glossiness outputs. The packed spec_gloss port stores specular in RGB and glossiness in alpha, not opacity."
@@ -3234,6 +3253,9 @@ impl NodeSpec {
             }
             ("material_selector", "fade") => {
                 "Additional RGB distance over which to fade a near match to zero."
+            }
+            ("metal_reflectance", "metal") => {
+                "Choose an approximate pure-metal reflectance swatch based on the Filament metallic samples."
             }
             ("spec_gloss", "base_color" | "metalness" | "roughness" | "dielectric_f0") => {
                 "Uniform fallback when the corresponding input map is disconnected."

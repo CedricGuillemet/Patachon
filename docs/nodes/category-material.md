@@ -17,6 +17,7 @@
 - [Material Channels](material_channels.md) — [example JSON](../examples/material_channels.json) · [node](images/material_channels.png) · [graph](images/material_channels-graph.png) · [output](images/material_channels-output.png)
 - [Material Selector](material_selector.md) — [example JSON](../examples/material_selector.json) · [node](images/material_selector.png) · [graph](images/material_selector-graph.png) · [output](images/material_selector-output.png)
 - [Material Transform](material_transform.md) — [example JSON](../examples/material_transform.json) · [node](images/material_transform.png) · [graph](images/material_transform-graph.png) · [output](images/material_transform-output.png)
+- [Metal Reflectance](metal_reflectance.md) — [example JSON](../examples/metal_reflectance.json) · [node](images/metal_reflectance.png) · [graph](images/metal_reflectance-graph.png) · [output](images/metal_reflectance-output.png)
 - [Normal Adjust](normal_adjust.md) — [example JSON](../examples/normal_adjust.json) · [node](images/normal_adjust.png) · [graph](images/normal_adjust-graph.png) · [output](images/normal_adjust-output.png)
 - [Normal Combine](normal_combine.md) — [example JSON](../examples/normal_combine.json) · [node](images/normal_combine.png) · [graph](images/normal_combine-graph.png) · [output](images/normal_combine-output.png)
 - [Normal Sobel](normal_sobel.md) — [example JSON](../examples/normal_sobel.json) · [node](images/normal_sobel.png) · [graph](images/normal_sobel-graph.png) · [output](images/normal_sobel-output.png)
