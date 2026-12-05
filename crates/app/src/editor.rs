@@ -4,7 +4,8 @@ use dear_imgui_rs::{
 };
 use patachon_core::options::PreviewMesh;
 use patachon_core::{
-    Address, Evaluation, Field, History, Id, Material, NODES, Port, Revision, layer_index, spec,
+    Address, Evaluation, Field, History, Id, Material, NODES, Port, QUAD_CORNERS, Revision,
+    layer_index, spec,
 };
 use patachon_graph::{Action, Canvas, GraphEditor};
 use patachon_render::{Diagnostic, Mesh, Preview};
@@ -2001,7 +2002,7 @@ impl Editor {
         if !editable
             || !matches!(
                 node.kind.as_str(),
-                "shape" | "transform" | "rectangle" | "sphere"
+                "shape" | "transform" | "rectangle" | "sphere" | "quad_transform"
             )
         {
             return;
@@ -2018,9 +2019,13 @@ impl Editor {
                 .map_or(default, |v| v as f32)
         };
         let transform = node.kind == "transform";
+        let quad = node.kind == "quad_transform";
         let origin = if transform { 0.5 } else { 0.0 };
-        let x = number("x") + origin;
-        let y = number("y") + origin;
+        let (x, y) = if quad {
+            (0.0, 0.0)
+        } else {
+            (number("x") + origin, number("y") + origin)
+        };
         let (s, c) = if transform {
             number("angle").to_radians().sin_cos()
         } else {
@@ -2032,29 +2037,42 @@ impl Editor {
                 start[1] + ((1.0 - y) * size).clamp(0.0, size),
             ]
         };
-        let mut points = vec![(0, to_screen(x, y))];
-        if transform {
-            let rotated = |u, v| to_screen(x + c * u - s * v, y + s * u + c * v);
-            points.extend([
-                (1, rotated(0.22 * number("scale_x"), 0.0)),
-                (2, rotated(0.0, 0.22 * number("scale_y"))),
-                (3, rotated(0.15, 0.15)),
-            ]);
-        } else if node.kind != "sphere" {
-            let w = number("width") * 0.5;
-            let h = number("height") * 0.5;
-            points.extend([
-                (1, to_screen(x + w, y)),
-                (2, to_screen(x, y + h)),
-                (3, to_screen(x + w, y + h)),
-            ]);
+        let mut points = Vec::new();
+        if quad {
+            points.extend(
+                QUAD_CORNERS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &(x, y))| (i as u8, to_screen(number(x), number(y)))),
+            );
         } else {
-            points.push((1, to_screen(x + number("radius"), y)));
+            points.push((0, to_screen(x, y)));
+            if transform {
+                let rotated = |u, v| to_screen(x + c * u - s * v, y + s * u + c * v);
+                points.extend([
+                    (1, rotated(0.22 * number("scale_x"), 0.0)),
+                    (2, rotated(0.0, 0.22 * number("scale_y"))),
+                    (3, rotated(0.15, 0.15)),
+                ]);
+            } else if node.kind != "sphere" {
+                let w = number("width") * 0.5;
+                let h = number("height") * 0.5;
+                points.extend([
+                    (1, to_screen(x + w, y)),
+                    (2, to_screen(x, y + h)),
+                    (3, to_screen(x + w, y + h)),
+                ]);
+            } else {
+                points.push((1, to_screen(x + number("radius"), y)));
+            }
         }
         let mouse = ui.mouse_pos();
         let _clip = draw.push_clip_rect(outer, [outer[0] + frame, outer[1] + frame], true);
-        for &(handle, pos) in &points {
-            if handle != 0 {
+        for (i, &(handle, pos)) in points.iter().enumerate() {
+            if quad {
+                draw.add_line(points[(i + 1) % points.len()].1, pos, 0xCC49CFAF_u32)
+                    .build();
+            } else if handle != 0 {
                 draw.add_line(points[0].1, pos, 0xCC49CFAF_u32).build();
             }
             let color = if transform && handle == 3 {
@@ -2096,6 +2114,11 @@ impl Editor {
                     .and_then(|(g, _)| g.nodes.get_mut(&id))
                 {
                     match (*handle, node.kind.as_str()) {
+                        (corner, "quad_transform") => {
+                            let (x_key, y_key) = QUAD_CORNERS[usize::from(corner)];
+                            target.params.insert(x_key.into(), json!(u.clamp(0.0, 1.0)));
+                            target.params.insert(y_key.into(), json!(v.clamp(0.0, 1.0)));
+                        }
                         (0, _) => {
                             target
                                 .params

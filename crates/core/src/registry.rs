@@ -107,6 +107,12 @@ const LEGACY_NODES: &[NodeSpec] = &[
 ];
 
 pub const SHAPES: &[&str] = &["Disk", "Rectangle", "NGon", "Heart", "Diamond", "Capsule"];
+pub const QUAD_CORNERS: [(&str, &str); 4] = [
+    ("bl_x", "bl_y"),
+    ("br_x", "br_y"),
+    ("tr_x", "tr_y"),
+    ("tl_x", "tl_y"),
+];
 pub const NODES: &[NodeSpec] = &[
     NodeSpec {
         kind: "fractal_noise",
@@ -1148,6 +1154,50 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "polar_transform",
+        title: "Polar Transform",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            (
+                "mode",
+                "Direction",
+                C(0, &["Cartesian to polar", "Polar to Cartesian"]),
+            ),
+            ("angle", "Seam angle", N(0.0, -180.0, 180.0)),
+        ],
+    },
+    NodeSpec {
+        kind: "quad_transform",
+        title: "Quad Transform",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("bl_x", "Bottom left X", N(0.0, 0.0, 1.0)),
+            ("bl_y", "Bottom left Y", N(0.0, 0.0, 1.0)),
+            ("br_x", "Bottom right X", N(1.0, 0.0, 1.0)),
+            ("br_y", "Bottom right Y", N(0.0, 0.0, 1.0)),
+            ("tr_x", "Top right X", N(1.0, 0.0, 1.0)),
+            ("tr_y", "Top right Y", N(1.0, 0.0, 1.0)),
+            ("tl_x", "Top left X", N(0.0, 0.0, 1.0)),
+            ("tl_y", "Top left Y", N(1.0, 0.0, 1.0)),
+            ("filter", "Sampling", C(0, &["Bilinear", "Nearest"])),
+            ("background", "Background", Color([0.0, 0.0, 0.0, 0.0])),
+        ],
+    },
+    NodeSpec {
+        kind: "trapezoid_transform",
+        title: "Trapezoid Transform",
+        category: "Transforms",
+        inputs: &["in"],
+        fields: &[
+            ("top", "Top width", N(0.55, 0.01, 2.0)),
+            ("bottom", "Bottom width", N(1.0, 0.01, 2.0)),
+            ("filter", "Sampling", C(0, &["Bilinear", "Nearest"])),
+            ("background", "Background", Color([0.0, 0.0, 0.0, 0.0])),
+        ],
+    },
+    NodeSpec {
         kind: "swirl",
         title: "Swirl",
         category: "Transforms",
@@ -1575,6 +1625,15 @@ impl NodeSpec {
             "auto_crop" => {
                 "Find visible content on the GPU and center, fit, or stretch its bounds into the square graph output."
             }
+            "polar_transform" => {
+                "Map the central disk to angle (U) and radius (V), or wrap polar coordinates back into a disk."
+            }
+            "quad_transform" => {
+                "Project the image onto four editable convex corners. Degenerate, concave, or crossed corners show the background."
+            }
+            "trapezoid_transform" => {
+                "Project the image onto a centered trapezoid with independent top and bottom width."
+            }
             "swirl" => {
                 "Twist the input in a circular region. The rotation decreases smoothly to zero at the radius."
             }
@@ -1621,6 +1680,27 @@ impl NodeSpec {
             }
             ("region_coordinates", "mode") => {
                 "Choose local UV, normalized bounding size, center in red and green, or a grayscale gradient."
+            }
+            ("polar_transform", "mode") => {
+                "Angle increases counterclockwise; normalized radius 1 touches the edge of the output disk."
+            }
+            ("polar_transform", "angle") => {
+                "Counterclockwise direction for the angle seam, measured from the positive X axis."
+            }
+            ("quad_transform" | "trapezoid_transform", "filter") => {
+                "Bilinear smooths resampling; Nearest preserves discrete labels."
+            }
+            ("quad_transform" | "trapezoid_transform", "background") => {
+                "Fill color outside the projected image."
+            }
+            ("trapezoid_transform", "top" | "bottom") => {
+                "Width of the edge relative to the output canvas."
+            }
+            ("quad_transform", "bl_x" | "br_x" | "tr_x" | "tl_x") => {
+                "Horizontal corner position, increasing to the right."
+            }
+            ("quad_transform", "bl_y" | "br_y" | "tr_y" | "tl_y") => {
+                "Vertical corner position, increasing up."
             }
             ("vector_warp", "amount") => {
                 "UV displacement at full channel magnitude. Middle gray is neutral."

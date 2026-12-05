@@ -857,9 +857,11 @@ vec4 auto_crop() {
     if (p.x==1.0 || (p.x==0.0 && mode==2)) return texelFetch(a,ivec2(at),0);
     return texture(a,clamp(at,first+0.5,last+0.5)/extent);
 }
-vec4 sample_repeat(vec2 point) {
+vec4 sample_repeat(vec2 point, bool repeat_y) {
     ivec2 size=textureSize(a,0);
-    vec2 pixel=fract(point)*vec2(size)-0.5;
+    vec2 normalized=vec2(fract(point.x),repeat_y ? fract(point.y) :
+        clamp(point.y,0.5/float(size.y),1.0-0.5/float(size.y)));
+    vec2 pixel=normalized*vec2(size)-0.5;
     ivec2 low=(ivec2(floor(pixel))+size)%size, high=(low+1)%size;
     vec2 f=fract(pixel);
     vec4 lo=mix(texelFetch(a,low,0),texelFetch(a,ivec2(high.x,low.y),0),f.x);
@@ -880,7 +882,7 @@ vec4 uv_distortion() {
         if (mode==2 && (any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))))
             return vec4(0);
     }
-    return (mode==0 || mode==3) ? sample_repeat(point) : texture(a,point);
+    return (mode==0 || mode==3) ? sample_repeat(point,true) : texture(a,point);
 }
 void main() {
     if (op==52) {
@@ -903,6 +905,28 @@ void main() {
         color=auto_crop();
     } else if (op==59) {
         color=uv_distortion();
+    } else if (op==60) {
+        const float turn=6.28318530718;
+        if (mode==0) {
+            float angle=turn*(uv.x+p.x);
+            color=texture(a,0.5+0.5*uv.y*vec2(cos(angle),sin(angle)));
+        } else {
+            vec2 polar=(uv-0.5)*2.0;
+            float radius=length(polar);
+            float angle=radius>0.0 ? atan(polar.y,polar.x)/turn-p.x : 0.0;
+            color=radius>1.0 ? vec4(0) : sample_repeat(vec2(angle,radius),false);
+        }
+    } else if (op==61) {
+        vec3 h=mat3(surface[0].xyz,surface[1].xyz,surface[2].xyz)*vec3(uv,1);
+        vec2 point=h.xy/max(h.z,1e-6);
+        if (h.z<=1e-6 || any(lessThan(point,vec2(0))) || any(greaterThan(point,vec2(1)))) {
+            color=p;
+        } else if (mode==1) {
+            ivec2 size=textureSize(a,0);
+            color=texelFetch(a,min(ivec2(point*vec2(size)),size-1),0);
+        } else {
+            color=texture(a,point);
+        }
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

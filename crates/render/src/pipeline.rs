@@ -1,7 +1,7 @@
-use glam::{Mat4, Vec3};
+use glam::{Mat3, Mat4, Vec2, Vec3};
 use glow::{HasContext, NativeFramebuffer, NativeProgram, NativeTexture};
 use patachon_core::{
-    Address, DirtyTracker, Evaluation, Field, Pass, layer_port, layer_slots, spec,
+    Address, DirtyTracker, Evaluation, Field, Pass, QUAD_CORNERS, layer_port, layer_slots, spec,
 };
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -1570,6 +1570,48 @@ impl Pipeline {
                     false,
                 )
             }
+            "polar_transform" => draw(
+                dest,
+                60,
+                choice("mode"),
+                [n("angle") / 360.0, 0.0, 0.0, 0.0],
+                z,
+                [input("in"), empty, empty],
+                false,
+            ),
+            "quad_transform" | "trapezoid_transform" => {
+                let corners = if pass.kind == "quad_transform" {
+                    QUAD_CORNERS.map(|(x, y)| Vec2::new(n(x), n(y)))
+                } else {
+                    let top = 0.5 * n("top");
+                    let bottom = 0.5 * n("bottom");
+                    [
+                        Vec2::new(0.5 - bottom, 0.0),
+                        Vec2::new(0.5 + bottom, 0.0),
+                        Vec2::new(0.5 + top, 1.0),
+                        Vec2::new(0.5 - top, 1.0),
+                    ]
+                };
+                let background = color(pass, "background", z);
+                if let Some(uv_from_quad) = projective_uv(corners) {
+                    surface_params(
+                        &uv_from_quad
+                            .to_cols_array_2d()
+                            .map(|[x, y, w]| [x, y, w, 0.0]),
+                    );
+                    draw(
+                        dest,
+                        61,
+                        choice("filter"),
+                        background,
+                        z,
+                        [input("in"), empty, empty],
+                        false,
+                    )
+                } else {
+                    draw(dest, 2, 0, background, z, blank, false)
+                }
+            }
             "swirl" => draw(
                 dest,
                 28,
@@ -2283,6 +2325,28 @@ fn cube() -> Vec<[f32; 8]> {
     }
     result
 }
+fn projective_uv(corners: [Vec2; 4]) -> Option<Mat3> {
+    let turns: [f32; 4] = std::array::from_fn(|i| {
+        let b = corners[(i + 1) % 4];
+        (b - corners[i]).perp_dot(corners[(i + 2) % 4] - b)
+    });
+    if !turns.iter().all(|&v| v > 1e-6) && !turns.iter().all(|&v| v < -1e-6) {
+        return None;
+    }
+    let [bl, br, tr, tl] = corners;
+    // Solve the perspective terms so all four unit-square corners land exactly.
+    let (ex, ey) = (br - tr, tl - tr);
+    let delta = tr - br - tl + bl;
+    let det = ex.perp_dot(ey);
+    let (g, h) = (delta.perp_dot(ey) / det, ex.perp_dot(delta) / det);
+    let from_uv = Mat3::from_cols(
+        (br * (1.0 + g) - bl).extend(g),
+        (tl * (1.0 + h) - bl).extend(h),
+        bl.extend(1.0),
+    );
+    Some(from_uv.inverse())
+}
+
 fn field(pass: &Pass, name: &str) -> Option<Field> {
     spec(&pass.kind)?
         .fields

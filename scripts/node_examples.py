@@ -58,6 +58,12 @@ LIBRARY_EXAMPLES = {
     "auto_crop": (("shape", {
         "shape": "Heart", "width": 0.37, "height": 0.61, "x": 0.29, "y": 0.61,
     }), {"threshold": 0.1}),
+    "polar_transform": (("checker", {"columns": 16, "rows": 5}), {"mode": "Polar to Cartesian"}),
+    "quad_transform": (("checker", {"columns": 6, "rows": 6}), {
+        "bl_x": 0.05, "bl_y": 0.13, "br_x": 0.89, "br_y": 0.04,
+        "tr_x": 0.95, "tr_y": 0.76, "tl_x": 0.27, "tl_y": 0.93,
+    }),
+    "trapezoid_transform": (("checker", {"columns": 8, "rows": 8}), {"top": 0.42, "bottom": 0.94}),
     "blend": (None, {"blend": "Difference"}),
     "fractal_noise": (None, {"profile": "Clouds", "seed": 21, "scale": 6, "gain": 0.64}),
     "gaussian_noise": (None, {"seed": 11, "scale": 13, "deviation": 0.28}),
