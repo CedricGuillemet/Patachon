@@ -1507,6 +1507,23 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "curvature_mask",
+        title: "Curvature Mask",
+        category: "Material",
+        inputs: &["curvature", "variation", "mask"],
+        fields: &[
+            ("convex", "Convex intensity", N(1.0, 0.0, 1.0)),
+            ("convex_threshold", "Convex threshold", N(0.16, 0.0, 1.0)),
+            ("convex_softness", "Convex softness", N(0.15, 0.0, 1.0)),
+            ("concave", "Concave intensity", N(0.0, 0.0, 1.0)),
+            ("concave_threshold", "Concave threshold", N(0.16, 0.0, 1.0)),
+            ("concave_softness", "Concave softness", N(0.15, 0.0, 1.0)),
+            ("breakup", "Breakup", N(0.0, 0.0, 1.0)),
+            ("scale", "Noise scale", N(16.0, 2.0, 128.0)),
+            ("seed", "Noise seed", N(0.0, 0.0, 65535.0)),
+        ],
+    },
+    NodeSpec {
         kind: "position_falloff",
         title: "Position Falloff",
         category: "Material",
@@ -2266,6 +2283,9 @@ impl NodeSpec {
             }
             "material_selector" => {
                 "Make a union mask for up to four colors in a material ID map. The graph texels are read without interpolation, but upstream resampling cannot be undone."
+            }
+            "curvature_mask" => {
+                "Select convex edges for wear or concave creases for dirt from a signed grayscale curvature map. Neutral gray is flat. Optionally break up the selection with tileable noise or a custom variation map."
             }
             "position_falloff" => {
                 "Make a bottom-to-top mask from a baked XYZ position map, with optional variation and masking. Position alpha marks valid texels."
@@ -3114,6 +3134,19 @@ impl NodeSpec {
                 "Scale a signed displacement from the variation input's midpoint."
             }
             ("position_falloff", "direction") => "Choose which side of the transition is white.",
+            ("curvature_mask", "convex") => "Maximum mask strength above neutral gray.",
+            ("curvature_mask", "concave") => "Maximum mask strength below neutral gray.",
+            ("curvature_mask", "convex_threshold" | "concave_threshold") => {
+                "Minimum curvature magnitude on this side, on a scale where neutral gray is zero."
+            }
+            ("curvature_mask", "convex_softness" | "concave_softness") => {
+                "Width of the transition after the threshold, in normalized curvature units."
+            }
+            ("curvature_mask", "breakup") => {
+                "How strongly the custom variation input or internal noise reduces the selected mask."
+            }
+            ("curvature_mask", "scale") => "Number of internal noise cells per tile edge.",
+            ("curvature_mask", "seed") => "Integer seed for the internal noise.",
             ("normal_light", "azimuth") => {
                 "Direction in the XZ plane; zero faces +Z, 90 degrees faces +X."
             }

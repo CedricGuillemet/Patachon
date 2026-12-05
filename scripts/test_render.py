@@ -711,6 +711,28 @@ def library_regression():
                         "vec4 material(vec2 uv){return vec4(vec3(step(0.5,uv.x)),1);}")
     assert render(aa).tobytes() == render(aliased).tobytes()
 
+    curvature_input = add("glsl", source=(
+        "vec4 material(vec2 uv){float v=uv.x<0.25 ? 0.0 : uv.x<0.5 ? 0.5 : 1.0; "
+        "return vec4(vec3(v),uv.y>0.9 ? 0.0 : 1.0);}"
+    ))
+    curvature_mask = add("curvature_mask", convex_threshold=1, concave=0.5)
+    near(curvature_mask, (0, 0, 0, 255))
+    graph.connect(curvature_input, curvature_mask, "curvature")
+    near(curvature_mask, (128, 128, 128, 255), (32, 128))
+    near(curvature_mask, (0, 0, 0, 255), (96, 128))
+    near(curvature_mask, (255, 255, 255, 255), (192, 128))
+    assert sum(pixel(curvature_mask, (192, y))[0] for y in (0, 255)) == 255
+    graph.set_parameter(curvature_mask, "breakup", 1)
+    broken_up = render(curvature_mask).crop((150, 50, 240, 190))
+    assert broken_up.getextrema()[0][1] - broken_up.getextrema()[0][0] > 60
+    graph.set_parameter(curvature_mask, "seed", 42)
+    assert render(curvature_mask).crop((150, 50, 240, 190)).tobytes() != broken_up.tobytes()
+    quarter = add("glsl", source="vec4 material(vec2 uv){return vec4(vec3(0.5),0.5);}")
+    graph.connect(quarter, curvature_mask, "variation")
+    near(curvature_mask, (64, 64, 64, 255), (192, 128))
+    graph.connect(quarter, curvature_mask, "mask")
+    near(curvature_mask, (16, 16, 16, 255), (192, 128))
+
     volume_noise = add("volume_noise", scale=6, octaves=1, seed=17)
     perlin = graph.node_png(volume_noise)
     graph.set_parameter(volume_noise, "gain", 0)

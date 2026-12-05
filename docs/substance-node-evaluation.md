@@ -60,9 +60,9 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | Texture generators | 4 | 50 | 82 | 1 | 137 |
 | Filters | 3 | 98 | 18 | 5 | 124 |
 | Material filters | 0 | 9 | 25 | 0 | 34 |
-| Mesh based generators | 0 | 5 | 31 | 0 | 36 |
+| Mesh based generators | 0 | 8 | 28 | 0 | 36 |
 | 3D View (Library) | 0 | 3 | 1 | 13 | 17 |
-| **Total** | **7** | **165** | **157** | **19** | **348** |
+| **Total** | **7** | **168** | **154** | **19** | **348** |
 
 ## Texture generators
 
@@ -458,11 +458,11 @@ $entries | Sort-Object Url -Unique | Measure-Object
 | [Dust](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/dust) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
 | [Edge Blur](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-blur) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
 | [Edge Damages](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-damages) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
-| [Edge Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-dirt) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
+| [Edge Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-dirt) | Now (pass) | Curvature Mask selects creases from signed curvature and supports both an optional coverage mask and a custom variation map in place of internal noise. |
 | [Edge Notch](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-notch) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
-| [Edge Select](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-select) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
+| [Edge Select](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-select) | Now (pass) | Curvature Mask independently thresholds, feathers, and weights the convex and concave sides of a signed curvature map. |
 | [Edge Speckle](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-speckle) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
-| [Edge Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-wear) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
+| [Edge Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/edge-wear) | Now (pass) | Curvature Mask breaks up convex edge selection with original tileable noise or a custom map. It does not match Adobe's noise or tuning. |
 | [Fiber Glass Edge Wear](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/fiber-glass-edge-wear) | Later | Use baked or derived curvature/edge maps with shared thresholds, noise and wear masks. |
 | [Grease](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/grease) | Later | Compose baked or imported mesh masks with original layered noise, directional masks and reusable weighting. |
 | [Ground Dirt](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/substance-graphs/nodes-reference-for-substance-graphs/node-library/mesh-based-generators/mask-generators/ground-dirt) | Later | Consume baked position/orientation data with agreed space and normalization; build directional masks in 2D. |

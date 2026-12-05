@@ -1558,6 +1558,24 @@ vec4 fxaa() {
     vec4 filtered=mix(premult,edge,p.x);
     return filtered.a>0.0 ? vec4(filtered.rgb/filtered.a,filtered.a) : vec4(0);
 }
+float curvature_band(float magnitude, float threshold, float feather) {
+    if (magnitude<=0.0) return 0.0;
+    float upper=min(threshold+feather,1.0);
+    return upper>threshold ? smoothstep(threshold,upper,magnitude) : step(threshold,magnitude);
+}
+float curvature_mask() {
+    vec4 curvature=texture(a,uv);
+    if (curvature.a<=0.0) return 0.0;
+    float bend=2.0*clamp(luminance(curvature.rgb),0.0,1.0)-1.0;
+    float value=max(p.z*curvature_band(bend,p.w,q.x),
+        q.y*curvature_band(-bend,q.z,surface[0].x));
+    if (surface[0].y>0.0 && value>0.0) {
+        float variation=surface[0].z>0.5 ? map_at(b,uv)
+            : 0.65*periodic_noise(uv*p.x,p.x,0)+0.35*periodic_noise(uv*(p.x*3.0),p.x*3.0,0);
+        value*=mix(1.0,variation,surface[0].y);
+    }
+    return value*curvature.a*(has_mask!=0 ? map_at(mask_tex,uv) : 1.0);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1648,6 +1666,8 @@ void main() {
         color=cellular_pattern();
     } else if (op==83) {
         color=fxaa();
+    } else if (op==84) {
+        color=vec4(vec3(curvature_mask()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

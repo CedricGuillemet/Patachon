@@ -5,6 +5,7 @@
 - [Ambient Occlusion](ambient_occlusion.md)
 - [Bevel](bevel.md) — [example JSON](../examples/bevel.json) · [node](images/bevel.png) · [graph](images/bevel-graph.png) · [output](images/bevel-output.png)
 - [Curvature](curvature.md) — [example JSON](../examples/curvature.json) · [node](images/curvature.png) · [graph](images/curvature-graph.png) · [output](images/curvature-output.png)
+- [Curvature Mask](curvature_mask.md) — [example JSON](../examples/curvature_mask.json) · [node](images/curvature_mask.png) · [graph](images/curvature_mask-graph.png) · [output](images/curvature_mask-output.png)
 - [Curvature Smooth](curvature_smooth.md) — [example JSON](../examples/curvature_smooth.json) · [node](images/curvature_smooth.png) · [graph](images/curvature_smooth-graph.png) · [output](images/curvature_smooth-output.png)
 - [Dielectric F0](dielectric_f0.md) — [example JSON](../examples/dielectric_f0.json) · [node](images/dielectric_f0.png) · [graph](images/dielectric_f0-graph.png) · [output](images/dielectric_f0-output.png)
 - [Facing Normal](normal_facing.md) — [example JSON](../examples/normal_facing.json) · [node](images/normal_facing.png) · [graph](images/normal_facing-graph.png) · [output](images/normal_facing-output.png)

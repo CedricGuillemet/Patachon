@@ -73,6 +73,7 @@ LIBRARY_EXAMPLES = {
         "return uv.x<0.5 ? vec4(1,0,0,1) : vec4(0,1,0,1); }"
     )}), {"count": 2}),
     "position_falloff": (HEMISPHERE_POSITION, {"level": 0.62, "strength": 0.2}),
+    "curvature_mask": (None, {"breakup": 0.85, "concave": 0.5, "scale": 21, "seed": 57}),
     "normal_light": (HEMISPHERE_NORMAL, {"azimuth": -45, "elevation": 25, "focus": 3}),
     "normal_rotate": (None, {"angle": 60}),
     "normal_transform": (None, {"angle": 22, "scale_x": 0.75, "scale_y": 1.14}),
@@ -345,12 +346,18 @@ def library_example(kind, add, connect):
         for port in ("r", "g", "b", "a"):
             connect(split, target, port, port)
         return target
-    if kind in {"curvature", "curvature_smooth"}:
+    if kind in {"curvature", "curvature_smooth", "curvature_mask"}:
         height = add("brick", {"bevel": 0.24}, [0, 20])
         normal = add("normalize", {"strength": 8.0}, [236, 20])
-        target = add(kind, params, [472, 20])
         connect(height, normal, "in")
-        connect(normal, target, "normal")
+        if kind == "curvature_mask":
+            curvature = add("curvature_smooth", {"radius": 3, "strength": 12}, [472, 20])
+            connect(normal, curvature, "normal")
+            target = add(kind, params, [708, 20])
+            connect(curvature, target, "curvature", "curvature")
+        else:
+            target = add(kind, params, [472, 20])
+            connect(normal, target, "normal")
         return target
     upstream_port = {"tile_pattern": "pattern", "normal_world": "height", "normal_to_height": "normal",
                      "volume_noise": "position", "volume_cells": "position",

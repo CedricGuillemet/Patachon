@@ -2203,6 +2203,33 @@ impl Pipeline {
                     false,
                 )
             }
+            "curvature_mask" => {
+                surface_params(&[[
+                    n("concave_softness"),
+                    n("breakup"),
+                    f32::from(pass.inputs.contains_key("variation")),
+                    0.0,
+                ]]);
+                draw(
+                    dest,
+                    84,
+                    0,
+                    [
+                        n("scale").round(),
+                        n("seed").round(),
+                        n("convex"),
+                        n("convex_threshold"),
+                    ],
+                    [
+                        n("convex_softness"),
+                        n("concave"),
+                        n("concave_threshold"),
+                        0.0,
+                    ],
+                    [input("curvature"), input("variation"), input("mask")],
+                    pass.inputs.contains_key("mask"),
+                )
+            }
             "position_falloff" => draw(
                 dest,
                 79,
