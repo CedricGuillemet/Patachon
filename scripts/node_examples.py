@@ -17,6 +17,9 @@ HEMISPHERE_NORMAL = HEMISPHERE_POSITION
 
 
 LIBRARY_EXAMPLES = {
+    "polygon_slices": (None, {
+        "sides": 7, "explode": 0.45, "slice_size": 0.86, "profile": "Raised", "gradient": 0.78,
+    }),
     "cellular_pattern": (None, {
         "style": "Soft walls", "scale": 9, "seed": 13, "wall": 0.045, "softness": 0.12,
     }),

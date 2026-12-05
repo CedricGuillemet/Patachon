@@ -452,6 +452,23 @@ pub const NODES: &[NodeSpec] = &[
         ],
     },
     NodeSpec {
+        kind: "polygon_slices",
+        title: "Polygon Slices",
+        category: "Generators",
+        inputs: &[],
+        fields: &[
+            ("profile", "Profile", C(0, &["Solid", "Raised", "Recessed"])),
+            ("sides", "Sides", N(6.0, 3.0, 32.0)),
+            ("radius", "Outer radius", N(0.42, 0.01, 0.49)),
+            ("angle", "Rotation", N(0.0, -180.0, 180.0)),
+            ("tiles", "Tiles per axis", N(1.0, 1.0, 16.0)),
+            ("explode", "Slice separation", N(0.0, 0.0, 1.0)),
+            ("slice_size", "Slice size", N(1.0, 0.0, 1.0)),
+            ("curve", "Gradient curve", N(0.0, -1.0, 1.0)),
+            ("gradient", "Gradient amount", N(1.0, 0.0, 1.0)),
+        ],
+    },
+    NodeSpec {
         kind: "starburst",
         title: "Starburst",
         category: "Generators",
@@ -2247,6 +2264,9 @@ impl NodeSpec {
             "gaussian_pattern" => {
                 "Repeat a smooth elliptical Gaussian bell, with independent width and height."
             }
+            "polygon_slices" => {
+                "Generate a regular polygon as a solid mask or gradient. Separate or shrink its triangular slices and tile the result."
+            }
             "starburst" => {
                 "Draw tapered rays from the center with seeded length and angle variation."
             }
@@ -3108,6 +3128,25 @@ impl NodeSpec {
             ("star", "inner_ratio") => "Inner radius divided by outer radius.",
             ("star", "angle") => {
                 "Direction of the first tip in degrees counterclockwise from positive U."
+            }
+            ("polygon_slices", "profile") => {
+                "Solid is flat white. Raised lightens toward each slice tip; Recessed reverses that gradient."
+            }
+            ("polygon_slices", "sides") => "Integer number of sides and triangle slices.",
+            ("polygon_slices", "radius") => {
+                "Maximum radius about the tile center, including separation."
+            }
+            ("polygon_slices", "angle") => "Counterclockwise rotation in degrees.",
+            ("polygon_slices", "tiles") => "Whole tiles repeated along each axis.",
+            ("polygon_slices", "explode") => {
+                "Move the slices outward while keeping them within the outer radius."
+            }
+            ("polygon_slices", "slice_size") => "Scale each triangle around its centroid.",
+            ("polygon_slices", "curve") => {
+                "Controls the steepness of the gradient without changing the silhouette."
+            }
+            ("polygon_slices", "gradient") => {
+                "Mix the selected ramp with solid white; ignored in Solid."
             }
             ("axial_gradient", "start_x" | "start_y") => "UV coordinate of the black endpoint.",
             ("axial_gradient", "end_x" | "end_y") => {

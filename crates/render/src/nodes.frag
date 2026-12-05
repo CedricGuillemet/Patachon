@@ -1613,6 +1613,26 @@ vec4 crop_maps() {
     }
     return src;
 }
+float polygon_slices() {
+    if (q.y<=0.0) return 0.0;
+    vec2 point=fract(uv*p.w)-0.5;
+    float half_angle=3.14159265359/p.x;
+    float theta=(dot(point,point)>0.0 ? atan(point.y,point.x) : 0.0)-p.z;
+    float angle=mod(theta+half_angle,2.0*half_angle)-half_angle;
+    float shift=q.x*p.y*0.45;
+    float apothem=(p.y-shift)*cos(half_angle);
+    vec2 local=length(point)*vec2(cos(angle),sin(angle))-vec2(shift,0.0);
+    vec2 slice_center=vec2(2.0*apothem/3.0,0.0);
+    local=slice_center+(local-slice_center)/q.y;
+    float distance=local.x-apothem;
+    if (q.x>0.0 || q.y<1.0)
+        distance=max(distance,abs(local.y)*cos(half_angle)-local.x*sin(half_angle));
+    float aa=max(0.5*p.w*max(fwidth(uv.x),fwidth(uv.y)),1e-6);
+    float coverage=1.0-smoothstep(-aa,aa,distance*q.y);
+    if (mode==0) return coverage;
+    float ramp=pow(clamp(1.0-local.x/apothem,0.0,1.0),exp2(3.0*q.z));
+    return coverage*mix(1.0,mode==1 ? ramp : 1.0-ramp,q.w);
+}
 void main() {
     if (op==52) {
         color=flood_labels();
@@ -1709,6 +1729,8 @@ void main() {
         color=vec4(vec3(deposition_mask()),1);
     } else if (op==86) {
         color=crop_maps();
+    } else if (op==87) {
+        color=vec4(vec3(polygon_slices()),1);
     } else if (op==47) {
         color=shape_effect();
     } else if (op==48) {

@@ -603,6 +603,29 @@ def library_regression():
     graph.set_parameter(starburst, "angle", 20)
     assert render(starburst).getpixel((186, 128))[0] < 15
 
+    polygon = add("polygon_slices", sides=4, radius=0.42)
+    poly = render(polygon)
+    assert poly.getpixel((128, 128))[0] == 255 and poly.getpixel((218, 128))[0] == 0
+    graph.set_parameter(polygon, "angle", 45)
+    assert pixel(polygon, (218, 128))[0] == 255
+    graph.set_parameter(polygon, "angle", 0)
+    graph.set_parameter(polygon, "explode", 0.6)
+    assert pixel(polygon, (128, 128))[0] == 0 and pixel(polygon, (175, 128))[0] == 255
+    graph.set_parameter(polygon, "slice_size", 0)
+    assert render(polygon).getextrema()[0] == (0, 0)
+    graph.set_parameter(polygon, "slice_size", 1)
+    graph.set_parameter(polygon, "explode", 0)
+    graph.set_parameter(polygon, "tiles", 2)
+    graph.set_parameter(polygon, "profile", "Raised")
+    raised = render(polygon)
+    assert raised.crop((0, 0, 128, 128)).tobytes() == raised.crop((128, 128, 256, 256)).tobytes()
+    assert raised.getpixel((64, 64))[0] > 245
+    assert 50 < raised.getpixel((88, 64))[0] < 125
+    graph.set_parameter(polygon, "curve", 0.5)
+    assert pixel(polygon, (88, 64))[0] < raised.getpixel((88, 64))[0]
+    graph.set_parameter(polygon, "profile", "Recessed")
+    assert pixel(polygon, (64, 64))[0] < 20 and pixel(polygon, (88, 64))[0] > 220
+
     mapper = add("shape_mapper", segments=4, radius=0.34, width=0.09)
     graph.connect(warm, mapper, "in")
     circle = render(mapper)

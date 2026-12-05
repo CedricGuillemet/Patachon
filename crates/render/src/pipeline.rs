@@ -1484,6 +1484,20 @@ impl Pipeline {
                 blank,
                 false,
             ),
+            "polygon_slices" => draw(
+                dest,
+                87,
+                choice("profile"),
+                [
+                    n("sides").round(),
+                    n("radius"),
+                    n("angle").to_radians(),
+                    n("tiles").round(),
+                ],
+                [n("explode"), n("slice_size"), n("curve"), n("gradient")],
+                blank,
+                false,
+            ),
             "starburst" => draw(
                 dest,
                 42,
