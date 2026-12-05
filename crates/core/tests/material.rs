@@ -1,0 +1,267 @@
+use patachon_core::*;
+use serde_json::json;
+use std::collections::BTreeSet;
+
+fn out(id: Id) -> Port {
+    Port::new(id, "out")
+}
+
+#[test]
+fn json_round_trip_keeps_graph_output_and_editor_state() {
+    let mut doc = Material::default();
+    let red = doc.graph.add("solid", [20.0, -45.0]);
+    let blur = doc.graph.add("blur", [235.0, -45.0]);
+    doc.graph
+        .connect(Port::new(blur, "in"), out(red), &[])
+        .unwrap();
+    doc.output = Some(out(blur));
+    let (reopened, warnings) = Material::from_json(&doc.to_json().unwrap()).unwrap();
+    assert!(warnings.is_empty());
+    assert_eq!(doc, reopened);
+    assert_eq!(
+        Evaluation::compile(&reopened).unwrap().output,
+        Some(vec![blur])
+    );
+}
+
+#[test]
+fn older_fields_migrate_and_unknown_node_payload_survives() {
+    let old = json!({
+        "format": "patachon.material", "version": 0, "output": 1,
+        "graph": {"nodes": {
+            "1": {"id": 1, "type": "threshold", "params": {"cutoff": 0.4, "future": true},
+                "inputs": {"in": {"node": 2, "port": "future_rgba"}}},
+            "2": {"id": 2, "type": "future.effects", "type_version": 7,
+                "params": {"payload": {"x": [1, 2, 3]}}, "metadata": {"keep": null}}
+        }}
+    });
+    let (doc, warnings) = Material::from_json(&old.to_string()).unwrap();
+    for text in [
+        "document version 0",
+        "Node 1 (threshold): migrated",
+        "missing 'smoothness'",
+        "unknown parameter 'future'",
+        "Node 2 (future.effects): unknown type",
+    ] {
+        assert!(warnings.iter().any(|w| w.contains(text)), "{warnings:?}");
+    }
+    let saved: serde_json::Value = serde_json::from_str(&doc.to_json().unwrap()).unwrap();
+    assert_eq!(
+        saved["graph"]["nodes"]["2"]["metadata"],
+        old["graph"]["nodes"]["2"]["metadata"]
+    );
+    assert_eq!(
+        saved["graph"]["nodes"]["2"]["params"],
+        old["graph"]["nodes"]["2"]["params"]
+    );
+    assert_eq!(saved["graph"]["nodes"]["1"]["params"]["level"], 0.4);
+    let plan = Evaluation::compile(&doc).unwrap();
+    assert_eq!(plan.passes[0].kind, "future.effects");
+    assert_eq!(plan.passes[1].inputs["in"], vec![2]);
+}
+
+#[test]
+fn dirty_changes_cascade_without_invalidating_unrelated_or_moved_nodes() {
+    let mut doc = Material::default();
+    let a = doc.graph.add("noise", [0.0, 0.0]);
+    let b = doc.graph.add("blur", [0.0, 0.0]);
+    let c = doc.graph.add("threshold", [0.0, 0.0]);
+    doc.graph.add("sphere", [0.0, 0.0]);
+    doc.graph.connect(Port::new(b, "in"), out(a), &[]).unwrap();
+    doc.graph.connect(Port::new(c, "in"), out(b), &[]).unwrap();
+    let mut tracker = DirtyTracker::default();
+    assert_eq!(tracker.update(&Evaluation::compile(&doc).unwrap()).len(), 4);
+    doc.graph.nodes.get_mut(&a).unwrap().position = [33.0, 33.0];
+    assert!(
+        tracker
+            .update(&Evaluation::compile(&doc).unwrap())
+            .is_empty()
+    );
+    doc.graph
+        .nodes
+        .get_mut(&a)
+        .unwrap()
+        .params
+        .insert("seed".into(), json!(12));
+    assert_eq!(
+        tracker.update(&Evaluation::compile(&doc).unwrap()),
+        BTreeSet::from([vec![a], vec![b], vec![c]])
+    );
+    assert!(doc.graph.connect(Port::new(b, "in"), out(c), &[]).is_err());
+}
+
+#[test]
+fn layer_slots_keep_existing_connections_and_exactly_one_spare() {
+    let mut doc = Material::default();
+    let a = doc.graph.add("noise", [0.0, 0.0]);
+    let b = doc.graph.add("solid", [0.0, 0.0]);
+    let layers = doc.graph.add("layers", [0.0, 0.0]);
+    let ports = |doc: &Material| doc.graph.nodes[&layers].input_names(&[]);
+    assert_eq!(ports(&doc), ["layer_1"]);
+    doc.graph
+        .connect(Port::new(layers, "layer_1"), out(a), &[])
+        .unwrap();
+    doc.graph
+        .connect(Port::new(layers, "layer_2"), out(b), &[])
+        .unwrap();
+    assert_eq!(ports(&doc), ["layer_1", "layer_2", "layer_3"]);
+    doc.graph
+        .nodes
+        .get_mut(&layers)
+        .unwrap()
+        .inputs
+        .remove("layer_1");
+    assert_eq!(ports(&doc), ["layer_2", "layer_3"]);
+    let group = group_selection(&mut doc, &[], &BTreeSet::from([layers])).unwrap();
+    let (graph, boundary) = doc.scope(&[group]).unwrap();
+    let reserved = boundary
+        .unwrap()
+        .inputs
+        .values()
+        .flatten()
+        .map(|p| p.port.as_str());
+    assert_eq!(
+        graph.nodes[&layers].input_names_with_reserved(&[], reserved),
+        ["layer_2", "layer_3"]
+    );
+    assert!(
+        Evaluation::compile(&doc)
+            .unwrap()
+            .passes
+            .iter()
+            .any(|p| p.key == [group, layers] && p.inputs["layer_2"] == [b])
+    );
+}
+
+#[test]
+fn one_transaction_undoes_a_drag_and_new_edit_discards_redo() {
+    let mut doc = Material::default();
+    let mut history = History::default();
+    let a = doc.graph.add("rectangle", [0.0, 0.0]);
+    for x in [20.0, 30.0, 40.0] {
+        history.begin(&doc);
+        doc.graph.nodes.get_mut(&a).unwrap().position[0] = x;
+    }
+    history.commit(&doc);
+    assert!(history.undo(&mut doc));
+    assert_eq!(doc.graph.nodes[&a].position[0], 0.0);
+    assert!(history.redo(&mut doc));
+    assert_eq!(doc.graph.nodes[&a].position[0], 40.0);
+    assert!(history.undo(&mut doc));
+    history.begin(&doc);
+    doc.graph.add("sphere", [0.0, 0.0]);
+    history.commit(&doc);
+    assert!(!history.redo(&mut doc));
+}
+
+#[test]
+fn groups_round_trip_cross_boundary_links_and_root_output() {
+    let mut doc = Material::default();
+    let noise = doc.graph.add("noise", [0.0, 0.0]);
+    let blur = doc.graph.add("blur", [210.0, 5.0]);
+    let threshold = doc.graph.add("threshold", [420.0, 5.0]);
+    let layers = doc.graph.add("layers", [630.0, 5.0]);
+    for (a, b, slot) in [
+        (noise, blur, "in"),
+        (blur, threshold, "in"),
+        (threshold, layers, "layer_1"),
+    ] {
+        doc.graph.connect(Port::new(b, slot), out(a), &[]).unwrap();
+    }
+    doc.output = Some(out(threshold));
+    let before = doc.clone();
+    assert!(group_selection(&mut doc, &[], &BTreeSet::from([noise, threshold])).is_err());
+    assert_eq!(doc, before);
+    let group = group_selection(&mut doc, &[], &BTreeSet::from([blur, threshold])).unwrap();
+    let plan = Evaluation::compile(&doc).unwrap();
+    assert_eq!(plan.output, Some(vec![group, threshold]));
+    assert_eq!(
+        plan.passes
+            .iter()
+            .find(|p| p.key == [group, blur])
+            .unwrap()
+            .inputs["in"],
+        vec![noise]
+    );
+    assert_eq!(
+        plan.passes
+            .iter()
+            .find(|p| p.key == [layers])
+            .unwrap()
+            .inputs["layer_1"],
+        vec![group, threshold]
+    );
+    ungroup(&mut doc, &[], group).unwrap();
+    assert_eq!(doc, before);
+}
+
+#[test]
+fn published_instances_are_embedded_pinned_and_recursion_is_rejected() {
+    let mut doc = Material::default();
+    let src = doc.graph.add("sphere", [0.0, 0.0]);
+    doc.output = Some(out(src));
+    let rev1 = doc.publish(&[], "Marble".into()).unwrap();
+    let instance = doc.graph.add("published", [40.0, 20.0]);
+    doc.graph.nodes.get_mut(&instance).unwrap().instance = Some(rev1.clone());
+    doc.output = Some(out(instance));
+    let rev2 = doc.publish(&[], "Marble".into()).unwrap();
+    assert_eq!(rev1.id, rev2.id);
+    assert_eq!(rev2.revision, rev1.revision + 1);
+    let (reopened, warnings) = Material::from_json(&doc.to_json().unwrap()).unwrap();
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(doc, reopened);
+    assert_eq!(
+        Evaluation::compile(&reopened).unwrap().output,
+        Some(vec![instance, src])
+    );
+    doc.definitions[1]
+        .body
+        .graph
+        .nodes
+        .get_mut(&instance)
+        .unwrap()
+        .instance = Some(rev2);
+    assert!(
+        Material::from_json(&doc.to_json().unwrap())
+            .unwrap_err()
+            .contains("Recursive")
+    );
+}
+
+#[test]
+fn import_remaps_pinned_dependencies_without_changing_existing_instances() {
+    let mut source = Material::default();
+    let noise = source.graph.add("noise", [0.0, 0.0]);
+    source.output = Some(out(noise));
+    let noise_revision = source.publish(&[], "Pattern".into()).unwrap();
+    let nested = source.graph.add("published", [40.0, 0.0]);
+    source.graph.nodes.get_mut(&nested).unwrap().instance = Some(noise_revision.clone());
+    source.output = Some(out(nested));
+    source.publish(&[], "Wrapper".into()).unwrap();
+
+    let mut dest = Material::default();
+    let solid = dest.graph.add("solid", [0.0, 0.0]);
+    dest.output = Some(out(solid));
+    let local = dest.publish(&[], "Pattern".into()).unwrap();
+    assert_eq!(local, noise_revision);
+    assert_eq!(dest.import_definitions(&source).unwrap(), 2);
+    assert_eq!(dest.import_definitions(&source).unwrap(), 0);
+    assert_eq!(dest.definitions[0].revision, local);
+    let wrapper = dest
+        .definitions
+        .iter()
+        .find(|d| d.body.name == "Wrapper")
+        .unwrap();
+    let remapped = wrapper.body.graph.nodes[&nested].instance.as_ref().unwrap();
+    assert_ne!(*remapped, local);
+    let instance = dest.graph.add("published", [0.0, 0.0]);
+    dest.graph.nodes.get_mut(&instance).unwrap().instance = Some(wrapper.revision.clone());
+    dest.output = Some(out(instance));
+    let plan = Evaluation::compile(&dest).unwrap();
+    assert_eq!(plan.output, Some(vec![instance, nested, noise]));
+    assert!(
+        plan.passes
+            .iter()
+            .any(|p| p.key == [instance, nested, noise] && p.kind == "noise")
+    );
+}

@@ -3,7 +3,7 @@
 Decisions recorded: procedural RGBA texture on preview mesh; sphere node = 2D sphere with height/shading; binary + C runtime designed now, implemented after editor milestone.
 
 ## Research findings (Rust ImGui / ImGuizmo)
-- **dear-imgui-rs 0.22** (Latias94): Dear ImGui 1.93.1 WIP **docking branch** via cimgui, multi-viewport, `dear-imgui-glow` (OpenGL, glow 0.18) + `dear-imgui-winit` (winit 0.30) backends. Active (1.3k+ commits). → chosen UI stack.
+- **dear-imgui-rs 0.23** (Latias94): Dear ImGui 1.93.1 WIP **docking branch** via cimgui, `dear-imgui-glow` (OpenGL, glow 0.18) + `dear-imgui-winit` (winit 0.30) backends. The editor uses a single OS window.
 - **dear-imguizmo** in that ecosystem binds only the 3D gizmo (cimguizmo C API) plus a *minimal pure-Rust* GraphEditor approximation.
 - ImGuizmo repo has no Rust bindings for GraphEditor (1.3k loc), ImSequencer (0.8k), ImCurveEdit (0.5k), ImGradient, ImZoomSlider, ImVectorEditor, ImLightRig.
 - **Full crate conversion is feasible** (~7.5k loc C++): `cc` build against dear-imgui-sys headers, C shims with function-pointer trampolines for the virtual `Delegate` interfaces (GraphEditor, Sequencer, CurveEdit), safe Rust traits on top. Risks: uses `imgui_internal.h` → ImGui version must match dear-imgui-sys exactly (ImGuizmo is 1.92.5 WIP, dear-imgui-sys 1.93.1 WIP). Kept out of Patachon scope; separate follow-up if wanted.
