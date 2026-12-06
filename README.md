@@ -14,11 +14,19 @@ A Rust/OpenGL procedural material editor for Windows, Linux, and macOS.
 - **156 built-in nodes:** generators, masks, filters, compositing, normals, and material channels.
 - Dockable graph editor with node previews, searchable thumbnail palette, minimap, and undo/redo.
 - Editable groups, published reusable nodes, pinned parameters, and Markdown notes.
-- Live 2D/3D previews on plane, sphere, box, Suzanne, or imported glTF geometry.
+- Full-panel 2D/3D previews with height displacement, editable directional lighting, and soft grid shadows.
+- Progressive texture generation: 1024 while editing, then 2048 and 4096 after successive idle seconds.
+- Consumer-counted intermediate texture reuse, small node previews, and live texture/estimated VRAM counters.
 - Versioned JSON materials, image inputs, live GLSL, and Python/Lua script tabs.
 - C/Python/Lua APIs and a localhost MCP server for building graphs from chat.
 
 Every built-in has a [reference page, editable example, and render captures](docs/nodes/index.md).
+
+For offline HTML browsing, run `python -m pip install -r scripts/requirements-docs.txt`,
+then `python scripts/build_docs_html.py`. Open `docs/html/index.html` or
+`docs/html/nodes/index.html` directly in a browser. Node indexes show a thumbnail
+beside every name. Generated HTML and its image copies stay in `docs/html`
+(ignored by Git); rebuild after editing Markdown.
 
 ## Build
 
@@ -37,7 +45,7 @@ The Windows executable is `target\release\patachon.exe`. macOS requests OpenGL 4
 
 ## Builds and releases
 
-CI builds and tests Windows x64, Linux x64, and both Apple Silicon and Intel macOS. Successful builds on `main` publish archives and release notes under `build-<commit SHA>`; reruns update that release's assets. macOS binaries are unsigned and not notarized, and Linux binaries target Ubuntu 22.04 or compatible systems. Publishing requires GitHub Actions to have write access to repository contents.
+CI builds and tests Windows x64, Linux x64, and both Apple Silicon and Intel macOS. Successful builds on `main` publish numbered releases: `0.1.0`, `0.2.0`, and so on. Each new revision increments the middle component; reruns reuse that revision's tag. Archives include the release number. macOS binaries are unsigned and not notarized, and Linux binaries target Ubuntu 22.04 or compatible systems. Publishing requires GitHub Actions to have write access to repository contents.
 
 ## Use
 
@@ -48,5 +56,7 @@ Press **F** to frame the graph. Middle-drag to pan, scroll to zoom, and use **Ct
 For Copilot Chat, start the editor and add an **HTTP / Streamable HTTP** MCP server in **Customize > Installed > MCP servers** with URL **`http://127.0.0.1:7878/mcp`**. Tools modify the live document; use only on a trusted machine.
 
 See the [editor and bindings guide](docs/guide.md), [options API](docs/app-options.md), and [node reference](docs/nodes/index.md).
+
+Try the [original brown cliff granite example](docs/granite-example.md) for connected color, height, normal, roughness, and AO maps.
 
 Binary export and its embedded C/OpenGL runtime are [planned, not implemented](docs/binary-runtime.md). The OpenPBR preview is approximate, not a complete surface closure. Bundled assets and their licenses are listed in the [guide](docs/guide.md).

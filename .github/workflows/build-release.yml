@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: build-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     if: github.event.deleted != true
@@ -45,6 +49,8 @@ jobs:
         run: cargo build --release --locked -p patachon
       - name: Test
         run: cargo test --workspace --locked
+      - name: Test release numbering
+        run: python scripts/test_release_version.py
       - name: Prepare package
         shell: bash
         run: |
@@ -71,6 +77,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: packages
@@ -82,12 +89,19 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tag="build-${GITHUB_SHA}"
+          gh api "repos/${GH_REPO}/releases" --paginate \
+            --jq '.[] | [.tag_name, .target_commitish] | @tsv' > releases.tsv
+          tag="$(python3 scripts/release_version.py --releases releases.tsv --revision "$GITHUB_SHA")"
+          for archive in packages/*; do
+            name="$(basename "$archive")"
+            mv "$archive" "packages/${name/patachon-/patachon-${tag}-}"
+          done
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" packages/* --clobber
           else
             gh release create "$tag" packages/* \
               --target "$GITHUB_SHA" \
-              --title "Build ${GITHUB_SHA::12}" \
-              --generate-notes
+              --title "Patachon ${tag}" \
+              --generate-notes \
+              --latest
           fi
