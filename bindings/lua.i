@@ -10,7 +10,7 @@
     try { $action }
     catch (const std::exception &error) { SWIG_exception(SWIG_RuntimeError,error.what()); }
 }
-namespace std { %template(FloatVector) vector<float>; }
+namespace std { %template(FloatVector) vector<float>; %template(StringVector) vector<std::string>; }
 %ignore patachon::get_app_options_json;
 %ignore patachon::set_app_options_json;
 %include "graph.hpp"
@@ -43,6 +43,13 @@ LuaOptionsResult lua_get_app_options_json() {
 LuaOptionsResult lua_set_app_options_json(const std::string &patch) {
     if (!pata_app_set_options_json(patch.c_str())) return {false, pata_last_error()};
     return {true, {}};
+}
+/* Lua-friendly export: paths_json is a JSON array of material paths; returns the report JSON. */
+LuaOptionsResult export_code_json(const std::string &paths_json, const std::string &out_dir,
+                                  unsigned size = 1024) {
+    char *report = pata_export_code(paths_json.c_str(), out_dir.c_str(), size);
+    if (!report) return {false, pata_last_error()};
+    return {true, owned_string(report)};
 }
 }
 %}

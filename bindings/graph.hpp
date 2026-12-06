@@ -24,6 +24,29 @@ inline std::string get_app_options_json() { return owned_string(pata_app_get_opt
 inline void set_app_options_json(const std::string &patch) {
     check(pata_app_set_options_json(patch.c_str()));
 }
+/* Exports material files as a C OpenGL program; returns the report JSON. */
+inline std::string export_code(const std::vector<std::string> &paths, const std::string &out_dir,
+                               unsigned size = 1024) {
+    std::string json = "[";
+    for (const auto &path : paths) {
+        if (json.size() > 1) json += ',';
+        json += '"';
+        for (unsigned char c : path) {
+            if (c == '"' || c == '\\') json += '\\';
+            if (c < 32) {
+                const char *hex = "0123456789abcdef";
+                json += "\\u00";
+                json += hex[c >> 4];
+                json += hex[c & 15];
+            } else {
+                json += static_cast<char>(c);
+            }
+        }
+        json += '"';
+    }
+    json += ']';
+    return owned_string(pata_export_code(json.c_str(), out_dir.c_str(), size));
+}
 
 class Graph {
     PataGraph *graph_;

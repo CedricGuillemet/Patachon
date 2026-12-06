@@ -115,6 +115,7 @@ pub struct Editor {
     discard_popup: bool,
     pub exit: bool,
     reset_renderer: bool,
+    export_request: Option<(Vec<PathBuf>, PathBuf)>,
     anchor: Option<(Address, u8)>,
     scripts: Vec<ScriptTab>,
     active_script: Option<ScriptKey>,
@@ -224,6 +225,7 @@ impl Editor {
             discard_popup: false,
             exit: false,
             reset_renderer: true,
+            export_request: None,
             anchor: None,
             scripts: Vec::new(),
             options: Default::default(),
@@ -355,6 +357,30 @@ impl Editor {
     }
     pub fn take_renderer_reset(&mut self) -> bool {
         std::mem::take(&mut self.reset_renderer)
+    }
+
+    pub fn take_export_request(&mut self) -> Option<(Vec<PathBuf>, PathBuf)> {
+        self.export_request.take()
+    }
+
+    fn export_code(&mut self) {
+        let directory = self.document_directory().to_path_buf();
+        let Some(paths) = rfd::FileDialog::new()
+            .set_title("Materials to export as C code")
+            .add_filter("Patachon material", &["json"])
+            .set_directory(&directory)
+            .pick_files()
+        else {
+            return;
+        };
+        let Some(output) = rfd::FileDialog::new()
+            .set_title("Export directory")
+            .set_directory(&directory)
+            .pick_folder()
+        else {
+            return;
+        };
+        self.export_request = Some((paths, output));
     }
 
     pub fn document_directory(&self) -> &std::path::Path {
@@ -521,7 +547,9 @@ impl Editor {
                 json!({"path": path, "warnings": warnings})
             }
             Undo { redo } => json!({"changed": self.undo(redo)}),
-            Render { .. } => return Err("Preview requests must be handled by the renderer".into()),
+            Render { .. } | ExportCode { .. } => {
+                return Err("Rendering requests must be handled by the renderer".into());
+            }
             GetAppOptions | SetAppOptions(_) => {
                 return Err("Options requests must be handled by the desktop".into());
             }
@@ -713,6 +741,10 @@ impl Editor {
                         self.request_publish = true;
                     }
                 });
+                ui.separator();
+                if ui.menu_item("Export code...") {
+                    self.export_code();
+                }
             });
             ui.menu("Window", || {
                 let windows = &mut self.options.windows;

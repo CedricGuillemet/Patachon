@@ -138,6 +138,15 @@ def smoke(url, options_file=None):
     assert client.call("undo")["changed"] and material()["graph"] == previous
     assert client.call("redo")["changed"] and not material()["graph"]["nodes"]
     assert "create_note" in tools and "create_rug" not in tools
+    before_export = material()["graph"]
+    with tempfile.TemporaryDirectory() as export_dir:
+        leaf = Path(__file__).resolve().parents[1] / "library" / "leaf.json"
+        report = client.call("export_code", {"paths": [str(leaf)], "output_dir": export_dir,
+                                             "size": 256})
+        assert report["textures"][0]["define"] == "LEAF_TEXTURE0", report
+        assert "#define LEAF_TEXTURE0 0" in (Path(export_dir) / "patachon.h").read_text()
+        client.call("export_code", {"paths": []}, "at least one")
+    assert material()["graph"] == before_export
     position = [-30, -90]
     markdown = "# Example\n\nA live graph built through MCP."
     client.call("create_note", {"position": position, "size": [5, 10]}, "canvas limits")

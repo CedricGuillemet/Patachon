@@ -38,6 +38,11 @@ pub enum Command {
         size: u32,
         view: bool,
     },
+    ExportCode {
+        paths: Vec<PathBuf>,
+        output_dir: PathBuf,
+        size: u32,
+    },
 }
 
 pub enum Reply {
@@ -184,6 +189,19 @@ struct RenderArgs {
 }
 
 type Decode = fn(Value) -> Result<Command, String>;
+
+#[derive(Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+struct ExportArgs {
+    #[schemars(
+        description = "Material JSON files to export, e.g. library/Hiversaire_07.json; relative paths resolve from the editor's working directory"
+    )]
+    paths: Vec<PathBuf>,
+    #[schemars(description = "Directory receiving patachon.c/.h and patachon_data.h; default tests/export")]
+    output_dir: Option<PathBuf>,
+    #[schemars(description = "Texture size: 256, 1024, 2048 or 4096; default 1024")]
+    size: Option<u32>,
+}
 
 struct ToolEntry {
     tool: Tool,
@@ -364,6 +382,21 @@ fn tools() -> Vec<ToolEntry> {
                     node: a.node,
                     size,
                     view: a.view,
+                })
+            }
+        ),
+        entry!(
+            "export_code",
+            "Export material JSON files as a small C program for a 64 KB demo: patachon.c replays the recorded passes with the caller's OpenGL 3.3 context and returns an array of textures; patachon.h enables only the node shaders the graphs use and defines texture indices such as HIVERSAIRE_07_TEXTURE0. Returns a size report. Does not change the live graph.",
+            ExportArgs,
+            |a: ExportArgs| {
+                if a.paths.is_empty() {
+                    return Err("paths must list at least one material".into());
+                }
+                Ok(Command::ExportCode {
+                    paths: a.paths,
+                    output_dir: a.output_dir.unwrap_or_else(|| PathBuf::from("tests/export")),
+                    size: a.size.unwrap_or(1024),
                 })
             }
         ),

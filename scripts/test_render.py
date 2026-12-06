@@ -2117,7 +2117,28 @@ def regression(work, store):
     loaded.set_parameter(file_node, "path", "missing.png")
     compare("broken-file", decoded(loaded.node_png(file_node)), store)
     assert loaded.diagnostics()["render"][0]["blocked"] is True
+    export_regression(work)
     print(f"Rendered all {len(registry)} built-ins, connected graphs, and failure/recovery cases.")
+
+
+def export_regression(work):
+    """Exports two library graphs as C code and checks the header contract."""
+    root = REFS.parents[1]
+    out = work / "export"
+    paths = [str(root / "library" / name) for name in ("Hiversaire_07.json", "leaf.json")]
+    report = patachon.export_code(paths, str(out), 256)
+    assert [t["define"] for t in report["textures"]] == ["HIVERSAIRE_07_TEXTURE0", "LEAF_TEXTURE0"]
+    header = (out / "patachon.h").read_text()
+    assert "#define HIVERSAIRE_07_TEXTURE0 0" in header and "#define LEAF_TEXTURE0 1" in header
+    assert "#define PTC_OP_29 1" in header and "#define PTC_OP_9 0" in header
+    assert "/*@" not in (out / "patachon.c").read_text()
+    assert (out / "reference" / "LEAF_TEXTURE0.png").is_file()
+    try:
+        patachon.export_code([str(root / "missing.json")], str(out))
+    except RuntimeError as err:
+        assert "missing.json" in str(err)
+    else:
+        raise AssertionError("exporting a missing material must fail")
 
 
 if __name__ == "__main__":

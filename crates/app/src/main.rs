@@ -311,6 +311,13 @@ impl Desktop {
         let was_enabled = self.applied_options.mcp_enabled;
         let result = match request.command {
             mcp::Command::Render { node, size, view } => self.mcp_render(node, size, view),
+            mcp::Command::ExportCode {
+                paths,
+                output_dir,
+                size,
+            } => self
+                .export_code(paths, output_dir, size)
+                .map(mcp::Reply::Json),
             mcp::Command::GetAppOptions => app_options_reply(&self.editor.options),
             mcp::Command::SetAppOptions(patch) => self.set_app_options(patch),
             command => self.editor.mcp_command(command),
@@ -350,6 +357,30 @@ impl Desktop {
         }
         self.applied_options = self.editor.options.clone();
         Ok(reply)
+    }
+
+    /// Exports material files as a C OpenGL program and logs the outcome.
+    fn export_code(
+        &mut self,
+        paths: Vec<std::path::PathBuf>,
+        output_dir: std::path::PathBuf,
+        size: u32,
+    ) -> std::result::Result<serde_json::Value, String> {
+        let result = patachon_render::export_files(self.pipeline.gl(), &paths, &output_dir, size);
+        match &result {
+            Ok(report) => {
+                self.editor.message(format!(
+                    "{} into {}",
+                    report.summary(),
+                    output_dir.display()
+                ));
+                for warning in &report.warnings {
+                    self.editor.message(format!("Export warning: {warning}"));
+                }
+            }
+            Err(error) => self.editor.message(format!("Export failed: {error}")),
+        }
+        result.map(|report| report.to_json())
     }
 
     fn mcp_render(
@@ -485,6 +516,7 @@ impl Desktop {
             &self.thumbnails,
             &self.mcp,
         )?;
+        let export = self.editor.take_export_request();
         let title = self.editor.title();
         if title != self.title {
             self.window.set_title(&title);
@@ -501,6 +533,9 @@ impl Desktop {
         let frame = self.imgui.render(self.renderer.renderer_consumer()?);
         self.renderer.render(frame)?;
         self.surface.swap_buffers(&self.gl_context)?;
+        if let Some((paths, dir)) = export {
+            let _ = self.export_code(paths, dir, 1024);
+        }
         Ok(())
     }
 

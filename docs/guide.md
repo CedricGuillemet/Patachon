@@ -70,7 +70,9 @@ $env:LUA_CPATH = "$env:PYTHONPATH\?.dll"
 
 With a single-configuration CMake generator, use the build directory itself instead of its `Release` subdirectory. CMake builds the Rust library plus the Lua 5.4 runtime and interpreter used by the smoke test. Set `PATACHON_PYTHON=OFF` or `PATACHON_LUA=OFF` to skip a binding. Regenerate the docs and palette assets after changing built-in nodes, then rebuild the editor to embed the thumbnails. Use `scripts/test_render.py --update` only to intentionally replace the image regression references.
 
-Binary export and the C/OpenGL runtime are deferred. See [the proposed format and runtime contract](binary-runtime.md).
+## Export code for embedded apps
+
+**Edit > Export code** bakes selected material JSON files into a small standalone C runtime (`patachon.c`, `patachon.h`, `patachon_data.h`). Call `patachon_generate(load, textures)` with a current OpenGL 3.3 context to get one texture per graph output. The editor and the JSON are not embedded. Unused node shaders are disabled in `patachon.h`, and texture indices are defined there (for example `HIVERSAIRE_07_TEXTURE0`). You can also export with `pata_export_code`, Python or Lua `export_code`, or the MCP `export_code` tool. See [Code export](binary-runtime.md).
 
 The native Rust canvas follows the interaction model of [ImGuizmo GraphEditor](https://github.com/CedricGuillemet/ImGuizmo/blob/master/src/GraphEditor.cpp).
 

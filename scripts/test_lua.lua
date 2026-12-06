@@ -32,4 +32,9 @@ if os.getenv("PATACHON_TEST_OPTIONS") == "1" then
     assert(accepted == nil and reason:find("imported", 1, true))
     assert(api.get_app_options_json():find('"mesh":"sphere"', 1, true))
 end
+local export_dir = os.getenv("TEMP") or os.getenv("TMPDIR") or "."
+local report = api.export_code_json('["library/leaf.json"]', export_dir .. "/patachon-lua-export", 256)
+assert(report and report:find('"LEAF_TEXTURE0"', 1, true), tostring(report))
+local missing, reason = api.export_code_json('["missing.json"]', export_dir, 256)
+assert(missing == nil and reason:find("missing.json", 1, true))
 print("Lua bindings: render, PNG bytes, JSON round-trip, and error propagation passed.")

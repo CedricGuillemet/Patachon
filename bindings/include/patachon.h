@@ -41,6 +41,9 @@ int32_t pata_graph_load_file(PataGraph *, const char *path);
 int32_t pata_graph_save_file(PataGraph *, const char *path);
 char *pata_nodes_json(void);
 char *pata_parameters_json(const char *type);
+/* Exports material JSON files (paths_json: JSON array of paths) as a C OpenGL program in
+   out_dir; size is the texture size (0 = 1024). Returns the report JSON. */
+char *pata_export_code(const char *paths_json, const char *out_dir, uint32_t size);
 char *pata_graph_diagnostics_json(PataGraph *);
 uint32_t pata_graph_add_node(PataGraph *, const char *type, float x, float y);
 int32_t pata_graph_remove_node(PataGraph *, uint32_t node);

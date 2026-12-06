@@ -51,6 +51,18 @@ pub fn with_pipeline<T>(
     })
 }
 
+pub fn with_gl<T>(f: impl FnOnce(Rc<glow::Context>) -> Result<T>) -> Result<T> {
+    RUNTIME.with(|state| {
+        let mut state = state
+            .try_borrow_mut()
+            .map_err(|_| "Recursive render call")?;
+        if state.is_none() {
+            *state = Some(Runtime::new().map_err(|e| format!("OpenGL initialization: {e}"))?);
+        }
+        f(state.as_ref().unwrap().gl.clone())
+    })
+}
+
 pub fn remove_pipeline(id: u64) {
     let _ = RUNTIME.try_with(|state| {
         if let Some(runtime) = state.borrow_mut().as_mut() {

@@ -349,6 +349,25 @@ pub unsafe extern "C" fn pata_parameters_json(kind: *const c_char) -> *mut c_cha
         c_string(json!(fields).to_string())
     })
 }
+/// Exports material JSON files as a C OpenGL runtime; returns the report JSON.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn pata_export_code(
+    paths_json: *const c_char,
+    out_dir: *const c_char,
+    size: u32,
+) -> *mut c_char {
+    call(ptr::null_mut(), || {
+        let paths: Vec<std::path::PathBuf> =
+            serde_json::from_str(unsafe { string(paths_json)? }).map_err(|e| e.to_string())?;
+        let out_dir = std::path::PathBuf::from(unsafe { string(out_dir)? });
+        let size = if size == 0 { 1024 } else { size };
+        let report = headless::with_gl(|gl| {
+            patachon_render::export_files(gl, &paths, &out_dir, size)
+        })?;
+        c_string(report.to_json().to_string())
+    })
+}
+
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn pata_graph_diagnostics_json(p: *mut PataGraph) -> *mut c_char {
     call(ptr::null_mut(), || {

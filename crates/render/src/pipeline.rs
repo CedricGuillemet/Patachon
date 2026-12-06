@@ -5,6 +5,7 @@ use patachon_core::{
     layer_slots, spec,
 };
 use std::{
+    cell::RefCell,
     collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     rc::Rc,
@@ -185,6 +186,7 @@ pub struct Pipeline {
     view_size: [i32; 2],
     peak_targets: usize,
     reused_targets: usize,
+    recorder: RefCell<Option<crate::export::Recorder>>,
 }
 
 impl Pipeline {
@@ -339,6 +341,7 @@ impl Pipeline {
                 view_size: [VIEW, VIEW],
                 peak_targets: 0,
                 reused_targets: 0,
+                recorder: RefCell::new(None),
             })
         }
     }
@@ -752,6 +755,173 @@ impl Pipeline {
         result
     }
 
+    /// The OpenGL context this pipeline renders with.
+    pub fn gl(&self) -> Rc<glow::Context> {
+        self.gl.clone()
+    }
+
+    /// Compiles and links a throwaway program; used to validate exported shader sources.
+    pub fn check_program(&self, vertex: &str, fragment: &str) -> Result<(), String> {
+        unsafe { program(&self.gl, vertex, fragment).map(drop) }
+    }
+
+    fn rec(&self, f: impl FnOnce(&mut crate::export::Recorder)) {
+        if let Some(recorder) = self.recorder.borrow_mut().as_mut() {
+            f(recorder);
+        }
+    }
+
+    fn read_raw(&self, texture: &Texture) -> Result<Vec<u8>, String> {
+        let mut pixels = vec![0_u8; texture.width as usize * texture.height as usize * 4];
+        unsafe {
+            let gl = &self.gl;
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
+            let result = attach(gl, texture.name);
+            if result.is_ok() {
+                gl.read_pixels(
+                    0,
+                    0,
+                    texture.width,
+                    texture.height,
+                    glow::RGBA,
+                    glow::UNSIGNED_BYTE,
+                    glow::PixelPackData::Slice(Some(&mut pixels)),
+                );
+            }
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            result?;
+        }
+        Ok(pixels)
+    }
+
+    /// Evaluates every pass of `plan` from scratch at the current image size and records the
+    /// GPU work so it can be replayed by the exported C runtime.
+    pub fn record(
+        &mut self,
+        plan: &Evaluation,
+        base: &Path,
+    ) -> Result<crate::export::Recording, String> {
+        use crate::export::{Format, Recorder};
+        self.update_assets(plan, base);
+        if let Some(d) = self.diagnostics.iter().find(|d| d.blocked) {
+            return Err(format!("Node {:?}: {}", d.node, d.message));
+        }
+        let output = plan
+            .output
+            .clone()
+            .ok_or("The graph has no output node")?;
+        if self.spectrum_size != self.size
+            && plan.passes.iter().any(|p| p.kind == "normal_to_height")
+        {
+            self.spectrum = unsafe {
+                [
+                    rectangular_texture(&self.gl, self.size, self.size, None, glow::RGBA32F)?,
+                    rectangular_texture(&self.gl, self.size, self.size, None, glow::RGBA32F)?,
+                ]
+            };
+            self.spectrum_size = self.size;
+        }
+        let maps = material_maps(plan, Some(&output));
+        let retained: BTreeSet<Address> = maps.values().cloned().chain([output.clone()]).collect();
+        let releases = plan.texture_releases(&retained);
+        let mut recorder = Recorder::default();
+        recorder.register(self.transparent.name, 1, 1, Format::Half, Some(vec![0; 4]));
+        recorder.register(self.white.name, 1, 1, Format::Half, Some(vec![255; 4]));
+        for texture in self
+            .scratch
+            .iter()
+            .chain(&self.spectrum)
+            .chain(self.extrema.iter().map(|(_, t)| t))
+        {
+            recorder.register(
+                texture.name,
+                texture.width as u32,
+                texture.height as u32,
+                Format::of(texture.format),
+                None,
+            );
+        }
+        for asset in self.assets.values() {
+            if let Asset::File {
+                result: Ok(texture),
+                ..
+            } = asset
+            {
+                let data = self.read_raw(texture)?;
+                recorder.register(
+                    texture.name,
+                    texture.width as u32,
+                    texture.height as u32,
+                    Format::of(texture.format),
+                    Some(data),
+                );
+            }
+        }
+        *self.recorder.borrow_mut() = Some(recorder);
+        let saved = std::mem::take(&mut self.textures);
+        let result = (|| unsafe {
+            let gl = &self.gl;
+            gl.disable(glow::BLEND);
+            gl.disable(glow::SCISSOR_TEST);
+            gl.disable(glow::CULL_FACE);
+            gl.disable(glow::DEPTH_TEST);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
+            gl.viewport(0, 0, self.size, self.size);
+            gl.bind_vertex_array(Some(self.quad.vao));
+            gl.use_program(Some(self.node_shader.name));
+            for (pass, released) in plan.passes.iter().zip(&releases) {
+                let format = if self.size > SIZE
+                    && (matches!(pass.kind.as_str(), "flood_fill" | "region_coordinates")
+                        || matches!(pass.output, "uv" | "instances" | "position"))
+                {
+                    glow::RGBA32F
+                } else {
+                    glow::RGBA16F
+                };
+                let texture = rectangular_texture(gl, self.size, self.size, None, format)?;
+                let dest = texture.name;
+                self.rec(|r| {
+                    r.register(
+                        dest,
+                        self.size as u32,
+                        self.size as u32,
+                        Format::of(format),
+                        None,
+                    );
+                    r.kind = pass.kind.clone();
+                });
+                self.textures.insert(pass.key.clone(), texture);
+                self.render_pass(pass, dest, None)?;
+                for key in released {
+                    self.textures.remove(key);
+                }
+            }
+            let status = gl.get_error();
+            if status != glow::NO_ERROR {
+                return Err(format!("OpenGL render error 0x{status:x}"));
+            }
+            let mut outputs = vec![(String::new(), self.textures[&output].name)];
+            for (name, key) in &maps {
+                if *key != output {
+                    outputs.push((name.to_string(), self.textures[key].name));
+                }
+            }
+            let reference = self.read_texture(outputs[0].1, self.size)?;
+            Ok((outputs, reference))
+        })();
+        let recorder = self.recorder.borrow_mut().take().unwrap();
+        self.textures = saved;
+        self.dirty = DirtyTracker::default();
+        self.view_stamp = None;
+        unsafe {
+            self.gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            self.gl.bind_vertex_array(None);
+            self.gl.use_program(None);
+        }
+        let (outputs, reference) = result?;
+        recorder.finish(self.size as u32, outputs, reference)
+    }
+
     pub fn read_image(&self, key: &[u32]) -> Result<image::RgbaImage, String> {
         let texture = self
             .preview(key)
@@ -969,6 +1139,7 @@ impl Pipeline {
         let z = [0.0; 4];
         let blank = [empty; 3];
         let surface_params = |values: &[[f32; 4]]| unsafe {
+            self.rec(|r| r.surface(values));
             let loc = self
                 .gl
                 .get_uniform_location(self.node_shader.name, "surface[0]");
@@ -1371,6 +1542,7 @@ impl Pipeline {
                 let [r, g, b] = color(pass, "highlight", [1.0; 3]);
                 let [sr, sg, sb] = color(pass, "shadow", [0.1; 3]);
                 unsafe {
+                    self.rec(|r| r.surface(&[[sr, sg, sb, 0.0]]));
                     let loc = self
                         .gl
                         .get_uniform_location(self.node_shader.name, "surface[0]");
@@ -1674,11 +1846,12 @@ impl Pipeline {
                     })
                 };
                 unsafe {
+                    let blue = weights("blue");
+                    self.rec(|r| r.surface(&[blue]));
                     let uniform = self
                         .gl
                         .get_uniform_location(self.node_shader.name, "surface[0]");
-                    self.gl
-                        .uniform_4_f32_slice(uniform.as_ref(), &weights("blue"));
+                    self.gl.uniform_4_f32_slice(uniform.as_ref(), &blue);
                 }
                 draw(
                     dest,
@@ -2175,6 +2348,7 @@ impl Pipeline {
                     _ => unreachable!("Missing RGBA field {name}"),
                 };
                 let colors = [rgba("color_a"), rgba("color_b")];
+                self.rec(|r| r.surface(&colors));
                 unsafe {
                     self.gl.uniform_4_f32_slice(
                         self.gl
@@ -3048,6 +3222,7 @@ impl Pipeline {
                 false,
             ),
             "rectangle" => {
+                self.rec(|r| r.surface(&[color(pass, "color", [1.0; 4])]));
                 unsafe {
                     self.gl.uniform_4_f32_slice(
                         self.gl
@@ -3227,11 +3402,13 @@ impl Pipeline {
             "glsl" => {
                 let Some(Asset::Shader {
                     program: Some(program),
+                    source,
                     ..
                 }) = self.assets.get(&pass.key)
                 else {
                     return Err("GLSL passed validation without a program".into());
                 };
+                self.rec(|r| r.glsl(source, dest, [input("in"), input("b"), input("c")]));
                 unsafe {
                     let gl = &self.gl;
                     attach(gl, dest)?;
@@ -3325,6 +3502,12 @@ impl Pipeline {
                     }
                     gl.uniform_1_i32(loc("channels").as_ref(), channels);
                 }
+                self.rec(|r| {
+                    r.surface(&surface);
+                    r.bind(3, input("geometry_opacity"));
+                    r.bind(4, input("emission_color"));
+                    r.channels(channels);
+                });
                 let shade = |target, mode| {
                     draw(
                         target,
@@ -3516,6 +3699,7 @@ impl Pipeline {
         let gl = &self.gl;
         let dest = self.scratch[0].name;
         let program = self.region_bounds_shader.name;
+        self.rec(|r| r.bounds(dest, labels));
         unsafe {
             attach(gl, dest)?;
             gl.clear_buffer_f32_slice(glow::COLOR, 0, &[self.size as f32; 4]);
@@ -3553,8 +3737,10 @@ impl Pipeline {
             attach(gl, dest)?;
             gl.clear_buffer_f32_slice(glow::COLOR, 0, &[0.0, 0.0, 0.0, 1.0]);
             if light[3] == 0.0 || height == self.transparent.name {
+                self.rec(|r| r.clear(dest, [0.0, 0.0, 0.0, 1.0]));
                 return Ok(());
             }
+            self.rec(|r| r.caustics(dest, height, source != 0, optical, light));
             gl.use_program(Some(program));
             let loc = |name| gl.get_uniform_location(program, name);
             gl.uniform_1_i32(loc("extent").as_ref(), self.size);
@@ -3645,6 +3831,7 @@ impl Pipeline {
         has_mask: bool,
     ) -> Result<(), String> {
         let gl = &self.gl;
+        self.rec(|r| r.draw(dest, op, mode, has_mask, p, q, sources));
         unsafe {
             attach(gl, dest)?;
             let loc = |name| gl.get_uniform_location(self.node_shader.name, name);

@@ -15,6 +15,9 @@ PYBIND11_MODULE(patachon, m) {
     m.def("set_app_options", [json](py::dict patch) {
         patachon::set_app_options_json(json.attr("dumps")(patch).cast<std::string>());
     }, py::arg("patch"));
+    m.def("export_code", [json](const std::vector<std::string> &paths, const std::string &out_dir, unsigned size) {
+        return json.attr("loads")(patachon::export_code(paths, out_dir, size));
+    }, py::arg("paths"), py::arg("out_dir"), py::arg("size")=1024);
     py::class_<Graph>(m,"Graph")
         .def(py::init<>())
         .def("add_node", &Graph::add_node, py::arg("type"), py::arg("x")=0, py::arg("y")=0)

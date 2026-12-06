@@ -19,6 +19,7 @@ A Rust/OpenGL procedural material editor for Windows, Linux, and macOS.
 - Consumer-counted intermediate texture reuse, small node previews, and live texture/estimated VRAM counters.
 - Versioned JSON materials, image inputs, live GLSL, and Python/Lua script tabs.
 - C/Python/Lua APIs and a localhost MCP server for building graphs from chat.
+- **Export code:** bake library graphs into a tiny standalone C/OpenGL runtime for 64 KB demos; it strips unused node shaders and needs no JSON or editor ([docs/binary-runtime.md](docs/binary-runtime.md)).
 
 Every built-in has a [reference page, editable example, and render captures](docs/nodes/index.md).
 
