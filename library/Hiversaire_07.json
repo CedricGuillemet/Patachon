@@ -1,0 +1,855 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "solid",
+        "type_version": 1,
+        "params": {
+          "color": [
+            0.88,
+            0.75,
+            0.56,
+            1
+          ]
+        },
+        "inputs": {},
+        "position": [
+          1708.0,
+          0.0
+        ]
+      },
+      "2": {
+        "id": 2,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.96,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.96,
+          "x": 0.5,
+          "y": 0.5
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      "3": {
+        "id": 3,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.085,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.07,
+          "x": 0.035,
+          "y": 0.9575
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          216.0
+        ]
+      },
+      "4": {
+        "id": 4,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Subtract",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 2,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 3,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          0.0
+        ]
+      },
+      "5": {
+        "id": 5,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.66,
+          "lacunarity": 2.0,
+          "octaves": 7,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 4,
+          "seed": 21
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          432.0
+        ]
+      },
+      "6": {
+        "id": 6,
+        "type": "levels",
+        "type_version": 1,
+        "params": {
+          "gamma": 1.0,
+          "input_black": 0.61,
+          "input_white": 0.63,
+          "output_black": 0.0,
+          "output_white": 1.0
+        },
+        "inputs": {
+          "in": {
+            "node": 5,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          216.0
+        ]
+      },
+      "7": {
+        "id": 7,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.11000000000000001,
+          "radius": 0.0,
+          "shape": "NGon",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.049999999999999996,
+          "x": 0.05,
+          "y": 0.885
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          648.0
+        ]
+      },
+      "8": {
+        "id": 8,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.11000000000000001,
+          "radius": 0.0,
+          "shape": "NGon",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.04999999999999993,
+          "x": 0.94,
+          "y": 0.855
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          864.0
+        ]
+      },
+      "9": {
+        "id": 9,
+        "type": "transform",
+        "type_version": 1,
+        "params": {
+          "angle": 90,
+          "scale_x": 1.0,
+          "scale_y": 1.0,
+          "x": 0.0,
+          "y": 0.0
+        },
+        "inputs": {
+          "in": {
+            "node": 7,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          432.0
+        ]
+      },
+      "10": {
+        "id": 10,
+        "type": "transform",
+        "type_version": 1,
+        "params": {
+          "angle": -90,
+          "scale_x": 1.0,
+          "scale_y": 1.0,
+          "x": 0.0,
+          "y": 0.0
+        },
+        "inputs": {
+          "in": {
+            "node": 8,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          648.0
+        ]
+      },
+      "11": {
+        "id": 11,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Max",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 6,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 9,
+            "port": "out"
+          },
+          "layer_3": {
+            "node": 10,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          0.0
+        ]
+      },
+      "12": {
+        "id": 12,
+        "type": "solid",
+        "type_version": 1,
+        "params": {
+          "color": [
+            0.67,
+            0.66,
+            0.53,
+            1
+          ]
+        },
+        "inputs": {},
+        "position": [
+          1464.0,
+          0.0
+        ]
+      },
+      "13": {
+        "id": 13,
+        "type": "transform",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "scale_x": 0.985,
+          "scale_y": 0.985,
+          "x": 0.0,
+          "y": 0.0
+        },
+        "inputs": {
+          "in": {
+            "node": 4,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          216.0
+        ]
+      },
+      "14": {
+        "id": 14,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.07,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 1.0,
+          "x": 0.5,
+          "y": 0.965
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          432.0
+        ]
+      },
+      "15": {
+        "id": 15,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.03500000000000003,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 1.0,
+          "x": 0.5,
+          "y": 0.6275
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          648.0
+        ]
+      },
+      "16": {
+        "id": 16,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.6,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.28,
+          "x": 0.63,
+          "y": 0.30000000000000004
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          864.0
+        ]
+      },
+      "17": {
+        "id": 17,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.09499999999999997,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 1.0,
+          "x": 0.5,
+          "y": 0.04749999999999999
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          1080.0
+        ]
+      },
+      "18": {
+        "id": 18,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.08499999999999996,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.31,
+          "x": 0.29500000000000004,
+          "y": 0.16749999999999998
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          1296.0
+        ]
+      },
+      "19": {
+        "id": 19,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.16999999999999998,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.08000000000000007,
+          "x": 0.61,
+          "y": 0.485
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          1512.0
+        ]
+      },
+      "20": {
+        "id": 20,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Difference",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 13,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 14,
+            "port": "out"
+          },
+          "layer_3": {
+            "node": 15,
+            "port": "out"
+          },
+          "layer_4": {
+            "node": 16,
+            "port": "out"
+          },
+          "layer_5": {
+            "node": 17,
+            "port": "out"
+          },
+          "layer_6": {
+            "node": 18,
+            "port": "out"
+          },
+          "layer_7": {
+            "node": 19,
+            "port": "out"
+          },
+          "layer_8": {
+            "node": 11,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          0.0
+        ]
+      },
+      "21": {
+        "id": 21,
+        "type": "edge_detect",
+        "type_version": 1,
+        "params": {
+          "radius": 1.0,
+          "strength": 4
+        },
+        "inputs": {
+          "in": {
+            "node": 20,
+            "port": "out"
+          }
+        },
+        "position": [
+          976.0,
+          0.0
+        ]
+      },
+      "22": {
+        "id": 22,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.09,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.015000000000000006,
+          "x": 0.0625,
+          "y": 0.725
+        },
+        "inputs": {},
+        "position": [
+          976.0,
+          216.0
+        ]
+      },
+      "23": {
+        "id": 23,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.011999999999999983,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.04999999999999993,
+          "x": 0.825,
+          "y": 0.829
+        },
+        "inputs": {},
+        "position": [
+          976.0,
+          432.0
+        ]
+      },
+      "24": {
+        "id": 24,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.12,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.015000000000000013,
+          "x": 0.5425,
+          "y": 0.43999999999999995
+        },
+        "inputs": {},
+        "position": [
+          976.0,
+          648.0
+        ]
+      },
+      "25": {
+        "id": 25,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.12,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.015,
+          "x": 0.0925,
+          "y": 0.33000000000000007
+        },
+        "inputs": {},
+        "position": [
+          976.0,
+          864.0
+        ]
+      },
+      "26": {
+        "id": 26,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.01200000000000001,
+          "radius": 0.0,
+          "shape": "Rectangle",
+          "sides": 3,
+          "softness": 0.002,
+          "width": 0.04999999999999999,
+          "x": 0.125,
+          "y": 0.17900000000000005
+        },
+        "inputs": {},
+        "position": [
+          976.0,
+          1080.0
+        ]
+      },
+      "27": {
+        "id": 27,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Max",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 21,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 22,
+            "port": "out"
+          },
+          "layer_3": {
+            "node": 23,
+            "port": "out"
+          },
+          "layer_4": {
+            "node": 24,
+            "port": "out"
+          },
+          "layer_5": {
+            "node": 25,
+            "port": "out"
+          },
+          "layer_6": {
+            "node": 26,
+            "port": "out"
+          }
+        },
+        "position": [
+          1220.0,
+          0.0
+        ]
+      },
+      "28": {
+        "id": 28,
+        "type": "levels",
+        "type_version": 1,
+        "params": {
+          "gamma": 1.0,
+          "input_black": 0.5,
+          "input_white": 0.7,
+          "output_black": 0.0,
+          "output_white": 1.0
+        },
+        "inputs": {
+          "in": {
+            "node": 27,
+            "port": "out"
+          }
+        },
+        "position": [
+          1464.0,
+          216.0
+        ]
+      },
+      "29": {
+        "id": 29,
+        "type": "solid",
+        "type_version": 1,
+        "params": {
+          "color": [
+            0.3,
+            0.2,
+            0.2,
+            1
+          ]
+        },
+        "inputs": {},
+        "position": [
+          1464.0,
+          432.0
+        ]
+      },
+      "30": {
+        "id": 30,
+        "type": "shape",
+        "type_version": 1,
+        "params": {
+          "height": 0.28,
+          "radius": 0.1,
+          "shape": "Rectangle",
+          "sides": 6.0,
+          "softness": 0.02,
+          "width": 0.45,
+          "x": 0.5,
+          "y": 0.5
+        },
+        "inputs": {},
+        "position": [
+          1220.0,
+          216.0
+        ]
+      },
+      "31": {
+        "id": 31,
+        "type": "levels",
+        "type_version": 1,
+        "params": {
+          "gamma": 1.0,
+          "input_black": 0.35,
+          "input_white": 0.62,
+          "output_black": 0.0,
+          "output_white": 1.0
+        },
+        "inputs": {
+          "in": {
+            "node": 5,
+            "port": "out"
+          }
+        },
+        "position": [
+          1220.0,
+          432.0
+        ]
+      },
+      "32": {
+        "id": 32,
+        "type": "stamp_scatter",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "columns": 64,
+          "coverage": "Luminance",
+          "density": 0.6,
+          "jitter": 1,
+          "pattern_mix": 0.5,
+          "rotation_variation": 90,
+          "rows": 64,
+          "seed": 5,
+          "size": 0.8,
+          "size_variation": 0.6,
+          "tint_variation": 0.0
+        },
+        "inputs": {
+          "mask": {
+            "node": 31,
+            "port": "out"
+          },
+          "pattern_a": {
+            "node": 30,
+            "port": "out"
+          }
+        },
+        "position": [
+          1464.0,
+          648.0
+        ]
+      },
+      "33": {
+        "id": 33,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Normal",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 1,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 34,
+            "port": "out"
+          },
+          "layer_3": {
+            "node": 35,
+            "port": "out"
+          },
+          "layer_4": {
+            "node": 36,
+            "port": "out"
+          }
+        },
+        "position": [
+          1952.0,
+          0.0
+        ]
+      },
+      "34": {
+        "id": 34,
+        "type": "alpha_merge",
+        "type_version": 1,
+        "params": {},
+        "inputs": {
+          "alpha": {
+            "node": 11,
+            "port": "out"
+          },
+          "in": {
+            "node": 12,
+            "port": "out"
+          }
+        },
+        "position": [
+          1708.0,
+          216.0
+        ]
+      },
+      "35": {
+        "id": 35,
+        "type": "alpha_merge",
+        "type_version": 1,
+        "params": {},
+        "inputs": {
+          "alpha": {
+            "node": 32,
+            "port": "out"
+          },
+          "in": {
+            "node": 29,
+            "port": "out"
+          }
+        },
+        "position": [
+          1708.0,
+          432.0
+        ]
+      },
+      "36": {
+        "id": 36,
+        "type": "alpha_merge",
+        "type_version": 1,
+        "params": {},
+        "inputs": {
+          "alpha": {
+            "node": 28,
+            "port": "out"
+          },
+          "in": {
+            "node": 29,
+            "port": "out"
+          }
+        },
+        "position": [
+          1708.0,
+          648.0
+        ]
+      },
+      "37": {
+        "id": 37,
+        "type": "alpha_merge",
+        "type_version": 1,
+        "params": {},
+        "inputs": {
+          "alpha": {
+            "node": 4,
+            "port": "out"
+          },
+          "in": {
+            "node": 33,
+            "port": "out"
+          }
+        },
+        "position": [
+          2196.0,
+          0.0
+        ]
+      }
+    },
+    "rugs": {
+      "1": {
+        "position": [
+          -700.0,
+          -400.0
+        ],
+        "size": [
+          440.0,
+          280.0
+        ],
+        "markdown": "# Hiversaire 07 - inclined ramp plate\nThe ramp surface inside the green contour, unprojected to a flat front-on view. No GLSL.\n\n- **Plate**: rectangle with the notched top-left corner; its mask is the output alpha, so the texture follows the ramp outline.\n- **Seams**: top lip, double cross seam, two long seams, bottom seam, L panel and slim panel. Filled regions XOR'd in one Layers Difference, outlined by one Edge Detect.\n- **Slots and triangles**: dark slots; corner triangles (down at bottom left, up at bottom right).\n- **Wear**: grey-green primer patches (fractal noise), small marks splatted with Stamp Scatter, denser near the wear."
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 37,
+    "port": "out"
+  }
+}
