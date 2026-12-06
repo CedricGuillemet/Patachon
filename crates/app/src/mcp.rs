@@ -30,8 +30,14 @@ pub enum Command {
     New,
     Save(PathBuf),
     Load(PathBuf),
-    Undo { redo: bool },
-    Render { node: Option<Id>, size: u32 },
+    Undo {
+        redo: bool,
+    },
+    Render {
+        node: Option<Id>,
+        size: u32,
+        view: bool,
+    },
 }
 
 pub enum Reply {
@@ -166,10 +172,15 @@ struct RenderArgs {
     #[schemars(description = "Root node ID. Omit to render the designated material output.")]
     node: Option<Id>,
     #[schemars(
-        range(min = 16, max = 1024),
-        description = "Square PNG side in pixels; default 256"
+        range(min = 16, max = 4096),
+        description = "PNG size in pixels; square side for node/material images, longest edge for aspect-preserving view captures; default 256"
     )]
     size: Option<u32>,
+    #[serde(default)]
+    #[schemars(
+        description = "Capture the 3D preview with displacement, lighting and shadows instead of a flat node image. Cannot be combined with node."
+    )]
+    view: bool,
 }
 
 type Decode = fn(Value) -> Result<Command, String>;
@@ -343,10 +354,17 @@ fn tools() -> Vec<ToolEntry> {
             RenderArgs,
             |a: RenderArgs| {
                 let size = a.size.unwrap_or(256);
-                if !(16..=1024).contains(&size) {
-                    return Err("size must be between 16 and 1024 pixels".into());
+                if !(16..=4096).contains(&size) {
+                    return Err("size must be between 16 and 4096 pixels".into());
                 }
-                Ok(Command::Render { node: a.node, size })
+                if a.view && a.node.is_some() {
+                    return Err("view cannot be combined with node".into());
+                }
+                Ok(Command::Render {
+                    node: a.node,
+                    size,
+                    view: a.view,
+                })
             }
         ),
     ]
@@ -604,6 +622,8 @@ mod tests {
         ));
         assert!(decode("create_node")(json!({"kind":"solid"})).is_err());
         assert!(decode("connect")(json!({"source":{"node": 1,"port":"out"}})).is_err());
-        assert!(decode("render_preview")(json!({"size": 1025})).is_err());
+        assert!(decode("render_preview")(json!({"size": 4097})).is_err());
+        assert!(decode("render_preview")(json!({"node": 1, "view": true})).is_err());
+        assert!(decode("render_preview")(json!({"size": 4096})).is_ok());
     }
 }

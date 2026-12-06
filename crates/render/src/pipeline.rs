@@ -16,6 +16,7 @@ pub use patachon_core::options::{
 };
 const SIZE: i32 = IMAGE_SIZE as i32;
 const VIEW: i32 = 768;
+const SHADOW_SIZE: i32 = 1024;
 
 #[derive(Clone, Copy, PartialEq)]
 pub struct Preview {
@@ -26,6 +27,8 @@ pub struct Preview {
     pub grid_color: [f32; 3],
     pub grid_fill_color: [f32; 3],
     pub grid_line_thickness: f32,
+    pub height_scale: f32,
+    pub light: patachon_core::options::DirectionalLight,
     pub zoom: f32,
 }
 
@@ -62,6 +65,20 @@ pub enum Mesh {
 struct Texture {
     gl: Rc<glow::Context>,
     name: NativeTexture,
+    format: u32,
+    width: i32,
+    height: i32,
+}
+
+#[derive(Clone, Copy, Default)]
+pub struct TextureStats {
+    pub textures: usize,
+    pub texture_bytes: u64,
+    pub gpu_bytes: u64,
+    pub targets: usize,
+    pub pooled: usize,
+    pub peak_targets: usize,
+    pub reused_targets: usize,
 }
 impl Drop for Texture {
     fn drop(&mut self) {
@@ -128,9 +145,14 @@ pub struct Pipeline {
     region_bounds_shader: Program,
     caustics_shader: Program,
     view_shader: Program,
+    shadow_shader: Program,
     fbo: Framebuffer,
+    preview_fbo: Framebuffer,
     view_fbo: Framebuffer,
-    _depth: Depth,
+    depth: Depth,
+    shadow_fbo: Framebuffer,
+    _shadow_depth: Depth,
+    shadow: Texture,
     transparent: Texture,
     white: Texture,
     scratch: [Texture; 2],
@@ -147,6 +169,8 @@ pub struct Pipeline {
     backdrop_mesh: MeshBuffer,
     thumbnails: BTreeMap<&'static str, Texture>,
     textures: BTreeMap<Address, Texture>,
+    spare_targets: Vec<Texture>,
+    node_previews: BTreeMap<Address, Texture>,
     surface_previews: BTreeMap<Address, Texture>,
     live_surfaces: BTreeSet<Address>,
     assets: BTreeMap<Address, Asset>,
@@ -154,7 +178,13 @@ pub struct Pipeline {
     diagnostics: Vec<Diagnostic>,
     broken: BTreeSet<Address>,
     dirty: DirtyTracker,
+    view_maps: BTreeMap<&'static str, Address>,
     view_stamp: Option<(Option<Address>, Preview)>,
+    size: i32,
+    spectrum_size: i32,
+    view_size: [i32; 2],
+    peak_targets: usize,
+    reused_targets: usize,
 }
 
 impl Pipeline {
@@ -176,7 +206,13 @@ impl Pipeline {
                 include_str!("caustics.frag"),
             )?;
             let view_shader = program(&gl, include_str!("mesh.vert"), include_str!("mesh.frag"))?;
+            let shadow_shader =
+                program(&gl, include_str!("mesh.vert"), include_str!("shadow.frag"))?;
             let fbo = Framebuffer {
+                name: gl.create_framebuffer()?,
+                gl: gl.clone(),
+            };
+            let preview_fbo = Framebuffer {
                 name: gl.create_framebuffer()?,
                 gl: gl.clone(),
             };
@@ -201,6 +237,36 @@ impl Pipeline {
             );
             attach(&gl, view.name)?;
             gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            let shadow_fbo = Framebuffer {
+                name: gl.create_framebuffer()?,
+                gl: gl.clone(),
+            };
+            let shadow_depth = Depth {
+                name: gl.create_renderbuffer()?,
+                gl: gl.clone(),
+            };
+            gl.bind_renderbuffer(glow::RENDERBUFFER, Some(shadow_depth.name));
+            gl.renderbuffer_storage(
+                glow::RENDERBUFFER,
+                glow::DEPTH_COMPONENT24,
+                SHADOW_SIZE,
+                SHADOW_SIZE,
+            );
+            gl.bind_renderbuffer(glow::RENDERBUFFER, None);
+            let shadow = texture(&gl, SHADOW_SIZE, None)?;
+            gl.bind_texture(glow::TEXTURE_2D, Some(shadow.name));
+            for parameter in [glow::TEXTURE_WRAP_S, glow::TEXTURE_WRAP_T] {
+                gl.tex_parameter_i32(glow::TEXTURE_2D, parameter, glow::CLAMP_TO_EDGE as i32);
+            }
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(shadow_fbo.name));
+            gl.framebuffer_renderbuffer(
+                glow::FRAMEBUFFER,
+                glow::DEPTH_ATTACHMENT,
+                glow::RENDERBUFFER,
+                Some(shadow_depth.name),
+            );
+            attach(&gl, shadow.name)?;
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
             let transparent = texture(&gl, 1, Some(&[0, 0, 0, 0]))?;
             let white = texture(&gl, 1, Some(&[255, 255, 255, 255]))?;
             let scratch = [texture(&gl, SIZE, None)?, texture(&gl, SIZE, None)?];
@@ -218,7 +284,7 @@ impl Pipeline {
                 }
             }
             let quad = mesh(&gl, &quad(false))?;
-            let plane = mesh(&gl, &self::quad(true))?;
+            let plane = mesh(&gl, &plane())?;
             let sphere = mesh(&gl, &sphere())?;
             let cube = mesh(&gl, &cube())?;
             let backdrop = program(
@@ -233,9 +299,14 @@ impl Pipeline {
                 region_bounds_shader,
                 caustics_shader,
                 view_shader,
+                shadow_shader,
                 fbo,
+                preview_fbo,
                 view_fbo,
-                _depth: depth,
+                depth,
+                shadow_fbo,
+                _shadow_depth: shadow_depth,
+                shadow,
                 transparent,
                 white,
                 scratch,
@@ -252,6 +323,8 @@ impl Pipeline {
                 backdrop_mesh,
                 thumbnails: BTreeMap::new(),
                 textures: BTreeMap::new(),
+                spare_targets: Vec::new(),
+                node_previews: BTreeMap::new(),
                 surface_previews: BTreeMap::new(),
                 live_surfaces: BTreeSet::new(),
                 assets: BTreeMap::new(),
@@ -259,7 +332,13 @@ impl Pipeline {
                 diagnostics: Vec::new(),
                 broken: BTreeSet::new(),
                 dirty: DirtyTracker::default(),
+                view_maps: BTreeMap::new(),
                 view_stamp: None,
+                size: SIZE,
+                spectrum_size: SIZE,
+                view_size: [VIEW, VIEW],
+                peak_targets: 0,
+                reused_targets: 0,
             })
         }
     }
@@ -271,7 +350,10 @@ impl Pipeline {
         if self.live_surfaces.contains(key) {
             self.surface_previews.get(key).map(|t| t.name)
         } else {
-            self.textures.get(key).map(|t| t.name)
+            self.node_previews
+                .get(key)
+                .or_else(|| self.textures.get(key))
+                .map(|t| t.name)
         }
     }
 
@@ -279,18 +361,170 @@ impl Pipeline {
         self.view.name
     }
 
+    pub fn view_size(&self) -> [u32; 2] {
+        self.view_size.map(|size| size as u32)
+    }
+
+    pub fn set_view_size(&mut self, size: [u32; 2]) -> Result<bool, String> {
+        if self.view_size() == size {
+            return Ok(false);
+        }
+        unsafe {
+            let gl = &self.gl;
+            let maximum =
+                gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE)
+                    .min(gl.get_parameter_i32(glow::MAX_RENDERBUFFER_SIZE)) as u32;
+            if size.iter().any(|&extent| extent == 0 || extent > maximum) {
+                return Err(format!(
+                    "Invalid preview dimensions {size:?}; device maximum is {maximum}"
+                ));
+            }
+            let [width, height] = size.map(|extent| extent as i32);
+            self.view = rectangular_texture(gl, width, height, None, glow::RGBA16F)?;
+            gl.bind_renderbuffer(glow::RENDERBUFFER, Some(self.depth.name));
+            gl.renderbuffer_storage(glow::RENDERBUFFER, glow::DEPTH_COMPONENT24, width, height);
+            gl.bind_renderbuffer(glow::RENDERBUFFER, None);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.view_fbo.name));
+            let result = attach(gl, self.view.name);
+            gl.bind_framebuffer(glow::FRAMEBUFFER, None);
+            result?;
+            self.view_size = [width, height];
+            self.view_stamp = None;
+        }
+        Ok(true)
+    }
+
+    pub fn texture_stats(&self) -> TextureStats {
+        let textures: Vec<_> = [&self.view, &self.shadow, &self.transparent, &self.white]
+            .into_iter()
+            .chain(self.scratch.iter())
+            .chain(self.spectrum.iter())
+            .chain(self.extrema.iter().map(|(_, texture)| texture))
+            .chain(self.thumbnails.values())
+            .chain(self.textures.values())
+            .chain(self.spare_targets.iter())
+            .chain(self.node_previews.values())
+            .chain(self.surface_previews.values())
+            .chain(self.assets.values().filter_map(|asset| match asset {
+                Asset::File {
+                    result: Ok(texture),
+                    ..
+                } => Some(texture),
+                _ => None,
+            }))
+            .collect();
+        let texture_bytes = textures
+            .iter()
+            .map(|texture| {
+                let bytes = match texture.format {
+                    glow::RGBA8 => 4,
+                    glow::RGBA16 | glow::RGBA16F => 8,
+                    glow::RGBA32F => 16,
+                    _ => unreachable!("Unsupported texture storage format"),
+                };
+                texture.width as u64 * texture.height as u64 * bytes
+            })
+            .sum::<u64>();
+        let meshes = [
+            &self.quad,
+            &self.plane,
+            &self.sphere,
+            &self.cube,
+            &self.backdrop_mesh,
+        ]
+        .into_iter()
+        .chain(self.suzanne.iter().map(|(mesh, _)| mesh))
+        .chain(self.imported.iter().map(|(mesh, _)| mesh));
+        let mesh_bytes = meshes
+            .map(|mesh| mesh.count as u64 * std::mem::size_of::<[f32; 8]>() as u64)
+            .sum::<u64>();
+        let depth_bytes = (self.view_size[0] as u64 * self.view_size[1] as u64
+            + SHADOW_SIZE as u64 * SHADOW_SIZE as u64)
+            * 4;
+        TextureStats {
+            textures: textures.len(),
+            texture_bytes,
+            gpu_bytes: texture_bytes + mesh_bytes + depth_bytes,
+            targets: self.textures.len(),
+            pooled: self.spare_targets.len(),
+            peak_targets: self.peak_targets,
+            reused_targets: self.reused_targets,
+        }
+    }
+
     pub fn prune(&mut self, plan: &Evaluation) {
         let live: std::collections::BTreeSet<_> = plan.passes.iter().map(|p| &p.key).collect();
         self.textures.retain(|key, _| live.contains(key));
+        let cards: BTreeSet<_> = plan.previews.values().collect();
+        self.node_previews.retain(|key, _| cards.contains(key));
         self.surface_previews
             .retain(|key, _| self.live_surfaces.contains(key));
     }
 
     pub fn reset_document(&mut self) {
+        self.peak_targets = 0;
+        self.reused_targets = 0;
         self.assets.clear();
+        self.textures.clear();
+        self.node_previews.clear();
+        self.surface_previews.clear();
+        self.spare_targets.clear();
         self.shader_retry = None;
         self.dirty = DirtyTracker::default();
         self.view_stamp = None;
+    }
+
+    pub fn image_size(&self) -> u32 {
+        self.size as u32
+    }
+
+    pub fn set_image_size(&mut self, size: u32) -> Result<(), String> {
+        if ![256, 1024, 2048, 4096].contains(&size) {
+            return Err("Texture size must be 256, 1024, 2048 or 4096".into());
+        }
+        if self.size == size as i32 {
+            return Ok(());
+        }
+        let gl = &self.gl;
+        let size = size as i32;
+        unsafe {
+            if gl.get_parameter_i32(glow::MAX_TEXTURE_SIZE) < size {
+                return Err(format!("OpenGL device does not support {size}px textures"));
+            }
+            self.textures.clear();
+            self.spare_targets.clear();
+            self.surface_previews.clear();
+            let scratch_format = if size > SIZE {
+                glow::RGBA32F
+            } else {
+                glow::RGBA16F
+            };
+            let scratch = [
+                rectangular_texture(gl, size, size, None, scratch_format)?,
+                rectangular_texture(gl, size, size, None, scratch_format)?,
+            ];
+            let spectrum = [
+                rectangular_texture(gl, 1, 1, None, glow::RGBA32F)?,
+                rectangular_texture(gl, 1, 1, None, glow::RGBA32F)?,
+            ];
+            let mut extrema = Vec::new();
+            let mut extent = size;
+            loop {
+                extent = (extent + 1) / 2;
+                extrema.push((extent, texture(gl, extent, None)?));
+                if extent == 1 {
+                    break;
+                }
+            }
+            self.scratch = scratch;
+            self.spectrum = spectrum;
+            self.spectrum_size = 1;
+            self.extrema = extrema;
+            self.size = size;
+            self.dirty = DirtyTracker::default();
+            self.view_stamp = None;
+        }
+        Ok(())
     }
 
     pub fn diagnostics(&self) -> &[Diagnostic] {
@@ -306,7 +540,15 @@ impl Pipeline {
         } else {
             image::imageops::resize(&rgba, 192, 192, image::imageops::FilterType::Triangle)
         };
-        let texture = unsafe { texture(&self.gl, rgba.width() as i32, Some(rgba.as_raw()))? };
+        let texture = unsafe {
+            rectangular_texture(
+                &self.gl,
+                rgba.width() as i32,
+                rgba.height() as i32,
+                Some(rgba.as_raw()),
+                glow::RGBA8,
+            )?
+        };
         let name = texture.name;
         self.thumbnails.insert(kind, texture);
         Ok(name)
@@ -331,7 +573,22 @@ impl Pipeline {
         if self.update_assets(plan, base) {
             self.dirty = DirtyTracker::default();
         }
-        let dirty = self.dirty.update(plan);
+        if self.spectrum_size != self.size
+            && plan.passes.iter().any(|p| p.kind == "normal_to_height")
+        {
+            self.spectrum = unsafe {
+                [
+                    rectangular_texture(&self.gl, self.size, self.size, None, glow::RGBA32F)?,
+                    rectangular_texture(&self.gl, self.size, self.size, None, glow::RGBA32F)?,
+                ]
+            };
+            self.spectrum_size = self.size;
+        }
+        let mut dirty = self.dirty.update(plan);
+        if self.size > SIZE && !dirty.is_empty() {
+            self.dirty = DirtyTracker::default();
+            dirty = self.dirty.update(plan);
+        }
         let was_blocked = !self.broken.is_empty();
         self.broken = self
             .diagnostics
@@ -353,6 +610,31 @@ impl Pipeline {
             self.dirty = DirtyTracker::default();
         }
         let output = (!blocked).then_some(plan.output.clone()).flatten();
+        let view_maps = material_maps(plan, output.as_deref());
+        let maps_changed = self.view_maps != view_maps;
+        self.view_maps = view_maps;
+        if self.size > SIZE
+            && (maps_changed
+                || output
+                    .as_ref()
+                    .is_some_and(|key| !self.textures.contains_key(key)))
+        {
+            self.dirty = DirtyTracker::default();
+            dirty = self.dirty.update(plan);
+        }
+        let retained = self
+            .view_maps
+            .values()
+            .chain(output.iter())
+            .cloned()
+            .collect();
+        let releases = plan.texture_releases(&retained);
+        let cards: BTreeSet<_> = plan.previews.values().collect();
+        let mut pool = std::mem::take(&mut self.spare_targets);
+        if !dirty.is_empty() || blocked {
+            self.peak_targets = self.textures.len();
+            self.reused_targets = 0;
+        }
         let result = (|| unsafe {
             let gl = &self.gl;
             gl.disable(glow::BLEND);
@@ -360,15 +642,37 @@ impl Pipeline {
             gl.disable(glow::CULL_FACE);
             gl.disable(glow::DEPTH_TEST);
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
-            gl.viewport(0, 0, SIZE, SIZE);
+            gl.viewport(0, 0, self.size, self.size);
             gl.bind_vertex_array(Some(self.quad.vao));
             gl.use_program(Some(self.node_shader.name));
-            for pass in &plan.passes {
+            for (pass, released) in plan.passes.iter().zip(&releases) {
                 if self.broken.contains(&pass.key) || (!blocked && dirty.contains(&pass.key)) {
                     if !self.textures.contains_key(&pass.key) {
-                        self.textures
-                            .insert(pass.key.clone(), texture(gl, SIZE, None)?);
+                        let format = if self.size > SIZE
+                            && (matches!(pass.kind.as_str(), "flood_fill" | "region_coordinates")
+                                || matches!(pass.output, "uv" | "instances" | "position"))
+                        {
+                            glow::RGBA32F
+                        } else {
+                            glow::RGBA16F
+                        };
+                        let reuse = pool
+                            .iter()
+                            .position(|texture: &Texture| texture.format == format);
+                        self.textures.insert(
+                            pass.key.clone(),
+                            match reuse {
+                                Some(index) => {
+                                    self.reused_targets += 1;
+                                    pool.swap_remove(index)
+                                }
+                                None => {
+                                    rectangular_texture(gl, self.size, self.size, None, format)?
+                                }
+                            },
+                        );
                     }
+                    self.peak_targets = self.peak_targets.max(self.textures.len());
                     let dest = self.textures[&pass.key].name;
                     if blocked {
                         self.draw_node(
@@ -383,8 +687,10 @@ impl Pipeline {
                     } else {
                         let sphere = if pass.kind == "pbr" {
                             if !self.surface_previews.contains_key(&pass.key) {
-                                self.surface_previews
-                                    .insert(pass.key.clone(), texture(gl, SIZE, None)?);
+                                self.surface_previews.insert(
+                                    pass.key.clone(),
+                                    rectangular_texture(gl, SIZE, SIZE, None, glow::RGBA8)?,
+                                );
                             }
                             Some(self.surface_previews[&pass.key].name)
                         } else {
@@ -392,11 +698,35 @@ impl Pipeline {
                         };
                         self.render_pass(pass, dest, sphere)?;
                     }
+                    if self.size > SIZE && cards.contains(&pass.key) && pass.kind != "pbr" {
+                        if !self.node_previews.contains_key(&pass.key) {
+                            self.node_previews.insert(
+                                pass.key.clone(),
+                                rectangular_texture(gl, SIZE, SIZE, None, glow::RGBA8)?,
+                            );
+                        }
+                        self.downsample(dest, self.node_previews[&pass.key].name)?;
+                    }
+                }
+                if self.size > SIZE && (!dirty.is_empty() || blocked) {
+                    for key in released {
+                        if let Some(texture) = self.textures.remove(key)
+                            && pool
+                                .iter()
+                                .filter(|spare| spare.format == texture.format)
+                                .count()
+                                < 2
+                        {
+                            pool.push(texture);
+                        }
+                    }
                 }
             }
             let stamp = (output.clone(), view);
             if self.view_stamp.as_ref() != Some(&stamp)
                 || was_blocked != blocked
+                || maps_changed
+                || self.view_maps.values().any(|key| dirty.contains(key))
                 || output.as_ref().is_some_and(|p| dirty.contains(p))
             {
                 self.render_view(output.as_deref(), view);
@@ -408,6 +738,7 @@ impl Pipeline {
             }
             Ok(())
         })();
+        self.spare_targets = pool;
         unsafe {
             self.gl.bind_framebuffer(glow::FRAMEBUFFER, None);
             self.gl.disable(glow::DEPTH_TEST);
@@ -427,18 +758,63 @@ impl Pipeline {
             .and_then(|_| self.textures.get(key))
             .map(|t| t.name)
             .ok_or("Node output unavailable while evaluation is blocked")?;
-        self.read_texture(texture)
+        self.read_texture(texture, self.size)
     }
 
     pub fn read_preview_image(&self, key: &[u32]) -> Result<image::RgbaImage, String> {
         let texture = self
             .preview(key)
             .ok_or("Node output unavailable while evaluation is blocked")?;
-        self.read_texture(texture)
+        let size =
+            if self.surface_previews.contains_key(key) || self.node_previews.contains_key(key) {
+                SIZE
+            } else {
+                self.size
+            };
+        self.read_texture(texture, size)
     }
 
-    fn read_texture(&self, texture: NativeTexture) -> Result<image::RgbaImage, String> {
-        let mut pixels = vec![0_u8; (SIZE * SIZE * 4) as usize];
+    pub fn read_view_image(&self) -> Result<image::RgbaImage, String> {
+        self.read_texture_rect(self.view.name, self.view_size)
+    }
+
+    fn downsample(&self, source: NativeTexture, dest: NativeTexture) -> Result<(), String> {
+        unsafe {
+            let gl = &self.gl;
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
+            attach(gl, source)?;
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.preview_fbo.name));
+            attach(gl, dest)?;
+            gl.bind_framebuffer(glow::READ_FRAMEBUFFER, Some(self.fbo.name));
+            gl.bind_framebuffer(glow::DRAW_FRAMEBUFFER, Some(self.preview_fbo.name));
+            gl.blit_framebuffer(
+                0,
+                0,
+                self.size,
+                self.size,
+                0,
+                0,
+                SIZE,
+                SIZE,
+                glow::COLOR_BUFFER_BIT,
+                glow::LINEAR,
+            );
+            gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
+            attach(gl, source)?;
+        }
+        Ok(())
+    }
+
+    fn read_texture(&self, texture: NativeTexture, size: i32) -> Result<image::RgbaImage, String> {
+        self.read_texture_rect(texture, [size, size])
+    }
+
+    fn read_texture_rect(
+        &self,
+        texture: NativeTexture,
+        [width, height]: [i32; 2],
+    ) -> Result<image::RgbaImage, String> {
+        let mut pixels = vec![0_u8; width as usize * height as usize * 4];
         unsafe {
             let gl = &self.gl;
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.fbo.name));
@@ -447,8 +823,8 @@ impl Pipeline {
                 gl.read_pixels(
                     0,
                     0,
-                    SIZE,
-                    SIZE,
+                    width,
+                    height,
                     glow::RGBA,
                     glow::UNSIGNED_BYTE,
                     glow::PixelPackData::Slice(Some(&mut pixels)),
@@ -457,7 +833,7 @@ impl Pipeline {
             gl.bind_framebuffer(glow::FRAMEBUFFER, None);
             result?;
         }
-        let mut image = image::RgbaImage::from_raw(IMAGE_SIZE, IMAGE_SIZE, pixels)
+        let mut image = image::RgbaImage::from_raw(width as u32, height as u32, pixels)
             .ok_or("Invalid texture dimensions")?;
         image::imageops::flip_vertical_in_place(&mut image);
         Ok(image)
@@ -621,7 +997,12 @@ impl Pipeline {
                 dest,
                 53,
                 choice("mode"),
-                [SIZE as f32, n("seed").round(), n("bias"), n("variation")],
+                [
+                    self.size as f32,
+                    n("seed").round(),
+                    n("bias"),
+                    n("variation"),
+                ],
                 z,
                 [input("labels"), input("reference"), empty],
                 pass.inputs.contains_key("reference"),
@@ -642,7 +1023,7 @@ impl Pipeline {
                 )?;
                 let mut current = 0;
                 let mut stride = 1;
-                while stride < SIZE * SIZE {
+                while stride < self.size * self.size {
                     let next = current ^ 1;
                     draw(
                         self.scratch[next].name,
@@ -678,7 +1059,7 @@ impl Pipeline {
                     54,
                     if mapper { 6 } else { choice("mode") },
                     [
-                        SIZE as f32,
+                        self.size as f32,
                         n("seed").round(),
                         n("angle").to_radians(),
                         n("variation").to_radians(),
@@ -1357,7 +1738,7 @@ impl Pipeline {
                 dest,
                 90,
                 0,
-                [n("strength"), n("seed").round(), SIZE as f32, 0.0],
+                [n("strength"), n("seed").round(), self.size as f32, 0.0],
                 z,
                 blank,
                 false,
@@ -1877,9 +2258,9 @@ impl Pipeline {
                     [input("in"), input("mask"), empty],
                     pass.inputs.contains_key("mask"),
                 )?;
-                let radius = n("distance") * SIZE as f32;
+                let radius = n("distance") * self.size as f32;
                 let passes = n("iterations").round() as u32;
-                let max_power = (radius.clamp(1.0, SIZE as f32 / 2.0).log2() as u32)
+                let max_power = (radius.clamp(1.0, self.size as f32 / 2.0).log2() as u32)
                     .min(passes.saturating_sub(1) / 2);
                 let intensity = f32::from(pass.inputs.contains_key("intensity"));
                 let mut current = 0;
@@ -2772,7 +3153,7 @@ impl Pipeline {
                 dest,
                 5,
                 choice("noise"),
-                [n("scale"), n("seed"), n("octaves"), SIZE as f32],
+                [n("scale"), n("seed"), n("octaves"), self.size as f32],
                 z,
                 blank,
                 false,
@@ -2869,8 +3250,8 @@ impl Pipeline {
                     }
                     gl.uniform_2_f32(
                         gl.get_uniform_location(program.name, "resolution").as_ref(),
-                        SIZE as f32,
-                        SIZE as f32,
+                        self.size as f32,
+                        self.size as f32,
                     );
                     gl.draw_arrays(glow::TRIANGLES, 0, 3);
                     gl.use_program(Some(self.node_shader.name));
@@ -2971,7 +3352,9 @@ impl Pipeline {
                 };
                 shade(dest, 0)?;
                 if let Some(sphere) = sphere {
+                    unsafe { self.gl.viewport(0, 0, SIZE, SIZE) };
                     shade(sphere, 1)?;
+                    unsafe { self.gl.viewport(0, 0, self.size, self.size) };
                 }
                 Ok(())
             }
@@ -3020,7 +3403,7 @@ impl Pipeline {
             }
             for axis in [0.0, 1.0] {
                 let mut length = 2;
-                while length <= SIZE {
+                while length <= self.size {
                     stage(if inverse { 3 } else { 1 }, [length as f32, axis, 0.0, 0.0])?;
                     length *= 2;
                 }
@@ -3057,7 +3440,7 @@ impl Pipeline {
                 input = dest.name;
                 Ok::<_, String>(())
             });
-        unsafe { self.gl.viewport(0, 0, SIZE, SIZE) };
+        unsafe { self.gl.viewport(0, 0, self.size, self.size) };
         result?;
         Ok(input)
     }
@@ -3135,16 +3518,19 @@ impl Pipeline {
         let program = self.region_bounds_shader.name;
         unsafe {
             attach(gl, dest)?;
-            gl.clear_buffer_f32_slice(glow::COLOR, 0, &[SIZE as f32; 4]);
+            gl.clear_buffer_f32_slice(glow::COLOR, 0, &[self.size as f32; 4]);
             gl.use_program(Some(program));
-            gl.uniform_1_i32(gl.get_uniform_location(program, "extent").as_ref(), SIZE);
+            gl.uniform_1_i32(
+                gl.get_uniform_location(program, "extent").as_ref(),
+                self.size,
+            );
             gl.uniform_1_i32(gl.get_uniform_location(program, "labels").as_ref(), 0);
             gl.active_texture(glow::TEXTURE0);
             gl.bind_texture(glow::TEXTURE_2D, Some(labels));
             gl.enable(glow::BLEND);
             gl.blend_equation(glow::MIN);
             gl.enable(glow::PROGRAM_POINT_SIZE);
-            gl.draw_arrays(glow::POINTS, 0, SIZE * SIZE);
+            gl.draw_arrays(glow::POINTS, 0, self.size * self.size);
             gl.disable(glow::PROGRAM_POINT_SIZE);
             gl.disable(glow::BLEND);
             gl.blend_equation(glow::FUNC_ADD);
@@ -3171,7 +3557,7 @@ impl Pipeline {
             }
             gl.use_program(Some(program));
             let loc = |name| gl.get_uniform_location(program, name);
-            gl.uniform_1_i32(loc("extent").as_ref(), SIZE);
+            gl.uniform_1_i32(loc("extent").as_ref(), self.size);
             gl.uniform_1_i32(loc("point_light").as_ref(), source);
             gl.uniform_4_f32_slice(loc("optical").as_ref(), &optical);
             gl.uniform_4_f32_slice(loc("light").as_ref(), &light);
@@ -3190,7 +3576,7 @@ impl Pipeline {
             gl.enable(glow::BLEND);
             gl.blend_equation(glow::FUNC_ADD);
             gl.blend_func(glow::ONE, glow::ONE);
-            gl.draw_arrays_instanced(glow::TRIANGLES, 0, 6, SIZE * SIZE);
+            gl.draw_arrays_instanced(glow::TRIANGLES, 0, 6, self.size * self.size);
             gl.disable(glow::BLEND);
             gl.blend_func_separate(factors[0], factors[1], factors[2], factors[3]);
             gl.blend_equation_separate(factors[4], factors[5]);
@@ -3217,7 +3603,7 @@ impl Pipeline {
                 &[source],
                 false,
             )?;
-            let mut jump = SIZE / 2;
+            let mut jump = self.size / 2;
             while jump > 0 {
                 let dest = index ^ 1;
                 self.draw_node(
@@ -3302,18 +3688,64 @@ impl Pipeline {
         let (sy, cy) = preview.yaw.sin_cos();
         let (sp, cp) = preview.pitch.sin_cos();
         let eye = Vec3::new(sy * cp, sp, cy * cp) * radius * preview.zoom;
+        let aspect = self.view_size[0] as f32 / self.view_size[1] as f32;
         let mvp = if preview.mesh == Mesh::Flat {
-            Mat4::IDENTITY
+            Mat4::from_scale(Vec3::new((1.0 / aspect).min(1.0), aspect.min(1.0), 1.0))
         } else {
-            Mat4::perspective_rh_gl(45f32.to_radians(), 1.0, 0.05, 48.0)
+            let fov = 2.0 * ((45f32.to_radians() * 0.5).tan() / aspect.min(1.0)).atan();
+            Mat4::perspective_rh_gl(fov, aspect, 0.05, 48.0)
                 * Mat4::look_at_rh(eye + center, center, Vec3::Y)
         };
         let source = source
             .and_then(|key| self.textures.get(key))
             .unwrap_or(&self.transparent);
+        let height = self
+            .view_maps
+            .get("height")
+            .and_then(|key| self.textures.get(key));
+        let displacement =
+            height.is_some() && preview.height_scale > 0.0 && preview.mesh != Mesh::Flat;
+        let light_direction = Vec3::from_array(preview.light.direction).normalize();
+        let up = if light_direction.dot(Vec3::Y).abs() > 0.95 {
+            Vec3::Z
+        } else {
+            Vec3::Y
+        };
+        let light_matrix = Mat4::orthographic_rh_gl(-3.5, 3.5, -3.5, 3.5, 0.1, 16.0)
+            * Mat4::look_at_rh(center + light_direction * 7.0, center, up);
+        let shadows = preview.grid
+            && preview.light.enabled
+            && preview.light.shadows
+            && preview.mesh != Mesh::Flat;
         unsafe {
+            if shadows {
+                gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.shadow_fbo.name));
+                gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+                gl.enable(glow::DEPTH_TEST);
+                gl.clear_color(1.0, 1.0, 1.0, 1.0);
+                gl.clear(glow::COLOR_BUFFER_BIT | glow::DEPTH_BUFFER_BIT);
+                gl.use_program(Some(self.shadow_shader.name));
+                let loc = |name| gl.get_uniform_location(self.shadow_shader.name, name);
+                gl.uniform_matrix_4_f32_slice(
+                    loc("mvp").as_ref(),
+                    false,
+                    &light_matrix.to_cols_array(),
+                );
+                gl.uniform_matrix_4_f32_slice(loc("model").as_ref(), false, &model.to_cols_array());
+                gl.uniform_1_i32(loc("mesh").as_ref(), index);
+                gl.uniform_1_i32(loc("has_height").as_ref(), i32::from(displacement));
+                gl.uniform_1_f32(loc("height_scale").as_ref(), preview.height_scale);
+                gl.uniform_1_i32(loc("height_tex").as_ref(), 1);
+                gl.active_texture(glow::TEXTURE1);
+                gl.bind_texture(
+                    glow::TEXTURE_2D,
+                    Some(height.unwrap_or(&self.transparent).name),
+                );
+                gl.bind_vertex_array(Some(geom.vao));
+                gl.draw_arrays(glow::TRIANGLES, 0, geom.count);
+            }
             gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.view_fbo.name));
-            gl.viewport(0, 0, VIEW, VIEW);
+            gl.viewport(0, 0, self.view_size[0], self.view_size[1]);
             gl.enable(glow::DEPTH_TEST);
             let show_grid = preview.grid && preview.mesh != Mesh::Flat;
             if show_grid {
@@ -3327,12 +3759,26 @@ impl Pipeline {
                 gl.use_program(Some(self.backdrop.name));
                 let loc = |name| gl.get_uniform_location(self.backdrop.name, name);
                 gl.uniform_matrix_4_f32_slice(loc("mvp").as_ref(), false, &mvp.to_cols_array());
+                gl.uniform_matrix_4_f32_slice(loc("model").as_ref(), false, &model.to_cols_array());
+                gl.uniform_1_i32(loc("mesh").as_ref(), 0);
+                gl.uniform_1_i32(loc("has_height").as_ref(), 0);
                 gl.uniform_3_f32_slice(loc("grid_color").as_ref(), &preview.grid_color);
                 gl.uniform_3_f32_slice(loc("grid_fill_color").as_ref(), &preview.grid_fill_color);
                 gl.uniform_1_f32(
                     loc("grid_line_thickness").as_ref(),
                     preview.grid_line_thickness,
                 );
+                gl.uniform_matrix_4_f32_slice(
+                    loc("light_matrix").as_ref(),
+                    false,
+                    &light_matrix.to_cols_array(),
+                );
+                gl.uniform_1_i32(loc("shadow_enabled").as_ref(), i32::from(shadows));
+                gl.uniform_1_f32(loc("shadow_softness").as_ref(), preview.light.softness);
+                gl.uniform_1_f32(loc("light_intensity").as_ref(), preview.light.intensity);
+                gl.uniform_1_i32(loc("shadow_tex").as_ref(), 6);
+                gl.active_texture(glow::TEXTURE6);
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.shadow.name));
                 gl.bind_vertex_array(Some(self.backdrop_mesh.vao));
                 gl.enable(glow::CULL_FACE);
                 gl.front_face(glow::CCW);
@@ -3346,6 +3792,45 @@ impl Pipeline {
             gl.uniform_matrix_4_f32_slice(loc("model").as_ref(), false, &model.to_cols_array());
             gl.uniform_1_i32(loc("mesh").as_ref(), index);
             gl.uniform_1_i32(loc("material").as_ref(), 0);
+            gl.uniform_1_i32(loc("has_height").as_ref(), i32::from(displacement));
+            gl.uniform_1_i32(loc("displaced").as_ref(), i32::from(displacement));
+            gl.uniform_1_f32(loc("height_scale").as_ref(), preview.height_scale);
+            gl.uniform_1_i32(
+                loc("light_enabled").as_ref(),
+                i32::from(preview.light.enabled),
+            );
+            gl.uniform_3_f32_slice(loc("light_direction").as_ref(), &preview.light.direction);
+            gl.uniform_3_f32_slice(loc("light_color").as_ref(), &preview.light.color);
+            gl.uniform_3_f32_slice(loc("eye_position").as_ref(), &(eye + center).to_array());
+            gl.uniform_1_f32(loc("light_intensity").as_ref(), preview.light.intensity);
+            for (unit, channel) in [
+                (1, "height"),
+                (2, "normal"),
+                (3, "specular_roughness"),
+                (4, "ao"),
+                (5, "emission_color"),
+            ] {
+                let texture = self
+                    .view_maps
+                    .get(channel)
+                    .and_then(|key| self.textures.get(key));
+                let (sampler, flag) = match channel {
+                    "height" => ("height_tex", "has_height"),
+                    "normal" => ("normal_tex", "has_normal"),
+                    "specular_roughness" => ("roughness_tex", "has_roughness"),
+                    "ao" => ("ao_tex", "has_ao"),
+                    _ => ("emission_tex", "has_emission"),
+                };
+                if channel != "height" {
+                    gl.uniform_1_i32(loc(flag).as_ref(), i32::from(texture.is_some()));
+                }
+                gl.uniform_1_i32(loc(sampler).as_ref(), unit);
+                gl.active_texture(glow::TEXTURE0 + unit as u32);
+                gl.bind_texture(
+                    glow::TEXTURE_2D,
+                    Some(texture.unwrap_or(&self.transparent).name),
+                );
+            }
             gl.active_texture(glow::TEXTURE0);
             gl.bind_texture(glow::TEXTURE_2D, Some(source.name));
             gl.bind_vertex_array(Some(geom.vao));
@@ -3502,19 +3987,60 @@ fn cube() -> Vec<[f32; 8]> {
         (Vec3::Y, Vec3::X, -Vec3::Z),
         (-Vec3::Y, Vec3::X, Vec3::Z),
     ] {
-        for (u, v) in [
-            (0.0, 0.0),
-            (1.0, 0.0),
-            (1.0, 1.0),
-            (0.0, 0.0),
-            (1.0, 1.0),
-            (0.0, 1.0),
-        ] {
-            let p = (n + right * (u * 2.0 - 1.0) + up * (v * 2.0 - 1.0)) * 0.72;
-            result.push([p.x, p.y, p.z, u, v, n.x, n.y, n.z]);
+        for y in 0..64 {
+            for x in 0..64 {
+                for (dx, dy) in [(0, 0), (1, 0), (1, 1), (0, 0), (1, 1), (0, 1)] {
+                    let (u, v) = ((x + dx) as f32 / 64.0, (y + dy) as f32 / 64.0);
+                    let mut p = (n + right * (u * 2.0 - 1.0) + up * (v * 2.0 - 1.0)) * 0.72;
+                    p.y += crate::import::GROUND + 0.80;
+                    result.push([p.x, p.y, p.z, u, v, n.x, n.y, n.z]);
+                }
+            }
         }
     }
+
     result
+}
+
+fn material_maps(plan: &Evaluation, source: Option<&[u32]>) -> BTreeMap<&'static str, Address> {
+    let Some(selected) =
+        source.and_then(|source| plan.passes.iter().find(|pass| pass.key == source))
+    else {
+        return BTreeMap::new();
+    };
+    let Some(ports) = spec(&selected.kind).map(|spec| spec.outputs()) else {
+        return BTreeMap::new();
+    };
+    if !ports.contains(&"height") || !ports.contains(&"base_color") {
+        return BTreeMap::new();
+    }
+    let mut root = selected.key.clone();
+    if selected.output != ports[0] {
+        root.pop();
+    }
+    ports
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &name)| {
+            if name == "normal"
+                && matches!(
+                    selected.kind.as_str(),
+                    "material_channels" | "material_transform"
+                )
+                && !selected.inputs.contains_key("normal")
+            {
+                return None;
+            }
+            let mut key = root.clone();
+            if index > 0 {
+                key.push(index as u32);
+            }
+            plan.passes
+                .iter()
+                .any(|pass| pass.key == key)
+                .then_some((name, key))
+        })
+        .collect()
 }
 fn projective_uv(corners: [Vec2; 4]) -> Option<Mat3> {
     let turns: [f32; 4] = std::array::from_fn(|i| {
@@ -3646,6 +4172,9 @@ unsafe fn upload_texture(
         Ok(Texture {
             gl: gl.clone(),
             name,
+            format,
+            width,
+            height,
         })
     }
 }
@@ -3725,9 +4254,39 @@ fn quad(plane: bool) -> [[f32; 8]; 6] {
     [a, b, c, a, c, d]
 }
 
+fn plane() -> Vec<[f32; 8]> {
+    const DIVISIONS: i32 = 192;
+    let vertex = |x: i32, y: i32| {
+        let (u, v) = (x as f32 / DIVISIONS as f32, y as f32 / DIVISIONS as f32);
+        [
+            u * 2.0 - 1.0,
+            crate::import::GROUND + 0.25,
+            1.0 - v * 2.0,
+            u,
+            v,
+            0.0,
+            1.0,
+            0.0,
+        ]
+    };
+    let mut vertices = Vec::new();
+    for y in 0..DIVISIONS {
+        for x in 0..DIVISIONS {
+            let (a, b, c, d) = (
+                vertex(x, y),
+                vertex(x + 1, y),
+                vertex(x + 1, y + 1),
+                vertex(x, y + 1),
+            );
+            vertices.extend([a, b, c, a, c, d]);
+        }
+    }
+    vertices
+}
+
 fn sphere() -> Vec<[f32; 8]> {
-    const U: i32 = 64;
-    const V: i32 = 32;
+    const U: i32 = 256;
+    const V: i32 = 128;
     let vertex = |u: i32, v: i32| {
         let u = u as f32 / U as f32;
         let v = v as f32 / V as f32;
@@ -3749,4 +4308,38 @@ fn sphere() -> Vec<[f32; 8]> {
         }
     }
     vertices
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+    use patachon_core::{Material, Port};
+
+    #[test]
+    fn resolves_material_channels_even_when_the_selected_output_is_height() {
+        let mut doc = Material::default();
+        let material = doc.graph.add("material_channels", [0.0, 0.0]);
+        doc.output = Some(Port::new(material, "height"));
+        let plan = Evaluation::compile(&doc).unwrap();
+        let maps = material_maps(&plan, plan.output.as_deref());
+        assert_eq!(maps.len(), MATERIAL_MAPS.len() - 1);
+        assert!(!maps.contains_key("normal"));
+        assert_eq!(maps["base_color"], vec![material]);
+        assert_eq!(Some(&maps["height"]), plan.output.as_ref());
+        let plain = doc.graph.add("solid", [0.0, 0.0]);
+        doc.output = Some(Port::new(plain, "out"));
+        let plan = Evaluation::compile(&doc).unwrap();
+        assert!(material_maps(&plan, plan.output.as_deref()).is_empty());
+    }
+
+    #[test]
+    fn built_in_displacement_meshes_have_dense_faces_and_valid_normals() {
+        assert!(plane().len() >= 192 * 192 * 6);
+        assert!(sphere().len() >= 256 * 128 * 6);
+        assert!(cube().len() >= 6 * 64 * 64 * 6);
+        for vertex in plane().into_iter().chain(sphere()).chain(cube()) {
+            assert!(vertex.iter().all(|v| v.is_finite()));
+            assert!((Vec3::new(vertex[5], vertex[6], vertex[7]).length() - 1.0).abs() < 0.0001);
+        }
+    }
 }

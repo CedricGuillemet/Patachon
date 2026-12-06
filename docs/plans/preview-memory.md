@@ -1,0 +1,9 @@
+# Preview layout and texture lifetime
+
+1. Use the complete 3D preview content area below its toolbar. Resize the color/depth targets to the displayed pixel dimensions and use that aspect ratio for projection; keep square procedural material targets and preserve the flat texture's proportions. Remove the texture-resolution text line.
+2. Evaluate complete dependency branches before unrelated sources. Count pass consumers, retain only the final output/material maps at full resolution, release intermediates after their last reader, and reuse matching-format targets through a bounded spare pool across evaluations. Keep small node previews, including PBR sphere cards.
+3. Display the renderer's allocated texture count and estimated GPU storage beside the MCP dot. Include pooled targets, node/palette previews, assets, framebuffer depth and mesh buffers; explain that driver, shader and ImGui overhead are excluded. Expose accounting in the graph API for verification.
+4. Show the node type and its palette thumbnail next to the name edit. Use a live preview for grouped/published nodes.
+5. Verify branch scheduling, duplicate consumers, retained outputs, rectangular camera rendering, allocation reuse across edits and resolution changes, native API regressions, and the running editor. Use an isolated editor without closing the user's instance; leave unrelated changes and library graphs untouched.
+
+Implemented and checked on Windows: workspace tests and strict Clippy, all 156 native GPU node regressions, existing live MCP/progressive-rendering checks, and wide/portrait captures. A 48-stage chain plus three PBR cards at 4096px peaked at two full-resolution pass targets and reused 50 targets; repeated edits kept allocation counts and bytes stable. Document reset released material/card/pool caches. Selected-node thumbnail/type/name layout was inspected in an isolated editor. macOS rendering remains unverified.

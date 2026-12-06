@@ -1,0 +1,8 @@
+# Displaced preview, lighting, and progressive generation
+
+1. Displace preview vertices along their normals using the selected material's height channel. Use a neutral height of 0.5, adjustable strength, and denser built-in meshes; flat 2D mode remains unchanged. Imported meshes use their existing geometry.
+2. Add persistent preview controls for a directional light: enable, direction, color, intensity, and shadow softness. Render the displaced geometry into a directional depth map and filter its shadow on the world-space curved grid.
+3. Evaluate edited graphs at 1024 square, then 2048 after one idle second, then 4096 after another idle second. Reset refinement on material changes, not camera movements. Wake the event loop on refinement deadlines, keep native API regression rendering at 256, and report actual texture dimensions.
+4. Build an original brown cliff granite material from the public visual reference, using procedural nodes and editable color, height, roughness, normal, and AO channels. Save `library/Large Cliff Brown Granite.json` without embedding third-party images or proprietary graphs.
+5. Replace commit-hash release names with `0.1.0`-style tags. The first numbered release is 0.1.0; each new successful main revision increments the middle component, with major and patch remaining zero. Reruns reuse the existing release for that revision.
+6. Validate options compatibility, displacement/light rendering, refinement timing and true output sizes, existing node render regressions, and the granite graph. Build a fresh Windows release and package its examples with a quick-start guide. Do not stop the user's running editor or commit unrelated files.

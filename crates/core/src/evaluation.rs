@@ -34,7 +34,83 @@ impl Evaluation {
             .as_ref()
             .and_then(|p| resolve(&outputs, &doc.graph, &doc.definitions, p))
             .cloned();
+        plan.schedule_branches();
         Ok(plan)
+    }
+
+    fn schedule_branches(&mut self) {
+        let indices: BTreeMap<_, _> = self
+            .passes
+            .iter()
+            .enumerate()
+            .map(|(index, pass)| (pass.key.clone(), index))
+            .collect();
+        let consumed: BTreeSet<_> = self
+            .passes
+            .iter()
+            .flat_map(|pass| pass.inputs.values())
+            .collect();
+        let roots = self
+            .output
+            .iter()
+            .filter_map(|key| indices.get(key).copied())
+            .chain(
+                self.passes
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, pass)| !consumed.contains(&pass.key))
+                    .map(|(index, _)| index),
+            )
+            .chain(0..self.passes.len());
+        let mut visited = BTreeSet::new();
+        let mut order = Vec::new();
+        for root in roots {
+            let mut stack = vec![(root, false)];
+            while let Some((index, finish)) = stack.pop() {
+                if finish {
+                    order.push(index);
+                } else if visited.insert(index) {
+                    stack.push((index, true));
+                    for key in self.passes[index].inputs.values().rev() {
+                        if let Some(&input) = indices.get(key) {
+                            stack.push((input, false));
+                        }
+                    }
+                }
+            }
+        }
+        let mut passes: Vec<_> = std::mem::take(&mut self.passes)
+            .into_iter()
+            .map(Some)
+            .collect();
+        self.passes = order
+            .into_iter()
+            .map(|index| passes[index].take().unwrap())
+            .collect();
+    }
+
+    pub fn texture_releases(&self, retained: &BTreeSet<Address>) -> Vec<Vec<Address>> {
+        let mut users = BTreeMap::<&Address, usize>::new();
+        for key in self.passes.iter().flat_map(|pass| pass.inputs.values()) {
+            *users.entry(key).or_default() += 1;
+        }
+        self.passes
+            .iter()
+            .map(|pass| {
+                let mut released = Vec::new();
+                for key in pass.inputs.values() {
+                    let count = users.get_mut(key).unwrap();
+                    *count -= 1;
+                    if *count == 0 && !retained.contains(key) {
+                        released.push(key.clone());
+                    }
+                }
+                if !users.contains_key(&pass.key) && !retained.contains(&pass.key) {
+                    released.push(pass.key.clone());
+                }
+                released
+            })
+            .collect()
     }
 
     fn walk(

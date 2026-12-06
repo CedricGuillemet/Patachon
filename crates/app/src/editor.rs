@@ -8,7 +8,7 @@ use patachon_core::{
     layer_index, spec,
 };
 use patachon_graph::{Action, Canvas, GraphEditor};
-use patachon_render::{Diagnostic, Mesh, Preview};
+use patachon_render::{Diagnostic, Mesh, Preview, TextureStats};
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -124,6 +124,9 @@ pub struct Editor {
     script_events: winit::event_loop::EventLoopProxy<crate::Event>,
     focus_script: bool,
     pub evaluation: Evaluation,
+    pub generation_size: u32,
+    pub preview_extent: [u32; 2],
+    pub gpu_usage: TextureStats,
     changed: bool,
     log: Vec<String>,
     errors: Vec<Diagnostic>,
@@ -232,6 +235,9 @@ impl Editor {
             script_events,
             focus_script: false,
             evaluation: Evaluation::default(),
+            generation_size: 1024,
+            preview_extent: [768, 768],
+            gpu_usage: TextureStats::default(),
             changed: true,
             errors: Vec::new(),
             log: vec![
@@ -291,6 +297,8 @@ impl Editor {
             grid_color: self.options.preview_3d.grid_color,
             grid_fill_color: self.options.preview_3d.grid_fill_color,
             grid_line_thickness: self.options.preview_3d.grid_line_thickness,
+            height_scale: self.options.preview_3d.height_scale,
+            light: self.options.preview_3d.light,
             zoom: self.zoom,
         }
     }
@@ -448,6 +456,17 @@ impl Editor {
             ListNodeTypes => crate::mcp::node_types(),
             GetGraph => {
                 let mut graph = serde_json::to_value(&self.doc).map_err(|e| e.to_string())?;
+                graph["rendering"] = json!({
+                    "texture_size": self.generation_size, "maximum_size": 4096,
+                    "preview_size": self.preview_extent,
+                    "textures": self.gpu_usage.textures,
+                    "texture_bytes": self.gpu_usage.texture_bytes,
+                    "gpu_bytes": self.gpu_usage.gpu_bytes,
+                    "retained_targets": self.gpu_usage.targets,
+                    "pooled_targets": self.gpu_usage.pooled,
+                    "peak_targets": self.gpu_usage.peak_targets,
+                    "reused_targets": self.gpu_usage.reused_targets,
+                });
                 graph["root_ports"] = json!(
                     self.doc
                         .graph
@@ -717,9 +736,23 @@ impl Editor {
             });
             ui.same_line();
             let width = ui.frame_height();
+            let usage = format!("{} textures  |  VRAM ~{:.1} MiB",
+                self.gpu_usage.textures, self.gpu_usage.gpu_bytes as f64 / 1048576.0);
+            let usage_width = ui.calc_text_size(&usage)[0] + ui.clone_style().item_spacing()[0];
             let remaining = ui.content_region_avail_width();
             if remaining >= width {
-                ui.set_cursor_pos_x(ui.cursor_pos()[0] + remaining - width);
+                let show_usage = remaining >= width + usage_width;
+                ui.set_cursor_pos_x(ui.cursor_pos()[0] + remaining - width - if show_usage { usage_width } else { 0.0 });
+                if show_usage {
+                    ui.text_disabled(&usage);
+                    if ui.is_item_hovered() {
+                        ui.set_tooltip(format!(
+                        "Allocated renderer textures, including cached thumbnails and spare targets.\nEstimated GPU storage includes textures, mesh buffers and framebuffer depth.\nExcludes driver/shader overhead and ImGui resources.\nFull-size targets: {}; pooled: {}; peak live: {}; reused on last evaluation: {}.",
+                        self.gpu_usage.targets, self.gpu_usage.pooled,
+                        self.gpu_usage.peak_targets, self.gpu_usage.reused_targets));
+                    }
+                    ui.same_line();
+                }
                 if ui.invisible_button("MCP status", [width, ui.text_line_height()]) {
                     ui.open_popup("MCP server");
                 }
@@ -734,7 +767,7 @@ impl Editor {
                     .filled(true)
                     .build();
                 if ui.is_item_hovered() {
-                    ui.set_tooltip(format!("{}\n{}", mcp.status_label(), mcp.url()));
+                    ui.set_tooltip(format!("{}\n{}\n{}", mcp.status_label(), mcp.url(), usage));
                 }
                 ui.popup("MCP server", || {
                     ui.menu_item_toggle_no_shortcut(
@@ -788,7 +821,8 @@ impl Editor {
             ui.window(&palette).build(|| self.palette(ui, thumbnails));
         }
         if self.options.windows.properties {
-            ui.window(&props).build(|| self.properties(ui, previews));
+            ui.window(&props)
+                .build(|| self.properties(ui, previews, thumbnails));
         }
         if self.options.windows.preview {
             ui.window(&preview).build(|| {
@@ -831,6 +865,21 @@ impl Editor {
                     self.options.preview_3d.show_grid = !show_grid;
                 }
                 ui.same_line();
+                if toolbar(
+                    ui,
+                    "\u{f0eb}",
+                    "Preview lighting and height",
+                    self.options.preview_3d.light.enabled,
+                ) {
+                    ui.open_popup("Preview lighting");
+                }
+                ui.popup("Preview lighting", || {
+                    ui.slider_config("Height displacement", 0.0, 1.0)
+                        .flags(dear_imgui_rs::SliderFlags::ALWAYS_CLAMP)
+                        .build(&mut self.options.preview_3d.height_scale);
+                    crate::options::draw_light(&mut self.options.preview_3d.light, ui);
+                });
+                ui.same_line();
                 if toolbar(ui, "\u{f07c}", "Load glTF...", false)
                     && let Some(path) = rfd::FileDialog::new()
                         .add_filter("glTF 2.0", &["gltf", "glb"])
@@ -839,11 +888,11 @@ impl Editor {
                     self.import_mesh = Some(path);
                 }
                 let [w, h] = ui.content_region_avail();
-                let size = w.min(h);
-                if size > 1.0 {
-                    let [x, y] = ui.cursor_pos();
-                    ui.set_cursor_pos([x + (w - size) * 0.5, y]);
-                    ui.image_config(view, [size, size])
+                if w > 1.0 && h > 1.0 {
+                    let scale = ui.io().display_framebuffer_scale();
+                    self.preview_extent =
+                        [(w * scale[0]).round() as u32, (h * scale[1]).round() as u32];
+                    ui.image_config(view, [w, h])
                         .uv0([0.0, 1.0])
                         .uv1([1.0, 0.0])
                         .build();
@@ -1618,7 +1667,12 @@ impl Editor {
         }
     }
 
-    fn properties(&mut self, ui: &Ui, previews: &BTreeMap<Address, TextureId>) {
+    fn properties(
+        &mut self,
+        ui: &Ui,
+        previews: &BTreeMap<Address, TextureId>,
+        thumbnails: &BTreeMap<&'static str, TextureId>,
+    ) {
         let editable = self.editable();
         let path = self.path.clone();
         let selection = &self.view().selected;
@@ -1642,19 +1696,38 @@ impl Editor {
         let title = node.title(&self.doc.definitions);
         let fields = child_fields(&node, scope);
         let mut name = title.to_owned();
-        let changed = ui
-            .input_text("Node name", &mut name)
-            .read_only(!editable)
-            .enter_returns_true(true)
-            .build()
-            && editable;
-        if ui.is_item_hovered()
-            && let Some(s) = spec(&node.kind)
-        {
-            ui.set_tooltip(s.help());
+        let mut address = path.clone();
+        address.push(id);
+        if let Some(texture) = thumbnails.get(node.kind.as_str()) {
+            ui.image_config(*texture, [36.0, 36.0]).build();
+            ui.same_line();
+        } else if let Some(texture) = previews.get(&address) {
+            ui.image_config(*texture, [36.0, 36.0])
+                .uv0([0.0, 1.0])
+                .uv1([1.0, 0.0])
+                .build();
+            ui.same_line();
         }
-        ui.same_line();
-        ui.text_disabled(format!("#{id}"));
+        let mut changed = false;
+        ui.group(|| {
+            ui.text_disabled(match node.kind.as_str() {
+                "group" => "Group",
+                "published" => "Published node",
+                _ => spec(&node.kind).map_or(node.kind.as_str(), |node| node.title),
+            });
+            ui.set_next_item_width((ui.content_region_avail_width() - 40.0).max(35.0));
+            changed = ui
+                .input_text("##Node name", &mut name)
+                .read_only(!editable)
+                .enter_returns_true(true)
+                .build()
+                && editable;
+            if ui.is_item_hovered() {
+                ui.set_tooltip(spec(&node.kind).map_or("Node name", |node| node.help()));
+            }
+            ui.same_line();
+            ui.text_disabled(format!("#{id}"));
+        });
         if changed && name.trim() != title {
             self.transact(|doc| {
                 let node = doc

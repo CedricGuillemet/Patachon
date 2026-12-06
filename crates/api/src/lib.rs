@@ -208,6 +208,8 @@ impl PataGraph {
                     grid_color: patachon_render::DEFAULT_GRID_COLOR,
                     grid_fill_color: patachon_render::DEFAULT_GRID_FILL_COLOR,
                     grid_line_thickness: patachon_render::DEFAULT_GRID_LINE_THICKNESS,
+                    height_scale: 0.0,
+                    light: patachon_core::options::DirectionalLight::default(),
                     zoom: 1.0,
                 },
                 &self.base,

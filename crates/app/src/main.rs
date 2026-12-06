@@ -1,6 +1,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod editor;
+mod generation;
 mod mcp;
 mod options;
 mod script;
@@ -154,6 +155,9 @@ struct Desktop {
     texture_ids: BTreeMap<glow::NativeTexture, ExternalTextureId>,
     thumbnails: BTreeMap<&'static str, dear_imgui_rs::TextureId>,
     last_preview: Option<Preview>,
+    generation: generation::Generation,
+    generation_dirty: patachon_core::DirtyTracker,
+    generation_output: Option<patachon_core::Address>,
     last_frame: Instant,
     title: String,
     options_path: Option<std::path::PathBuf>,
@@ -294,6 +298,9 @@ impl Desktop {
             options_path,
             applied_options,
             mcp,
+            generation: generation::Generation::default(),
+            generation_dirty: patachon_core::DirtyTracker::default(),
+            generation_output: None,
         })
     }
 
@@ -303,7 +310,7 @@ impl Desktop {
         }
         let was_enabled = self.applied_options.mcp_enabled;
         let result = match request.command {
-            mcp::Command::Render { node, size } => self.mcp_render(node, size),
+            mcp::Command::Render { node, size, view } => self.mcp_render(node, size, view),
             mcp::Command::GetAppOptions => app_options_reply(&self.editor.options),
             mcp::Command::SetAppOptions(patch) => self.set_app_options(patch),
             command => self.editor.mcp_command(command),
@@ -349,10 +356,13 @@ impl Desktop {
         &mut self,
         node: Option<patachon_core::Id>,
         size: u32,
+        view: bool,
     ) -> std::result::Result<mcp::Reply, String> {
         self.update_pipeline()?;
         let plan = &self.editor.evaluation;
-        let image = if let Some(node) = node {
+        let image = if view {
+            self.pipeline.read_view_image()?
+        } else if let Some(node) = node {
             let key = plan
                 .previews
                 .get(&vec![node])
@@ -371,14 +381,28 @@ impl Desktop {
                 .ok_or("No valid material output; call set_output first")?;
             self.pipeline.read_image(key)?
         };
-        let image = if image.width() == size {
+        let [width, height] = if view {
+            let longest = image.width().max(image.height());
+            [
+                (image.width() as u64 * size as u64 / longest as u64).max(1) as u32,
+                (image.height() as u64 * size as u64 / longest as u64).max(1) as u32,
+            ]
+        } else {
+            [size, size]
+        };
+        let image = if image.width() == width && image.height() == height {
             image
         } else {
-            image::imageops::resize(&image, size, size, image::imageops::FilterType::Triangle)
+            image::imageops::resize(&image, width, height, image::imageops::FilterType::Triangle)
         };
         let mut png = Vec::new();
         image::codecs::png::PngEncoder::new(&mut png)
-            .write_image(image.as_raw(), size, size, image::ExtendedColorType::Rgba8)
+            .write_image(
+                image.as_raw(),
+                width,
+                height,
+                image::ExtendedColorType::Rgba8,
+            )
             .map_err(|error| error.to_string())?;
         Ok(mcp::Reply::Image(png))
     }
@@ -436,6 +460,7 @@ impl Desktop {
             self.texture_ids.remove(&key);
         }
         self.pipeline.prune(plan);
+        self.editor.gpu_usage = self.pipeline.texture_stats();
         for key in desired {
             if let std::collections::btree_map::Entry::Vacant(slot) = self.texture_ids.entry(key) {
                 slot.insert(self.renderer.register_external_texture(key)?);
@@ -481,7 +506,8 @@ impl Desktop {
 
     fn update_pipeline(&mut self) -> std::result::Result<(), String> {
         let changed = self.editor.prepare();
-        if self.editor.take_renderer_reset() {
+        let reset = self.editor.take_renderer_reset();
+        if reset {
             self.pipeline.reset_document();
             self.last_preview = None;
         }
@@ -494,12 +520,42 @@ impl Desktop {
             self.pipeline.retry_shader(key.clone());
         }
         let preview = self.editor.preview();
-        if changed || recompile.is_some() || self.last_preview != Some(preview) {
+        let signature_changed = !self.generation_dirty.update(plan).is_empty();
+        let material_changed = reset
+            || recompile.is_some()
+            || signature_changed
+            || self.generation_output != plan.output;
+        self.generation_output = plan.output.clone();
+        if material_changed {
+            self.generation.reset();
+        }
+        let refine = self.generation.advance(Instant::now());
+        let resolution_changed = self.pipeline.image_size() != self.generation.size();
+        let viewport_changed = self.pipeline.set_view_size(self.editor.preview_extent)?;
+        if changed
+            || material_changed
+            || refine
+            || resolution_changed
+            || viewport_changed
+            || self.last_preview != Some(preview)
+        {
             self.last_preview = None;
+            self.pipeline.set_image_size(self.generation.size())?;
             self.pipeline
                 .update(plan, preview, self.editor.document_directory())?;
             self.last_preview = Some(preview);
+            self.generation
+                .rendered(Instant::now(), !plan.passes.is_empty());
+            self.editor.generation_size = self.pipeline.image_size();
+            if material_changed || refine {
+                self.editor.message(format!(
+                    "[Render] Generated {} x {} textures",
+                    self.generation.size(),
+                    self.generation.size()
+                ));
+            }
         }
+        self.editor.gpu_usage = self.pipeline.texture_stats();
         Ok(())
     }
 }
@@ -525,6 +581,32 @@ struct App {
 }
 
 impl ApplicationHandler<Event> for App {
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(desktop) = &mut self.desktop {
+            let size = desktop.window.inner_size();
+            let hidden = self.occluded || size.width == 0 || size.height == 0;
+            if hidden
+                && desktop
+                    .generation
+                    .deadline()
+                    .is_some_and(|d| Instant::now() >= d)
+                && let Err(error) = desktop.update_pipeline()
+            {
+                self.error = Some(error);
+                event_loop.exit();
+                return;
+            }
+            if let Some(deadline) = desktop.generation.deadline() {
+                if Instant::now() >= deadline {
+                    desktop.window.request_redraw();
+                }
+                event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(deadline));
+                return;
+            }
+        }
+        event_loop.set_control_flow(winit::event_loop::ControlFlow::Wait);
+    }
+
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         if self.desktop.is_some() {
             return;
@@ -606,6 +688,7 @@ impl ApplicationHandler<Event> for App {
                 && app.window.inner_size().height > 0
                 && (app.editor.needs_render()
                     || app.last_preview != Some(app.editor.preview())
+                    || app.pipeline.view_size() != app.editor.preview_extent
                     || app.applied_options != app.editor.options)
             {
                 app.window.request_redraw();

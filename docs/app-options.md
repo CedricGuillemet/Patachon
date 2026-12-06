@@ -19,7 +19,8 @@ part of the material's undo history.
 | --- | --- |
 | `windows` | `graph`, `palette`, `properties`, `preview`, `logger`, `script` (booleans) |
 | `colors` | `window`, `popup`, `title`, `active_title`, `text`, `button` (RGBA arrays, each component 0–1) |
-| `preview_3d` | `mesh` (`plane`, `sphere`, `box`, `flat`, or `suzanne`); `show_grid` (boolean); `grid_color`, `grid_fill_color` (RGB arrays, each component 0–1); `grid_line_thickness` (width multiplier 0.5–5) |
+| `preview_3d` | `mesh` (`plane`, `sphere`, `box`, `flat`, or `suzanne`); `show_grid` (boolean); `grid_color`, `grid_fill_color` (RGB arrays, each component 0–1); `grid_line_thickness` (width multiplier 0.5–5); `height_scale` (normal displacement strength 0–1); `light` (object below) |
+| `preview_3d.light` | `enabled`, `shadows` (booleans); `direction` (nonzero world-space XYZ towards the light, each component -1–1); `color` (RGB 0–1); `intensity` (0–4); `softness` (shadow filter radius 0–8 texels) |
 | `mcp_enabled` | Boolean, defaults to `true`; enables the loopback MCP server |
 
 Setting `mcp_enabled` to `false` allows the current call to reply before the
@@ -32,6 +33,24 @@ Imported meshes, orbit, zoom, and the Options dialog itself are session-only.
 Importing a mesh does not change the saved built-in choice. Setting `mesh`
 explicitly switches the live preview back to that built-in mesh. `flat` is
 the 2D view; it does not render a grid even when `show_grid` is `true`.
+
+`height_scale` displaces vertices by `(height - 0.5) * height_scale` along
+their normals. It uses the height channel of a selected multi-channel
+material output; ordinary single-channel graphs do not implicitly become
+height maps. Flat 2D mode is unchanged. Built-in meshes have dense geometry;
+imported glTF meshes keep their original vertex density. Use the lightbulb
+button in 3D Preview or Window > Options > 3D Preview to edit these controls.
+Disabling the directional light leaves ambient illumination and emission,
+and disables its grid shadow.
+
+The desktop evaluates material changes at 1024 square, then recomputes at
+2048 after one idle second and 4096 after another. Camera and lighting edits
+do not restart refinement. The preview window and MCP `get_graph.rendering`
+show the actual target size. `render_preview` accepts up to 4096 pixels;
+`view: true` captures the 3D view (768 native pixels), not a material texture.
+Requests larger than the current image are resized; wait for the desired
+generation size to read true high-resolution material pixels. Native node
+API rendering remains at 256 pixels for compatibility.
 
 The native bindings use the same JSON object and validation rules but
 operate on **persisted options only**:

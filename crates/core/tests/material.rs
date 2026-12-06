@@ -41,6 +41,61 @@ fn out(id: Id) -> Port {
 }
 
 #[test]
+fn branch_schedule_releases_sources_before_starting_another_branch() {
+    let mut doc = Material::default();
+    let a = doc.graph.add("solid", [0.0; 2]);
+    let b = doc.graph.add("solid", [0.0; 2]);
+    let left = doc.graph.add("invert", [0.0; 2]);
+    let right = doc.graph.add("invert", [0.0; 2]);
+    let end = doc.graph.add("blend", [0.0; 2]);
+    for (node, port, source) in [
+        (left, "in", a),
+        (right, "in", b),
+        (end, "base", left),
+        (end, "top", right),
+    ] {
+        doc.graph
+            .connect(Port::new(node, port), out(source), &[])
+            .unwrap();
+    }
+    doc.output = Some(out(end));
+    let plan = Evaluation::compile(&doc).unwrap();
+    assert_eq!(
+        plan.passes
+            .iter()
+            .map(|pass| pass.key[0])
+            .collect::<Vec<_>>(),
+        [a, left, b, right, end]
+    );
+    let releases = plan.texture_releases(&BTreeSet::from([vec![end]]));
+    assert_eq!(releases[1], [vec![a]]);
+    assert_eq!(releases[3], [vec![b]]);
+    assert_eq!(releases[4], [vec![left], vec![right]]);
+}
+
+#[test]
+fn duplicate_readers_and_retained_maps_survive_until_their_last_use() {
+    let mut doc = Material::default();
+    let source = doc.graph.add("solid", [0.0; 2]);
+    let blend = doc.graph.add("blend", [0.0; 2]);
+    let end = doc.graph.add("invert", [0.0; 2]);
+    for port in ["base", "top"] {
+        doc.graph
+            .connect(Port::new(blend, port), out(source), &[])
+            .unwrap();
+    }
+    doc.graph
+        .connect(Port::new(end, "in"), out(blend), &[])
+        .unwrap();
+    doc.output = Some(out(end));
+    let plan = Evaluation::compile(&doc).unwrap();
+    let released = plan.texture_releases(&BTreeSet::from([vec![source], vec![end]]));
+    assert!(released[0].is_empty());
+    assert!(released[1].is_empty());
+    assert_eq!(released[2], [vec![blend]]);
+}
+
+#[test]
 fn rewiring_keeps_the_source_and_replaces_the_destination_as_one_edit() {
     let mut graph = Graph::default();
     let source = graph.add("solid", [0.0, 0.0]);

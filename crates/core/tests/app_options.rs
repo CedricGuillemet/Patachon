@@ -48,10 +48,37 @@ fn rejects_unknown_options_invalid_types_and_out_of_range_values() {
         json!({"windows": null}),
         json!({"windows": {"script": true}, "preview_3d": {"grid_line_thickness": 6}}),
         json!({"preview_3d": {"grid_fill_color": [0, -1, 0]}}),
+        json!({"preview_3d": {"height_scale": -0.1}}),
+        json!({"preview_3d": {"light": {"direction": [0,0,0]}}}),
+        json!({"preview_3d": {"light": {"direction": [2,0,0]}}}),
+        json!({"preview_3d": {"light": {"softness": 9}}}),
+        json!({"preview_3d": {"light": {"intensity": -1}}}),
+        json!({"preview_3d": {"light": {"color": [1,2,1]}}}),
         json!({"colors": {"window": [0, 0, 0]}}),
     ] {
         assert!(original.patched(patch.clone()).is_err(), "{patch}");
     }
+}
+
+#[test]
+fn older_preview_options_gain_displacement_and_light_defaults_and_round_trip() {
+    let older: Options =
+        serde_json::from_value(json!({"preview_3d": {"show_grid": true}})).unwrap();
+    assert_eq!(older.preview_3d.light, Options::default().preview_3d.light);
+    let next = older
+        .patched(json!({"preview_3d": {
+            "height_scale": 0.6,
+            "light": {"enabled": false, "direction": [-0.5,0.8,0.2], "softness": 5.0}
+        }}))
+        .unwrap();
+    assert_eq!(next.preview_3d.height_scale, 0.6);
+    assert!(!next.preview_3d.light.enabled);
+    assert_eq!(
+        next.preview_3d.light.intensity,
+        older.preview_3d.light.intensity
+    );
+    let round_trip: Options = serde_json::from_slice(&serde_json::to_vec(&next).unwrap()).unwrap();
+    assert_eq!(round_trip, next);
 }
 
 #[test]

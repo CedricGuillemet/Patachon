@@ -1,5 +1,7 @@
 use dear_imgui_rs::{Style, StyleColor, Ui};
-use patachon_core::options::{Colors, GRID_THICKNESS, Options as Model, Preview3d};
+use patachon_core::options::{
+    Colors, DirectionalLight, GRID_THICKNESS, Options as Model, Preview3d,
+};
 use std::ops::{Deref, DerefMut};
 
 #[derive(Clone, Default, PartialEq)]
@@ -78,10 +80,36 @@ fn draw_colors(colors: &mut Colors, ui: &Ui) {
     }
 }
 
+pub fn draw_light(light: &mut DirectionalLight, ui: &Ui) {
+    ui.checkbox("Directional light", &mut light.enabled);
+    ui.with_disabled_if(!light.enabled, || {
+        ui.color_edit3("Light color", &mut light.color);
+        for (i, label) in ["Light X", "Light Y", "Light Z"].into_iter().enumerate() {
+            let before = light.direction;
+            ui.slider_config(label, -1.0, 1.0)
+                .flags(dear_imgui_rs::SliderFlags::ALWAYS_CLAMP)
+                .build(&mut light.direction[i]);
+            if light.direction.iter().map(|v| v * v).sum::<f32>() < 0.0001 {
+                light.direction = before;
+            }
+        }
+        ui.slider_config("Intensity", 0.0, 4.0)
+            .flags(dear_imgui_rs::SliderFlags::ALWAYS_CLAMP)
+            .build(&mut light.intensity);
+        ui.checkbox("Cast shadows", &mut light.shadows);
+        ui.slider_config("Shadow softness", 0.0, 8.0)
+            .flags(dear_imgui_rs::SliderFlags::ALWAYS_CLAMP)
+            .build(&mut light.softness);
+    });
+    if ui.button("Reset light") {
+        *light = DirectionalLight::default();
+    }
+}
+
 impl Options {
     pub fn draw(&mut self, ui: &Ui, category: &mut Category) {
         ui.child_window("Categories")
-            .size([122.0, 214.0])
+            .size([122.0, 420.0])
             .border(true)
             .build(ui, || {
                 for (label, page) in [
@@ -99,7 +127,7 @@ impl Options {
             });
         ui.same_line();
         ui.child_window("Category options")
-            .size([410.0, 214.0])
+            .size([410.0, 420.0])
             .build(ui, || match category {
                 Category::Colors => draw_colors(&mut self.colors, ui),
                 Category::Preview3d => {
@@ -119,9 +147,18 @@ impl Options {
                         self.preview_3d = Preview3d {
                             mesh: self.preview_3d.mesh,
                             show_grid: self.preview_3d.show_grid,
+                            height_scale: self.preview_3d.height_scale,
+                            light: self.preview_3d.light,
                             ..Preview3d::default()
                         };
                     }
+                    ui.separator();
+                    ui.slider_config("Height displacement", 0.0, 1.0)
+                        .flags(dear_imgui_rs::SliderFlags::ALWAYS_CLAMP)
+                        .build(&mut self.preview_3d.height_scale);
+                    ui.text_wrapped("Height 0.5 is neutral. 2D mode is not deformed.");
+                    ui.separator();
+                    draw_light(&mut self.preview_3d.light, ui);
                 }
             });
     }

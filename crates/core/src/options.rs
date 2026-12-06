@@ -83,6 +83,40 @@ pub struct Preview3d {
     /// Grid line width multiplier.
     #[schemars(range(min = 0.5, max = 5))]
     pub grid_line_thickness: f32,
+    /// Offset along the vertex normal: (height - 0.5) * height_scale.
+    #[schemars(range(min = 0, max = 1))]
+    pub height_scale: f32,
+    pub light: DirectionalLight,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+pub struct DirectionalLight {
+    pub enabled: bool,
+    /// World-space direction from the surface towards the light.
+    #[schemars(inner(range(min = -1, max = 1)))]
+    pub direction: [f32; 3],
+    #[schemars(inner(range(min = 0, max = 1)))]
+    pub color: [f32; 3],
+    #[schemars(range(min = 0, max = 4))]
+    pub intensity: f32,
+    pub shadows: bool,
+    /// Shadow filter radius in depth-map texels.
+    #[schemars(range(min = 0, max = 8))]
+    pub softness: f32,
+}
+
+impl Default for DirectionalLight {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            direction: [0.5, 0.9, 0.65],
+            color: [1.0; 3],
+            intensity: 1.0,
+            shadows: true,
+            softness: 3.0,
+        }
+    }
 }
 
 impl Default for Preview3d {
@@ -93,6 +127,8 @@ impl Default for Preview3d {
             grid_color: DEFAULT_GRID_COLOR,
             grid_fill_color: DEFAULT_GRID_FILL_COLOR,
             grid_line_thickness: DEFAULT_GRID_LINE_THICKNESS,
+            height_scale: 0.15,
+            light: DirectionalLight::default(),
         }
     }
 }
@@ -183,6 +219,7 @@ impl Options {
             ("colors.text", &self.colors.text),
             ("colors.button", &self.colors.button),
             ("preview_3d.grid_color", &self.preview_3d.grid_color),
+            ("preview_3d.light.color", &self.preview_3d.light.color),
             (
                 "preview_3d.grid_fill_color",
                 &self.preview_3d.grid_fill_color,
@@ -195,6 +232,27 @@ impl Options {
         if !GRID_THICKNESS.contains(&self.preview_3d.grid_line_thickness) {
             return Err(invalid(
                 "preview_3d.grid_line_thickness must be between 0.5 and 5",
+            ));
+        }
+        let preview = &self.preview_3d;
+        for (name, value, range) in [
+            ("height_scale", preview.height_scale, 0.0..=1.0),
+            ("light.intensity", preview.light.intensity, 0.0..=4.0),
+            ("light.softness", preview.light.softness, 0.0..=8.0),
+        ] {
+            if !range.contains(&value) {
+                return Err(invalid(format!("preview_3d.{name} is out of range")));
+            }
+        }
+        if preview
+            .light
+            .direction
+            .iter()
+            .any(|v| !v.is_finite() || v.abs() > 1.0)
+            || preview.light.direction.iter().map(|v| v * v).sum::<f32>() < 0.0001
+        {
+            return Err(invalid(
+                "preview_3d.light.direction must be a nonzero vector with components between -1 and 1",
             ));
         }
         Ok(())
