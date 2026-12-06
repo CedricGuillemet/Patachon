@@ -1,0 +1,2786 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          225.0
+        ],
+        "group": {
+          "name": "Central glyph and aperture",
+          "graph": {
+            "nodes": {
+              "14": {
+                "id": 14,
+                "type": "shape",
+                "label": "Glyph baseline mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.013812154696132596,
+                  "radius": 0.0055248618784530384,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.09530386740331492,
+                  "x": 0.5897790055248618,
+                  "y": 0.7223756906077348
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  0.0
+                ]
+              },
+              "15": {
+                "id": 15,
+                "type": "solid",
+                "label": "Black ink",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.003,
+                    0.002,
+                    0.004,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "16": {
+                "id": 16,
+                "type": "alpha_merge",
+                "label": "Glyph baseline",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 14,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  0.0
+                ]
+              },
+              "17": {
+                "id": 17,
+                "type": "shape",
+                "label": "Glyph left prong mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.04834254143646409,
+                  "radius": 0.0016574585635359116,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.013812154696132596,
+                  "x": 0.5497237569060773,
+                  "y": 0.7458563535911602
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  225.0
+                ]
+              },
+              "18": {
+                "id": 18,
+                "type": "alpha_merge",
+                "label": "Glyph left prong",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 17,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  225.0
+                ]
+              },
+              "19": {
+                "id": 19,
+                "type": "shape",
+                "label": "Glyph middle prong mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.055248618784530384,
+                  "radius": 0.0016574585635359116,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.013812154696132596,
+                  "x": 0.5897790055248618,
+                  "y": 0.7430939226519337
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  450.0
+                ]
+              },
+              "20": {
+                "id": 20,
+                "type": "alpha_merge",
+                "label": "Glyph middle prong",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 19,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  450.0
+                ]
+              },
+              "21": {
+                "id": 21,
+                "type": "shape",
+                "label": "Glyph right prong mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.04834254143646409,
+                  "radius": 0.0016574585635359116,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.013812154696132596,
+                  "x": 0.6312154696132597,
+                  "y": 0.7458563535911602
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  675.0
+                ]
+              },
+              "22": {
+                "id": 22,
+                "type": "alpha_merge",
+                "label": "Glyph right prong",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 21,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  675.0
+                ]
+              },
+              "23": {
+                "id": 23,
+                "type": "quad_transform",
+                "label": "Glyph tail",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5831517275978825,
+                  "bl_y": 0.7253222126004886,
+                  "br_x": 0.5860506291227768,
+                  "br_y": 0.6754795635556748,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5964062834518412,
+                  "tl_y": 0.7249540304934341,
+                  "tr_x": 0.5907449509877204,
+                  "tr_y": 0.675349165726093
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  900.0
+                ]
+              },
+              "24": {
+                "id": 24,
+                "type": "quad_transform",
+                "label": "Thin glyph tail",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5854986715826097,
+                  "bl_y": 0.6975798079374365,
+                  "br_x": 0.5854283723428823,
+                  "br_y": 0.6657548557785102,
+                  "filter": "Bilinear",
+                  "tl_x": 0.588534477588661,
+                  "tl_y": 0.697447816371956,
+                  "tr_x": 0.585842345889162,
+                  "tr_y": 0.665736856928672
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1125.0
+                ]
+              },
+              "25": {
+                "id": 25,
+                "type": "shape",
+                "label": "Left dot mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.017955801104972375,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.017955801104972375,
+                  "x": 0.5725138121546961,
+                  "y": 0.6208563535911602
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  900.0
+                ]
+              },
+              "26": {
+                "id": 26,
+                "type": "alpha_merge",
+                "label": "Left dot",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 25,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1350.0
+                ]
+              },
+              "27": {
+                "id": 27,
+                "type": "shape",
+                "label": "Right dot mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.017679558011049725,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.017679558011049725,
+                  "x": 0.6091160220994475,
+                  "y": 0.6215469613259669
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  1125.0
+                ]
+              },
+              "28": {
+                "id": 28,
+                "type": "alpha_merge",
+                "label": "Right dot",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 27,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1575.0
+                ]
+              },
+              "29": {
+                "id": 29,
+                "type": "quad_transform",
+                "label": "Dark aperture",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5455801104972375,
+                  "bl_y": 0.4558011049723757,
+                  "br_x": 0.6298342541436464,
+                  "br_y": 0.4558011049723757,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5455801104972375,
+                  "tl_y": 0.5676795580110497,
+                  "tr_x": 0.6298342541436464,
+                  "tr_y": 0.5676795580110497
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1800.0
+                ]
+              },
+              "30": {
+                "id": 30,
+                "type": "quad_transform",
+                "label": "Aperture top frame",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5331491712707183,
+                  "bl_y": 0.5812154696132596,
+                  "br_x": 0.6450276243093923,
+                  "br_y": 0.5812154696132596,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5331491712707183,
+                  "tl_y": 0.587292817679558,
+                  "tr_x": 0.6450276243093923,
+                  "tr_y": 0.587292817679558
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2025.0
+                ]
+              },
+              "31": {
+                "id": 31,
+                "type": "quad_transform",
+                "label": "Aperture left frame",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5320441988950276,
+                  "bl_y": 0.5842541436464088,
+                  "br_x": 0.5343922651933701,
+                  "br_y": 0.4737569060773481,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5370165745856353,
+                  "tl_y": 0.5842541436464088,
+                  "tr_x": 0.5346685082872928,
+                  "tr_y": 0.4737569060773481
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2250.0
+                ]
+              },
+              "32": {
+                "id": 32,
+                "type": "quad_transform",
+                "label": "Aperture right frame",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6408841883955381,
+                  "bl_y": 0.5842882451333749,
+                  "br_x": 0.6417127492813176,
+                  "br_y": 0.47238251090512795,
+                  "filter": "Bilinear",
+                  "tl_x": 0.64640862928402,
+                  "tl_y": 0.5842200421594428,
+                  "tr_x": 0.6428176374590139,
+                  "tr_y": 0.4723688703103417
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2475.0
+                ]
+              },
+              "33": {
+                "id": 33,
+                "type": "quad_transform",
+                "label": "Ink bar below aperture",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5386740331491713,
+                  "bl_y": 0.4129834254143646,
+                  "br_x": 0.6353591160220995,
+                  "br_y": 0.4129834254143646,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5386740331491713,
+                  "tl_y": 0.419889502762431,
+                  "tr_x": 0.6353591160220995,
+                  "tr_y": 0.419889502762431
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2700.0
+                ]
+              },
+              "34": {
+                "id": 34,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 16,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 18,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 20,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 22,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  720.0,
+                  0.0
+                ]
+              },
+              "35": {
+                "id": 35,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 34,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 23,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 24,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 26,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 28,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  960.0,
+                  0.0
+                ]
+              },
+              "36": {
+                "id": 36,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 35,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 29,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 30,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 31,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 32,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1200.0,
+                  0.0
+                ]
+              },
+              "37": {
+                "id": 37,
+                "type": "layers",
+                "label": "Central glyph and aperture",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 36,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 33,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1440.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 37,
+              "port": "out"
+            }
+          }
+        }
+      },
+      "2": {
+        "id": 2,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          450.0
+        ],
+        "group": {
+          "name": "Side trace and latch",
+          "graph": {
+            "nodes": {
+              "38": {
+                "id": 38,
+                "type": "solid",
+                "label": "Black ink",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.003,
+                    0.002,
+                    0.004,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "39": {
+                "id": 39,
+                "type": "quad_transform",
+                "label": "Trace stub",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6546961325966851,
+                  "bl_y": 0.49875690607734813,
+                  "br_x": 0.6837016574585635,
+                  "br_y": 0.4984806629834254,
+                  "filter": "Bilinear",
+                  "tl_x": 0.6546961325966851,
+                  "tl_y": 0.5040055248618784,
+                  "tr_x": 0.6837016574585635,
+                  "tr_y": 0.5042817679558012
+                },
+                "inputs": {
+                  "in": {
+                    "node": 38,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  0.0
+                ]
+              },
+              "40": {
+                "id": 40,
+                "type": "quad_transform",
+                "label": "Trace riser",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6780386740331491,
+                  "bl_y": 0.5027624309392265,
+                  "br_x": 0.6779005524861879,
+                  "br_y": 0.425414364640884,
+                  "filter": "Bilinear",
+                  "tl_x": 0.6838397790055248,
+                  "tl_y": 0.5027624309392265,
+                  "tr_x": 0.6839779005524862,
+                  "tr_y": 0.425414364640884
+                },
+                "inputs": {
+                  "in": {
+                    "node": 38,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  225.0
+                ]
+              },
+              "41": {
+                "id": 41,
+                "type": "quad_transform",
+                "label": "Trace to latch",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6795063734102339,
+                  "bl_y": 0.4252076313094466,
+                  "br_x": 0.838335344537726,
+                  "br_y": 0.42182374738333694,
+                  "filter": "Bilinear",
+                  "tl_x": 0.6796096486892136,
+                  "tl_y": 0.4311459598507744,
+                  "tr_x": 0.8384602355727713,
+                  "tr_y": 0.42900498189843095
+                },
+                "inputs": {
+                  "in": {
+                    "node": 38,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  450.0
+                ]
+              },
+              "42": {
+                "id": 42,
+                "type": "quad_transform",
+                "label": "Latch silhouette",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.8107734806629834,
+                  "bl_y": 0.3715469613259669,
+                  "br_x": 0.9005524861878453,
+                  "br_y": 0.3715469613259669,
+                  "filter": "Bilinear",
+                  "tl_x": 0.8107734806629834,
+                  "tl_y": 0.4779005524861878,
+                  "tr_x": 0.9005524861878453,
+                  "tr_y": 0.4779005524861878
+                },
+                "inputs": {
+                  "in": {
+                    "node": 38,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  675.0
+                ]
+              },
+              "43": {
+                "id": 43,
+                "type": "solid",
+                "label": "Panel gray",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.229,
+                    0.22,
+                    0.231,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  225.0
+                ]
+              },
+              "44": {
+                "id": 44,
+                "type": "quad_transform",
+                "label": "Upper slot",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.8480662983425414,
+                  "bl_y": 0.43646408839779005,
+                  "br_x": 0.9005524861878453,
+                  "br_y": 0.4337016574585635,
+                  "filter": "Bilinear",
+                  "tl_x": 0.8480662983425414,
+                  "tl_y": 0.4571823204419889,
+                  "tr_x": 0.9005524861878453,
+                  "tr_y": 0.4613259668508287
+                },
+                "inputs": {
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  900.0
+                ]
+              },
+              "45": {
+                "id": 45,
+                "type": "shape",
+                "label": "Upper slot round start mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.020718232044198894,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.022099447513812154,
+                  "x": 0.8494475138121547,
+                  "y": 0.44682320441988954
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  0.0
+                ]
+              },
+              "46": {
+                "id": 46,
+                "type": "alpha_merge",
+                "label": "Upper slot round start",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 45,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1125.0
+                ]
+              },
+              "47": {
+                "id": 47,
+                "type": "quad_transform",
+                "label": "Lower slot",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.8425414364640884,
+                  "bl_y": 0.40469613259668513,
+                  "br_x": 0.8646408839779005,
+                  "br_y": 0.40055248618784534,
+                  "filter": "Bilinear",
+                  "tl_x": 0.8425414364640884,
+                  "tl_y": 0.419889502762431,
+                  "tr_x": 0.8646408839779005,
+                  "tr_y": 0.41850828729281764
+                },
+                "inputs": {
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1350.0
+                ]
+              },
+              "48": {
+                "id": 48,
+                "type": "shape",
+                "label": "Lower slot round start mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.016574585635359115,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.017955801104972375,
+                  "x": 0.8439226519337016,
+                  "y": 0.4116022099447514
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  225.0
+                ]
+              },
+              "49": {
+                "id": 49,
+                "type": "alpha_merge",
+                "label": "Lower slot round start",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 48,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1575.0
+                ]
+              },
+              "50": {
+                "id": 50,
+                "type": "shape",
+                "label": "Lower slot round end mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.017955801104972375,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.019337016574585635,
+                  "x": 0.861878453038674,
+                  "y": 0.4095303867403315
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  450.0
+                ]
+              },
+              "51": {
+                "id": 51,
+                "type": "alpha_merge",
+                "label": "Lower slot round end",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 50,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1800.0
+                ]
+              },
+              "52": {
+                "id": 52,
+                "type": "quad_transform",
+                "label": "Cropped lower slot",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.888121546961326,
+                  "bl_y": 0.39640883977900554,
+                  "br_x": 0.9005524861878453,
+                  "br_y": 0.39226519337016574,
+                  "filter": "Bilinear",
+                  "tl_x": 0.888121546961326,
+                  "tl_y": 0.4157458563535912,
+                  "tr_x": 0.9005524861878453,
+                  "tr_y": 0.4171270718232044
+                },
+                "inputs": {
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2025.0
+                ]
+              },
+              "53": {
+                "id": 53,
+                "type": "shape",
+                "label": "Cropped slot round start mask",
+                "type_version": 1,
+                "params": {
+                  "height": 0.019337016574585635,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0009,
+                  "width": 0.020718232044198894,
+                  "x": 0.8874309392265194,
+                  "y": 0.40607734806629836
+                },
+                "inputs": {},
+                "position": [
+                  240.0,
+                  675.0
+                ]
+              },
+              "54": {
+                "id": 54,
+                "type": "alpha_merge",
+                "label": "Cropped slot round start",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 53,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 43,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2250.0
+                ]
+              },
+              "55": {
+                "id": 55,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 39,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 40,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 41,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 42,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  720.0,
+                  0.0
+                ]
+              },
+              "56": {
+                "id": 56,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 55,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 44,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 46,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 47,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 49,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  960.0,
+                  0.0
+                ]
+              },
+              "57": {
+                "id": 57,
+                "type": "layers",
+                "label": "Side trace and latch",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 56,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 51,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 52,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 54,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1200.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 57,
+              "port": "out"
+            }
+          }
+        }
+      },
+      "3": {
+        "id": 3,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          675.0
+        ],
+        "group": {
+          "name": "Ink drips and torn edges",
+          "graph": {
+            "nodes": {
+              "58": {
+                "id": 58,
+                "type": "solid",
+                "label": "Black ink",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.003,
+                    0.002,
+                    0.004,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "59": {
+                "id": 59,
+                "type": "quad_transform",
+                "label": "Longest upper drip",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7178203445199294,
+                  "bl_y": 0.9669943761538218,
+                  "br_x": 0.7143095255132894,
+                  "br_y": 0.7734878403546523,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7255498212259269,
+                  "tl_y": 0.9667072813047418,
+                  "tr_x": 0.7146959993485893,
+                  "tr_y": 0.7734734856121984
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  0.0
+                ]
+              },
+              "60": {
+                "id": 60,
+                "type": "quad_transform",
+                "label": "Upper ink tear",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7140883977900553,
+                  "bl_y": 0.9088397790055248,
+                  "br_x": 0.7182320441988951,
+                  "br_y": 0.9116022099447514,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7196132596685083,
+                  "tl_y": 0.9668508287292817,
+                  "tr_x": 0.7430939226519337,
+                  "tr_y": 0.9668508287292817
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  225.0
+                ]
+              },
+              "61": {
+                "id": 61,
+                "type": "quad_transform",
+                "label": "Upper streak",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7483414601197315,
+                  "bl_y": 0.9700594593763794,
+                  "br_x": 0.724929138366657,
+                  "br_y": 0.9422095436332311,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7544209708194951,
+                  "tl_y": 0.9636421980821842,
+                  "tr_x": 0.7253471047272657,
+                  "tr_y": 0.9417683569192551
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  450.0
+                ]
+              },
+              "62": {
+                "id": 62,
+                "type": "quad_transform",
+                "label": "Upper right drop",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7925418643609752,
+                  "bl_y": 0.9571446606541105,
+                  "br_x": 0.7954144074305726,
+                  "br_y": 0.8964050738002177,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7958559256942734,
+                  "tl_y": 0.9572199802298673,
+                  "tr_x": 0.7957458135639025,
+                  "tr_y": 0.8964126057577934
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  675.0
+                ]
+              },
+              "63": {
+                "id": 63,
+                "type": "quad_transform",
+                "label": "Long middle drip",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5952348264099109,
+                  "bl_y": 0.41435573980552964,
+                  "br_x": 0.5975828749743917,
+                  "br_y": 0.2900543278175658,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5992403117116359,
+                  "tl_y": 0.41437354196242615,
+                  "tr_x": 0.597997235522846,
+                  "tr_y": 0.29005616942000334
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  900.0
+                ]
+              },
+              "64": {
+                "id": 64,
+                "type": "quad_transform",
+                "label": "Right middle drip",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6258978570936956,
+                  "bl_y": 0.4157319120343157,
+                  "br_x": 0.6278591243220976,
+                  "br_y": 0.3439209254941723,
+                  "filter": "Bilinear",
+                  "tl_x": 0.6287982755029894,
+                  "tl_y": 0.41575980067286655,
+                  "tr_x": 0.6282182237442007,
+                  "tr_y": 0.343924378373231
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1125.0
+                ]
+              },
+              "65": {
+                "id": 65,
+                "type": "quad_transform",
+                "label": "Trace drip",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6614918839027654,
+                  "bl_y": 0.4999774008861879,
+                  "br_x": 0.6635773591623083,
+                  "br_y": 0.45441842474538574,
+                  "filter": "Bilinear",
+                  "tl_x": 0.664474966925964,
+                  "tl_y": 0.5000225991138121,
+                  "tr_x": 0.6637707071360343,
+                  "tr_y": 0.4544213542601391
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1350.0
+                ]
+              },
+              "66": {
+                "id": 66,
+                "type": "quad_transform",
+                "label": "Latch-side drip",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.741713727659349,
+                  "bl_y": 0.42684866453328896,
+                  "br_x": 0.7415332818332844,
+                  "br_y": 0.39089087887551544,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7444741176445184,
+                  "tl_y": 0.4267424956877055,
+                  "tr_x": 0.7418921325313564,
+                  "tr_y": 0.3908770769255896
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1575.0
+                ]
+              },
+              "67": {
+                "id": 67,
+                "type": "quad_transform",
+                "label": "Lower long spike",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5681768470486519,
+                  "bl_y": 0.1298387153443511,
+                  "br_x": 0.561603459895041,
+                  "br_y": 0.04016359206447051,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5685634844430608,
+                  "tl_y": 0.12982979294294172,
+                  "tr_x": 0.5709932251878319,
+                  "tr_y": 0.03994690517309851
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1800.0
+                ]
+              },
+              "68": {
+                "id": 68,
+                "type": "quad_transform",
+                "label": "Lower right spike",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5775414377337958,
+                  "bl_y": 0.12016649498586351,
+                  "br_x": 0.5738259878803573,
+                  "br_y": 0.03868644060667947,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5779834241446572,
+                  "tl_y": 0.12016499672684366,
+                  "tr_x": 0.5811463878102505,
+                  "tr_y": 0.03866162569166298
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2025.0
+                ]
+              },
+              "69": {
+                "id": 69,
+                "type": "quad_transform",
+                "label": "Lower short spike",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5898344653391324,
+                  "bl_y": 0.06078313993146822,
+                  "br_x": 0.5858456433701659,
+                  "br_y": 0.038815903655041395,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5902760318984366,
+                  "tl_y": 0.06076382139449865,
+                  "tr_x": 0.5923311522099447,
+                  "tr_y": 0.03853216264330106
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2250.0
+                ]
+              },
+              "70": {
+                "id": 70,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5438957559938584,
+                  "bl_y": 0.41579539619192585,
+                  "br_x": 0.5446962161800759,
+                  "br_y": 0.3922708782696468,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5472644650006168,
+                  "tl_y": 0.4156963165152565,
+                  "tr_x": 0.5450827893447859,
+                  "tr_y": 0.3922595084706847
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2475.0
+                ]
+              },
+              "71": {
+                "id": 71,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5521844228543772,
+                  "bl_y": 0.4158300053766182,
+                  "br_x": 0.5529836666748026,
+                  "br_y": 0.40194335810272397,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5555503837754571,
+                  "tl_y": 0.4156617073305642,
+                  "tr_x": 0.5533699244854183,
+                  "tr_y": 0.40192404521219316
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2700.0
+                ]
+              },
+              "72": {
+                "id": 72,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.561851226764689,
+                  "bl_y": 0.41578247993701545,
+                  "br_x": 0.5626519793778517,
+                  "br_y": 0.3839821032587808,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5652205964397309,
+                  "tl_y": 0.4157092327701668,
+                  "tr_x": 0.5630386283569548,
+                  "tr_y": 0.3839736978461916
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  2925.0
+                ]
+              },
+              "73": {
+                "id": 73,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5701382409420707,
+                  "bl_y": 0.41576591544261277,
+                  "br_x": 0.5709392402204151,
+                  "br_y": 0.35773710849250884,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5735081678977083,
+                  "tl_y": 0.4157257972645695,
+                  "tr_x": 0.5713259531497507,
+                  "tr_y": 0.3577325047671597
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  3150.0
+                ]
+              },
+              "74": {
+                "id": 74,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5784259407063288,
+                  "bl_y": 0.4157879702668721,
+                  "br_x": 0.5792265797368824,
+                  "br_y": 0.38812637970547303,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5817950537688092,
+                  "tl_y": 0.41570374244031016,
+                  "tr_x": 0.5796131992686424,
+                  "tr_y": 0.38811671421717897
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  3375.0
+                ]
+              },
+              "75": {
+                "id": 75,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.5867139521642953,
+                  "bl_y": 0.415810619349397,
+                  "br_x": 0.5875139550214801,
+                  "br_y": 0.3977974870678096,
+                  "filter": "Bilinear",
+                  "tl_x": 0.5900816279462019,
+                  "tl_y": 0.41568109335778525,
+                  "tr_x": 0.5879004096194039,
+                  "tr_y": 0.39778262342942794
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  3600.0
+                ]
+              },
+              "76": {
+                "id": 76,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.6088128044292869,
+                  "bl_y": 0.41579264616302936,
+                  "br_x": 0.6096133342280505,
+                  "br_y": 0.390889347222947,
+                  "filter": "Bilinear",
+                  "tl_x": 0.6121816707088348,
+                  "tl_y": 0.415699066544153,
+                  "tr_x": 0.6099999254404578,
+                  "tr_y": 0.3908786085781579
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  3825.0
+                ]
+              },
+              "77": {
+                "id": 77,
+                "type": "quad_transform",
+                "label": "Ink run",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.615720334456587,
+                  "bl_y": 0.4158300053766182,
+                  "br_x": 0.6165195782770125,
+                  "br_y": 0.40194335810272397,
+                  "filter": "Bilinear",
+                  "tl_x": 0.619086295377667,
+                  "tl_y": 0.4156617073305642,
+                  "tr_x": 0.6169058360876283,
+                  "tr_y": 0.40192404521219316
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  4050.0
+                ]
+              },
+              "78": {
+                "id": 78,
+                "type": "quad_transform",
+                "label": "Upper ink nick",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7589800375548129,
+                  "bl_y": 0.955707028326826,
+                  "br_x": 0.7616023524115731,
+                  "br_y": 0.9406014630302598,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7631194099589993,
+                  "tl_y": 0.9558951816179254,
+                  "tr_x": 0.7618783105718523,
+                  "tr_y": 0.9406140065829998
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  4275.0
+                ]
+              },
+              "79": {
+                "id": 79,
+                "type": "quad_transform",
+                "label": "Upper ink nick",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7686624077139911,
+                  "bl_y": 0.9555441269310997,
+                  "br_x": 0.7712717848236583,
+                  "br_y": 0.9502591112245042,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7727740563744067,
+                  "tl_y": 0.9560580830136517,
+                  "tr_x": 0.7715458947343526,
+                  "tr_y": 0.9502933749633411
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  4500.0
+                ]
+              },
+              "80": {
+                "id": 80,
+                "type": "quad_transform",
+                "label": "Upper ink nick",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7769362865907227,
+                  "bl_y": 0.9556976430588179,
+                  "br_x": 0.7795581833786079,
+                  "br_y": 0.9419820528153392,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7810747631330343,
+                  "tl_y": 0.9559045668859335,
+                  "tr_x": 0.7798340818147622,
+                  "tr_y": 0.941995847737147
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  4725.0
+                ]
+              },
+              "81": {
+                "id": 81,
+                "type": "quad_transform",
+                "label": "Upper ink nick",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7838407898976095,
+                  "bl_y": 0.9557363920876152,
+                  "br_x": 0.7864641557905957,
+                  "br_y": 0.9336973432662462,
+                  "filter": "Bilinear",
+                  "tl_x": 0.78798241452228,
+                  "tl_y": 0.9558658178571362,
+                  "tr_x": 0.7867402640989071,
+                  "tr_y": 0.9337059716508809
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  4950.0
+                ]
+              },
+              "82": {
+                "id": 82,
+                "type": "quad_transform",
+                "label": "Upper ink nick",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7976534644172003,
+                  "bl_y": 0.9557214783381881,
+                  "br_x": 0.8002763451416255,
+                  "br_y": 0.9378399954251242,
+                  "filter": "Bilinear",
+                  "tl_x": 0.8017940493949544,
+                  "tl_y": 0.9558807316065633,
+                  "tr_x": 0.8005523841401425,
+                  "tr_y": 0.9378506123096825
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  5175.0
+                ]
+              },
+              "83": {
+                "id": 83,
+                "type": "quad_transform",
+                "label": "Upper ink nick",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.8073275985671723,
+                  "bl_y": 0.9556290494201926,
+                  "br_x": 0.8099452284864302,
+                  "br_y": 0.9475023417845506,
+                  "filter": "Bilinear",
+                  "tl_x": 0.8114569318195681,
+                  "tl_y": 0.9559731605245588,
+                  "tr_x": 0.8102205173699234,
+                  "tr_y": 0.9475252825248417
+                },
+                "inputs": {
+                  "in": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  5400.0
+                ]
+              },
+              "84": {
+                "id": 84,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 59,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 60,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 61,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 62,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  720.0,
+                  0.0
+                ]
+              },
+              "85": {
+                "id": 85,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 84,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 63,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 64,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 65,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 66,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  960.0,
+                  0.0
+                ]
+              },
+              "86": {
+                "id": 86,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 85,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 67,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 68,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 69,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 70,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1200.0,
+                  0.0
+                ]
+              },
+              "87": {
+                "id": 87,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 86,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 71,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 72,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 73,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 74,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1440.0,
+                  0.0
+                ]
+              },
+              "88": {
+                "id": 88,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 87,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 75,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 76,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 77,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 78,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1680.0,
+                  0.0
+                ]
+              },
+              "89": {
+                "id": 89,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 88,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 79,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 80,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 81,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 82,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1920.0,
+                  0.0
+                ]
+              },
+              "90": {
+                "id": 90,
+                "type": "layers",
+                "label": "Ink drips and torn edges",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 89,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 83,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  2160.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 90,
+              "port": "out"
+            }
+          }
+        }
+      },
+      "91": {
+        "id": 91,
+        "type": "layers",
+        "label": "Hiversaire 01",
+        "type_version": 1,
+        "params": {
+          "blend": "Normal",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 92,
+            "port": "out_1"
+          },
+          "layer_2": {
+            "node": 1,
+            "port": "out_1"
+          },
+          "layer_3": {
+            "node": 2,
+            "port": "out_1"
+          },
+          "layer_4": {
+            "node": 3,
+            "port": "out_1"
+          }
+        },
+        "position": [
+          325.0,
+          345.0
+        ]
+      },
+      "92": {
+        "id": 92,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ],
+        "group": {
+          "name": "Gray panel and border",
+          "graph": {
+            "nodes": {
+              "1": {
+                "id": 1,
+                "type": "solid",
+                "label": "Black ink",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.003,
+                    0.002,
+                    0.004,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "2": {
+                "id": 2,
+                "type": "solid",
+                "label": "Panel gray",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.241,
+                    0.232,
+                    0.241,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  225.0
+                ]
+              },
+              "3": {
+                "id": 3,
+                "type": "quad_transform",
+                "label": "Tapered gray panel",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.3301104972375691,
+                  "bl_y": 0.03867403314917128,
+                  "br_x": 0.8273480662983426,
+                  "br_y": 0.037292817679558055,
+                  "filter": "Bilinear",
+                  "tl_x": 0.30248618784530384,
+                  "tl_y": 0.9668508287292817,
+                  "tr_x": 0.856353591160221,
+                  "tr_y": 0.9544198895027625
+                },
+                "inputs": {
+                  "in": {
+                    "node": 2,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  0.0
+                ]
+              },
+              "4": {
+                "id": 4,
+                "type": "quad_transform",
+                "label": "Left border",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.31042941454152956,
+                  "bl_y": 0.9667631267320262,
+                  "br_x": 0.3370176748042571,
+                  "br_y": 0.03721486034866428,
+                  "filter": "Bilinear",
+                  "tl_x": 0.31664240866289034,
+                  "tl_y": 0.9669385307265372,
+                  "tr_x": 0.34254033624546665,
+                  "tr_y": 0.03737077501045172
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  225.0
+                ]
+              },
+              "5": {
+                "id": 5,
+                "type": "quad_transform",
+                "label": "Right border",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.8392970515003196,
+                  "bl_y": 0.9545176119414301,
+                  "br_x": 0.8125701251831394,
+                  "br_y": 0.037363510507530395,
+                  "filter": "Bilinear",
+                  "tl_x": 0.8457858214278572,
+                  "tl_y": 0.9543221670640947,
+                  "tr_x": 0.8172641289605069,
+                  "tr_y": 0.0372221248515856
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  450.0
+                ]
+              },
+              "6": {
+                "id": 6,
+                "type": "quad_transform",
+                "label": "Upper scuff",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.3176661169551622,
+                  "bl_y": 0.8446823655456954,
+                  "br_x": 0.5234792725293681,
+                  "br_y": 0.8450966897487736,
+                  "filter": "Bilinear",
+                  "tl_x": 0.3176929990669372,
+                  "tl_y": 0.8486878002001609,
+                  "tr_x": 0.5234820534374828,
+                  "tr_y": 0.8455110450578562
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  675.0
+                ]
+              },
+              "7": {
+                "id": 7,
+                "type": "quad_transform",
+                "label": "Upper twin scuff",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.3191563254416881,
+                  "bl_y": 0.8317697926597564,
+                  "br_x": 0.39088928634283165,
+                  "br_y": 0.8368785550863769,
+                  "filter": "Bilinear",
+                  "tl_x": 0.31896522151963785,
+                  "tl_y": 0.8367384946330613,
+                  "tr_x": 0.3908786694582733,
+                  "tr_y": 0.8371545940848938
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  900.0
+                ]
+              },
+              "8": {
+                "id": 8,
+                "type": "quad_transform",
+                "label": "Lower scuff",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.33700122869433213,
+                  "bl_y": 0.11187853829099448,
+                  "br_x": 0.4613221303780029,
+                  "br_y": 0.11153317048435085,
+                  "filter": "Bilinear",
+                  "tl_x": 0.3370319204769386,
+                  "tl_y": 0.11464079872558008,
+                  "tr_x": 0.46132980332365453,
+                  "tr_y": 0.11222373559299714
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1125.0
+                ]
+              },
+              "9": {
+                "id": 9,
+                "type": "quad_transform",
+                "label": "Lower twin scuff",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.33699572976027886,
+                  "bl_y": 0.12182340105168665,
+                  "br_x": 0.4834222876408374,
+                  "br_y": 0.12000002949476962,
+                  "filter": "Bilinear",
+                  "tl_x": 0.33703741941099186,
+                  "tl_y": 0.12403295253947355,
+                  "tr_x": 0.48342854108844435,
+                  "tr_y": 0.12033146221793756
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1350.0
+                ]
+              },
+              "10": {
+                "id": 10,
+                "type": "quad_transform",
+                "label": "Corner scratch",
+                "type_version": 1,
+                "params": {
+                  "background": [
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0
+                  ],
+                  "bl_x": 0.7501295549565444,
+                  "bl_y": 0.03930670886986121,
+                  "br_x": 0.8222000915662004,
+                  "br_y": 0.05030861766661776,
+                  "filter": "Bilinear",
+                  "tl_x": 0.7498704450434556,
+                  "tl_y": 0.040803788367707816,
+                  "tr_x": 0.8214463172735785,
+                  "tr_y": 0.05466375802398993
+                },
+                "inputs": {
+                  "in": {
+                    "node": 1,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  480.0,
+                  1575.0
+                ]
+              },
+              "11": {
+                "id": 11,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 1,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 3,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 4,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 5,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  720.0,
+                  0.0
+                ]
+              },
+              "12": {
+                "id": 12,
+                "type": "layers",
+                "label": "Combine strokes",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 11,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 6,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 7,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 8,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 9,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  960.0,
+                  0.0
+                ]
+              },
+              "13": {
+                "id": 13,
+                "type": "layers",
+                "label": "Gray panel and border",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 12,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 10,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  1200.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 13,
+              "port": "out"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 91,
+    "port": "out"
+  }
+}

@@ -1,0 +1,272 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "cellular_pattern",
+        "type_version": 1,
+        "params": {
+          "color_seed": 0.0,
+          "invert": true,
+          "jitter": 0.35,
+          "scale": 6,
+          "seed": 7,
+          "softness": 0.09000000357627869,
+          "style": "Hard walls",
+          "wall": 0.06
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      "2": {
+        "id": 2,
+        "type": "blur",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "blur": "Gaussian",
+          "radius": 2.5
+        },
+        "inputs": {
+          "in": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          0.0
+        ]
+      },
+      "3": {
+        "id": 3,
+        "type": "gradient_map",
+        "type_version": 1,
+        "params": {
+          "high": [
+            1,
+            0.72,
+            0.22
+          ],
+          "low": [
+            0.02,
+            0.004,
+            0.002
+          ],
+          "middle": [
+            0.6,
+            0.07,
+            0.01
+          ],
+          "midpoint": 0.45,
+          "space": "Linear RGB"
+        },
+        "inputs": {
+          "in": {
+            "node": 2,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          0.0
+        ]
+      },
+      "4": {
+        "id": 4,
+        "type": "gradient_map",
+        "type_version": 1,
+        "params": {
+          "high": [
+            1,
+            0.85,
+            0.5
+          ],
+          "low": [
+            0,
+            0,
+            0
+          ],
+          "middle": [
+            1,
+            0.1,
+            0
+          ],
+          "midpoint": 0.45,
+          "space": "Linear RGB"
+        },
+        "inputs": {
+          "in": {
+            "node": 2,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          216.0
+        ]
+      },
+      "5": {
+        "id": 5,
+        "type": "pbr",
+        "type_version": 1,
+        "params": {
+          "base_color": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929
+          ],
+          "base_diffuse_roughness": 0.0,
+          "base_metalness": 0,
+          "base_weight": 1.0,
+          "coat_color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "coat_darkening": 1.0,
+          "coat_ior": 1.600000023841858,
+          "coat_roughness": 0.0,
+          "coat_roughness_anisotropy": 0.0,
+          "coat_weight": 0.0,
+          "emission_color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "emission_luminance": 4,
+          "fuzz_color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "fuzz_roughness": 0.5,
+          "fuzz_weight": 0.0,
+          "geometry_coat_normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "geometry_coat_tangent": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "geometry_normal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "geometry_opacity": 1.0,
+          "geometry_tangent": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "geometry_thin_walled": false,
+          "specular_color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "specular_ior": 1.5,
+          "specular_roughness": 0.8,
+          "specular_roughness_anisotropy": 0.0,
+          "specular_weight": 1.0,
+          "subsurface_color": [
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929
+          ],
+          "subsurface_radius": 1.0,
+          "subsurface_radius_scale": [
+            1.0,
+            0.5,
+            0.25
+          ],
+          "subsurface_scatter_anisotropy": 0.0,
+          "subsurface_weight": 0.0,
+          "thin_film_ior": 1.399999976158142,
+          "thin_film_thickness": 0.5,
+          "thin_film_weight": 0.0,
+          "transmission_color": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "transmission_depth": 0.0,
+          "transmission_dispersion_abbe_number": 20.0,
+          "transmission_dispersion_scale": 0.0,
+          "transmission_scatter": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "transmission_scatter_anisotropy": 0.0,
+          "transmission_weight": 0.0
+        },
+        "inputs": {
+          "base_color": {
+            "node": 3,
+            "port": "out"
+          },
+          "emission_color": {
+            "node": 4,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          0.0
+        ]
+      },
+      "6": {
+        "id": 6,
+        "type": "invert",
+        "type_version": 1,
+        "params": {
+          "amount": 1.0
+        },
+        "inputs": {
+          "in": {
+            "node": 2,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          432.0
+        ]
+      },
+      "7": {
+        "id": 7,
+        "type": "normal_sobel",
+        "type_version": 1,
+        "params": {
+          "format": "OpenGL",
+          "strength": 1
+        },
+        "inputs": {
+          "in": {
+            "node": 6,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          216.0
+        ]
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 5,
+    "port": "out"
+  }
+}

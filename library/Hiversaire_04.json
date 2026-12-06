@@ -1,0 +1,1570 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ],
+        "group": {
+          "name": "MIDDLE - capsule window",
+          "graph": {
+            "nodes": {
+              "19": {
+                "id": 19,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.002,
+                    0.002,
+                    0.003,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "20": {
+                "id": 20,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.235,
+                    0.225,
+                    0.235,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "21": {
+                "id": 21,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.19,
+                    0.18,
+                    0.19,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "22": {
+                "id": 22,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.62,
+                    0.6,
+                    0.62,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "23": {
+                "id": 23,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.77,
+                  "radius": 0.0,
+                  "shape": "Capsule",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.218,
+                  "x": 0.5,
+                  "y": 0.5
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "24": {
+                "id": 24,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.748,
+                  "radius": 0.0,
+                  "shape": "Capsule",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.196,
+                  "x": 0.5,
+                  "y": 0.5
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "25": {
+                "id": 25,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.69,
+                  "radius": 0.0,
+                  "shape": "Capsule",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.152,
+                  "x": 0.5,
+                  "y": 0.497
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "26": {
+                "id": 26,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.395,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.09,
+                  "x": 0.497,
+                  "y": 0.512
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "27": {
+                "id": 27,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.012,
+                  "width": 0.09,
+                  "x": 0.497,
+                  "y": 0.493
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "28": {
+                "id": 28,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.012,
+                  "width": 0.09,
+                  "x": 0.497,
+                  "y": 0.44899999999999995
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "29": {
+                "id": 29,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.012,
+                  "width": 0.09,
+                  "x": 0.497,
+                  "y": 0.376
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "30": {
+                "id": 30,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.03,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.03,
+                  "x": 0.482,
+                  "y": 0.5820000000000001
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "31": {
+                "id": 31,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.021,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.021,
+                  "x": 0.482,
+                  "y": 0.5820000000000001
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "32": {
+                "id": 32,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.013000000000000001,
+                  "width": 0.03,
+                  "x": 0.482,
+                  "y": 0.5820000000000001
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "33": {
+                "id": 33,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.03,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.013000000000000001,
+                  "width": 0.01,
+                  "x": 0.482,
+                  "y": 0.5820000000000001
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "34": {
+                "id": 34,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.012,
+                  "width": 0.016,
+                  "x": 0.503,
+                  "y": 0.5700000000000001
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "35": {
+                "id": 35,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.03,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.015,
+                  "width": 0.01,
+                  "x": 0.482,
+                  "y": 0.645
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "36": {
+                "id": 36,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.064,
+                  "radius": 0.022,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.066,
+                  "x": 0.497,
+                  "y": 0.262
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "37": {
+                "id": 37,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 23,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 19,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "38": {
+                "id": 38,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 24,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 20,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "39": {
+                "id": 39,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 25,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 19,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "40": {
+                "id": 40,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 26,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 21,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "41": {
+                "id": 41,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Max",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 27,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 28,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 29,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 30,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 35,
+                    "port": "out"
+                  },
+                  "layer_6": {
+                    "node": 34,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "42": {
+                "id": 42,
+                "type": "levels",
+                "type_version": 1,
+                "params": {
+                  "gamma": 1.0,
+                  "input_black": 0.72,
+                  "input_white": 0.78,
+                  "output_black": 0.0,
+                  "output_white": 1.0
+                },
+                "inputs": {
+                  "in": {
+                    "node": 41,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "43": {
+                "id": 43,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 42,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 19,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "44": {
+                "id": 44,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 31,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 21,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "45": {
+                "id": 45,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Max",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 32,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 33,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "46": {
+                "id": 46,
+                "type": "levels",
+                "type_version": 1,
+                "params": {
+                  "gamma": 1.0,
+                  "input_black": 0.72,
+                  "input_white": 0.78,
+                  "output_black": 0.0,
+                  "output_white": 1.0
+                },
+                "inputs": {
+                  "in": {
+                    "node": 45,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "47": {
+                "id": 47,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 46,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 19,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "48": {
+                "id": 48,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 36,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 22,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "49": {
+                "id": 49,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 37,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 38,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 39,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 40,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 43,
+                    "port": "out"
+                  },
+                  "layer_6": {
+                    "node": 44,
+                    "port": "out"
+                  },
+                  "layer_7": {
+                    "node": 47,
+                    "port": "out"
+                  },
+                  "layer_8": {
+                    "node": 48,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 49,
+              "port": "out"
+            }
+          }
+        }
+      },
+      "2": {
+        "id": 2,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          216.0
+        ],
+        "group": {
+          "name": "RIGHT - three lines and emblem",
+          "graph": {
+            "nodes": {
+              "50": {
+                "id": 50,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.002,
+                    0.002,
+                    0.003,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "51": {
+                "id": 51,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.034,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.151,
+                  "x": 0.81,
+                  "y": 0.5549999999999999
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "52": {
+                "id": 52,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.034,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.151,
+                  "x": 0.81,
+                  "y": 0.497
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "53": {
+                "id": 53,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.034,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.151,
+                  "x": 0.81,
+                  "y": 0.43899999999999995
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "54": {
+                "id": 54,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.032,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.032,
+                  "x": 0.657,
+                  "y": 0.677
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "55": {
+                "id": 55,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.032,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.01,
+                  "width": 0.01,
+                  "x": 0.657,
+                  "y": 0.628
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "56": {
+                "id": 56,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.01,
+                  "width": 0.024,
+                  "x": 0.657,
+                  "y": 0.634
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "57": {
+                "id": 57,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.02,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.01,
+                  "width": 0.01,
+                  "x": 0.647,
+                  "y": 0.642
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "58": {
+                "id": 58,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.02,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.01,
+                  "width": 0.01,
+                  "x": 0.667,
+                  "y": 0.642
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "59": {
+                "id": 59,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.16,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.01,
+                  "x": 0.784,
+                  "y": 0.497
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "60": {
+                "id": 60,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.012,
+                  "radius": 0.0,
+                  "shape": "Disk",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.657,
+                  "y": 0.677
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "61": {
+                "id": 61,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Max",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 51,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 52,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 53,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 54,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 55,
+                    "port": "out"
+                  },
+                  "layer_6": {
+                    "node": 56,
+                    "port": "out"
+                  },
+                  "layer_7": {
+                    "node": 57,
+                    "port": "out"
+                  },
+                  "layer_8": {
+                    "node": 58,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "62": {
+                "id": 62,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Subtract",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 61,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 59,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 60,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "63": {
+                "id": 63,
+                "type": "levels",
+                "type_version": 1,
+                "params": {
+                  "gamma": 1.0,
+                  "input_black": 0.72,
+                  "input_white": 0.78,
+                  "output_black": 0.0,
+                  "output_white": 1.0
+                },
+                "inputs": {
+                  "in": {
+                    "node": 62,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "64": {
+                "id": 64,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 63,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 50,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 64,
+              "port": "out"
+            }
+          }
+        }
+      },
+      "65": {
+        "id": 65,
+        "type": "switch",
+        "type_version": 1,
+        "params": {
+          "source": "A"
+        },
+        "inputs": {
+          "a": {
+            "node": 69,
+            "port": "out_1"
+          }
+        },
+        "position": [
+          244.0,
+          432.0
+        ],
+        "label": "BACKGROUND - A show, B hide"
+      },
+      "66": {
+        "id": 66,
+        "type": "switch",
+        "type_version": 1,
+        "params": {
+          "source": "A"
+        },
+        "inputs": {
+          "a": {
+            "node": 1,
+            "port": "out_1"
+          }
+        },
+        "position": [
+          244.0,
+          0.0
+        ],
+        "label": "MIDDLE - A show, B hide"
+      },
+      "67": {
+        "id": 67,
+        "type": "switch",
+        "type_version": 1,
+        "params": {
+          "source": "A"
+        },
+        "inputs": {
+          "a": {
+            "node": 2,
+            "port": "out_1"
+          }
+        },
+        "position": [
+          244.0,
+          216.0
+        ],
+        "label": "RIGHT - A show, B hide"
+      },
+      "68": {
+        "id": 68,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Normal",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 65,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 66,
+            "port": "out"
+          },
+          "layer_3": {
+            "node": 67,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          0.0
+        ],
+        "label": "Hiversaire 04 - background / capsule / three lines"
+      },
+      "69": {
+        "id": 69,
+        "type": "group",
+        "type_version": 1,
+        "params": {},
+        "inputs": {},
+        "position": [
+          0.0,
+          432.0
+        ],
+        "group": {
+          "name": "BACKGROUND - flat panel, frame, seams, cracks",
+          "graph": {
+            "nodes": {
+              "1": {
+                "id": 1,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.235,
+                    0.225,
+                    0.235,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "2": {
+                "id": 2,
+                "type": "solid",
+                "type_version": 1,
+                "params": {
+                  "color": [
+                    0.002,
+                    0.002,
+                    0.003,
+                    1
+                  ]
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "3": {
+                "id": 3,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.976,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.976,
+                  "x": 0.5,
+                  "y": 0.5
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "4": {
+                "id": 4,
+                "type": "invert",
+                "type_version": 1,
+                "params": {
+                  "amount": 1.0
+                },
+                "inputs": {
+                  "in": {
+                    "node": 3,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "5": {
+                "id": 5,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.006,
+                  "width": 0.46,
+                  "x": 0.23,
+                  "y": 0.44499999999999995
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "6": {
+                "id": 6,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.01,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.012,
+                  "width": 0.46,
+                  "x": 0.77,
+                  "y": 0.728
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "7": {
+                "id": 7,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 1.0,
+                  "radius": 0.0,
+                  "shape": "Rectangle",
+                  "sides": 6.0,
+                  "softness": 0.014,
+                  "width": 0.01,
+                  "x": 0.3,
+                  "y": 0.5
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "8": {
+                "id": 8,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.2,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.235,
+                  "y": 1.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "9": {
+                "id": 9,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.22,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.49,
+                  "y": 1.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "10": {
+                "id": 10,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.2,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.525,
+                  "y": 1.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "11": {
+                "id": 11,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.26,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.875,
+                  "y": 1.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "12": {
+                "id": 12,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.2,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.33,
+                  "y": 0.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "13": {
+                "id": 13,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.24,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.505,
+                  "y": 0.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "14": {
+                "id": 14,
+                "type": "shape",
+                "type_version": 1,
+                "params": {
+                  "height": 0.16,
+                  "radius": 0.0,
+                  "shape": "Diamond",
+                  "sides": 6.0,
+                  "softness": 0.0008,
+                  "width": 0.012,
+                  "x": 0.885,
+                  "y": 0.0
+                },
+                "inputs": {},
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "15": {
+                "id": 15,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Max",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 4,
+                    "port": "out"
+                  },
+                  "layer_10": {
+                    "node": 13,
+                    "port": "out"
+                  },
+                  "layer_11": {
+                    "node": 14,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 5,
+                    "port": "out"
+                  },
+                  "layer_3": {
+                    "node": 6,
+                    "port": "out"
+                  },
+                  "layer_4": {
+                    "node": 7,
+                    "port": "out"
+                  },
+                  "layer_5": {
+                    "node": 8,
+                    "port": "out"
+                  },
+                  "layer_6": {
+                    "node": 9,
+                    "port": "out"
+                  },
+                  "layer_7": {
+                    "node": 10,
+                    "port": "out"
+                  },
+                  "layer_8": {
+                    "node": 11,
+                    "port": "out"
+                  },
+                  "layer_9": {
+                    "node": 12,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "16": {
+                "id": 16,
+                "type": "levels",
+                "type_version": 1,
+                "params": {
+                  "gamma": 1.0,
+                  "input_black": 0.72,
+                  "input_white": 0.78,
+                  "output_black": 0.0,
+                  "output_white": 1.0
+                },
+                "inputs": {
+                  "in": {
+                    "node": 15,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "17": {
+                "id": 17,
+                "type": "alpha_merge",
+                "type_version": 1,
+                "params": {},
+                "inputs": {
+                  "alpha": {
+                    "node": 16,
+                    "port": "out"
+                  },
+                  "in": {
+                    "node": 2,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              },
+              "18": {
+                "id": 18,
+                "type": "layers",
+                "type_version": 1,
+                "params": {
+                  "blend": "Normal",
+                  "seed": 0.0
+                },
+                "inputs": {
+                  "layer_1": {
+                    "node": 1,
+                    "port": "out"
+                  },
+                  "layer_2": {
+                    "node": 17,
+                    "port": "out"
+                  }
+                },
+                "position": [
+                  0.0,
+                  0.0
+                ]
+              }
+            }
+          },
+          "inputs": {},
+          "outputs": {
+            "out_1": {
+              "node": 18,
+              "port": "out"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 68,
+    "port": "out"
+  }
+}

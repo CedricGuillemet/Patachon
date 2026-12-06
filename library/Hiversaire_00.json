@@ -1,0 +1,82 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "glsl",
+        "label": "Weathered gray panel",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 art(vec2 uv) { return vec2(uv.x*724.0-72.0,(1.0-uv.y)*724.0); }\nfloat cover(float d) { return 1.0-smoothstep(-0.8,0.8,d); }\nfloat box(vec2 p,vec2 a,vec2 b,float r) {\n    vec2 q=abs(p-0.5*(a+b))-0.5*(b-a)+r;\n    return cover(length(max(q,0.0))+min(max(q.x,q.y),0.0)-r);\n}\nfloat line(vec2 p,vec2 a,vec2 b,float ra,float rb) {\n    vec2 ab=b-a;\n    float t=clamp(dot(p-a,ab)/dot(ab,ab),0.0,1.0);\n    return cover(length(p-mix(a,b,t))-mix(ra,rb,t));\n}\nfloat dot_mask(vec2 p,vec2 a,float r) { return cover(length(p-a)-r); }\nfloat hash(float n) { return fract(sin(n*127.1+23.7)*43758.5453); }\n\nvec4 material(vec2 uv) {\n    vec2 p=art(uv);\n    float v=clamp((p.y-24.0)/672.0,0.0,1.0);\n    float left=mix(147.0,167.0,v);\n    float right=mix(548.0,527.0,v);\n    float top=24.0+smoothstep(442.0,546.0,p.x)*10.0;\n    float bottom=696.0+1.05*sin(p.x*0.088)+0.42*sin(p.x*0.61);\n    float panel=cover(max(max(left-p.x,p.x-right),max(top-p.y,p.y-bottom)));\n    float border=max(line(p,vec2(155,23),vec2(174,696),2.55,2.15),\n                     line(p,vec2(538,32),vec2(517,696),2.4,1.55));\n    float marks=0.0;\n    marks=max(marks,line(p,vec2(159,111),vec2(307,112),1.45,0.16));\n    marks=max(marks,line(p,vec2(159,120),vec2(211,118),1.8,0.08));\n    marks=max(marks,line(p,vec2(171,642),vec2(262,643),1.15,0.32));\n    marks=max(marks,line(p,vec2(172,635),vec2(278,637),0.85,0.12));\n    marks=max(marks,line(p,vec2(473,696),vec2(523,686),0.65,1.7));\n    marks=max(marks,line(p,vec2(513,694),vec2(494,690),0.85,0.1));\n    float tone=0.003*sin(p.y*0.028+p.x*0.011)+0.002*sin(p.x*0.032);\n    vec3 paper=vec3(0.241,0.232,0.241)+tone;\n    return vec4(mix(vec3(0.002),paper,panel*(1.0-max(border*0.92,marks*0.76))),1);\n}"
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      "2": {
+        "id": 2,
+        "type": "glsl",
+        "label": "Glyph, aperture and latch",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 art(vec2 uv) { return vec2(uv.x*724.0-72.0,(1.0-uv.y)*724.0); }\nfloat cover(float d) { return 1.0-smoothstep(-0.8,0.8,d); }\nfloat box(vec2 p,vec2 a,vec2 b,float r) {\n    vec2 q=abs(p-0.5*(a+b))-0.5*(b-a)+r;\n    return cover(length(max(q,0.0))+min(max(q.x,q.y),0.0)-r);\n}\nfloat line(vec2 p,vec2 a,vec2 b,float ra,float rb) {\n    vec2 ab=b-a;\n    float t=clamp(dot(p-a,ab)/dot(ab,ab),0.0,1.0);\n    return cover(length(p-mix(a,b,t))-mix(ra,rb,t));\n}\nfloat dot_mask(vec2 p,vec2 a,float r) { return cover(length(p-a)-r); }\nfloat hash(float n) { return fract(sin(n*127.1+23.7)*43758.5453); }\n\nvec4 material(vec2 uv) {\n    vec2 p=art(uv);\n    float m=box(p,vec2(321,167),vec2(390,206),6.0)\n           *(1.0-box(p,vec2(331,155),vec2(379,197),3.0));\n    m=max(m,box(p,vec2(350,166),vec2(360,211),1.25));\n    m=max(m,line(p,vec2(355,201),vec2(354,234),5.0,2.1));\n    m=max(m,line(p,vec2(351,217),vec2(352,243),1.25,0.2));\n    m=max(m,dot_mask(p,vec2(342.5,274.5),6.6));\n    m=max(m,dot_mask(p,vec2(369,274),6.4));\n    m=max(m,box(p,vec2(323,313),vec2(384,394),0.7));\n    m=max(m,line(p,vec2(315,301),vec2(394,301),2.05,2.15));\n    m=max(m,line(p,vec2(315,301),vec2(315,381),1.85,0.05));\n    m=max(m,line(p,vec2(394,301),vec2(393,382),2.05,0.42));\n    m=max(m,box(p,vec2(318,420),vec2(388,425),1.2));\n    m=max(m,line(p,vec2(403,361),vec2(421,361),2.0,2.15));\n    m=max(m,line(p,vec2(421,361),vec2(421,414),2.18,2.35));\n    m=max(m,line(p,vec2(421,414),vec2(540,416),2.1,2.6));\n    float latch=box(p,vec2(515,378),vec2(585,455),1.2);\n    float upper=line(p,vec2(542,400),vec2(586,400),8.0,10.1);\n    float lower=max(line(p,vec2(538,426),vec2(552,427),5.8,6.5),\n                    line(p,vec2(570,430),vec2(586,432),6.0,8.7));\n    return vec4(max(m,latch*(1.0-max(upper,lower))),latch*max(upper,lower),0,1);\n}"
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          225.0
+        ]
+      },
+      "3": {
+        "id": 3,
+        "type": "glsl",
+        "label": "Fine ink runs",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 art(vec2 uv) { return vec2(uv.x*724.0-72.0,(1.0-uv.y)*724.0); }\nfloat cover(float d) { return 1.0-smoothstep(-0.8,0.8,d); }\nfloat box(vec2 p,vec2 a,vec2 b,float r) {\n    vec2 q=abs(p-0.5*(a+b))-0.5*(b-a)+r;\n    return cover(length(max(q,0.0))+min(max(q.x,q.y),0.0)-r);\n}\nfloat line(vec2 p,vec2 a,vec2 b,float ra,float rb) {\n    vec2 ab=b-a;\n    float t=clamp(dot(p-a,ab)/dot(ab,ab),0.0,1.0);\n    return cover(length(p-mix(a,b,t))-mix(ra,rb,t));\n}\nfloat dot_mask(vec2 p,vec2 a,float r) { return cover(length(p-a)-r); }\nfloat hash(float n) { return fract(sin(n*127.1+23.7)*43758.5453); }\n\nvec4 material(vec2 uv) {\n    vec2 p=art(uv);\n    float m=0.0;\n    for(int i=0;i<15;i++) {\n        float f=float(i), x=319.0+f*4.7+2.0*hash(f);\n        float run=6.0+pow(hash(f+61.0),3.8)*62.0;\n        m=max(m,line(p,vec2(x,423),vec2(x+2.4*(hash(f+19.0)-0.5),423+run),1.45,0.14));\n    }\n    m=max(m,line(p,vec2(360.5,423),vec2(360.6,514),1.5,0.20));\n    m=max(m,line(p,vec2(382.0,423),vec2(382.8,475),1.24,0.16));\n    m=max(m,line(p,vec2(408.5,362),vec2(408.2,396),0.9,0.04));\n    m=max(m,line(p,vec2(465.8,415),vec2(464.8,444),1.1,0.12));\n    m=max(m,line(p,vec2(450.5,23),vec2(445.2,164),3.15,0.22));\n    m=max(m,line(p,vec2(463,22),vec2(448,61),4.9,0.32));\n    m=max(m,line(p,vec2(475,22),vec2(451,43),3.5,0.16));\n    for(int i=0;i<12;i++) {\n        float f=float(i), x=454.0+f*4.8;\n        m=max(m,line(p,vec2(x,24),vec2(x+hash(f+6.0)*2.6,27+pow(hash(f+17.0),2.0)*28.0),2.35,0.17));\n    }\n    m=max(m,line(p,vec2(503,27),vec2(504,74),1.25,0.19));\n    m=max(m,line(p,vec2(338,704),vec2(339.8,629),3.55,0.22));\n    m=max(m,line(p,vec2(346,704),vec2(346.7,644),2.7,0.24));\n    m=max(m,line(p,vec2(354.5,704),vec2(355.1,682),2.5,0.25));\n    m=max(m,line(p,vec2(333.6,702),vec2(333.8,683),1.2,0.06));\n    return vec4(m,0,0,1);\n}"
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          450.0
+        ]
+      },
+      "4": {
+        "id": 4,
+        "type": "glsl",
+        "label": "Hiversaire 00",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 art(vec2 uv) { return vec2(uv.x*724.0-72.0,(1.0-uv.y)*724.0); }\nfloat cover(float d) { return 1.0-smoothstep(-0.8,0.8,d); }\nfloat box(vec2 p,vec2 a,vec2 b,float r) {\n    vec2 q=abs(p-0.5*(a+b))-0.5*(b-a)+r;\n    return cover(length(max(q,0.0))+min(max(q.x,q.y),0.0)-r);\n}\nfloat line(vec2 p,vec2 a,vec2 b,float ra,float rb) {\n    vec2 ab=b-a;\n    float t=clamp(dot(p-a,ab)/dot(ab,ab),0.0,1.0);\n    return cover(length(p-mix(a,b,t))-mix(ra,rb,t));\n}\nfloat dot_mask(vec2 p,vec2 a,float r) { return cover(length(p-a)-r); }\nfloat hash(float n) { return fract(sin(n*127.1+23.7)*43758.5453); }\n\nvec4 material(vec2 uv) {\n    vec2 p=art(uv);\n    vec3 panel=texture(input_a,uv).rgb;\n    vec2 motif=texture(input_b,uv).rg;\n    float drips=texture(input_c,uv).r;\n    panel=mix(panel,vec3(0.23,0.224,0.232),motif.g);\n    vec3 color=mix(panel,vec3(0.002,0.001,0.003),max(motif.r,0.91*drips));\n    float crop=step(0.0,p.x)*(1.0-step(580.0,p.x));\n    return vec4(color*crop,1);\n}"
+        },
+        "inputs": {
+          "b": {
+            "node": 2,
+            "port": "out"
+          },
+          "c": {
+            "node": 3,
+            "port": "out"
+          },
+          "in": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          330.0,
+          225.0
+        ]
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 4,
+    "port": "out"
+  }
+}

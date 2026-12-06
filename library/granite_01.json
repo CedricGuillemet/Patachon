@@ -1,0 +1,321 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.550000011920929,
+          "lacunarity": 2.0,
+          "octaves": 6,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 4,
+          "seed": 3
+        },
+        "inputs": {},
+        "position": [
+          244.0,
+          0.0
+        ]
+      },
+      "2": {
+        "id": 2,
+        "type": "levels",
+        "type_version": 1,
+        "params": {
+          "gamma": 0.8,
+          "input_black": 0.0,
+          "input_white": 1.0,
+          "output_black": 0.0,
+          "output_white": 0.2
+        },
+        "inputs": {
+          "in": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          0.0
+        ]
+      },
+      "3": {
+        "id": 3,
+        "type": "crystal_noise",
+        "type_version": 1,
+        "params": {
+          "jitter": 1.0,
+          "mode": "Creases",
+          "scale": 3,
+          "seed": 2
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      "4": {
+        "id": 4,
+        "type": "levels",
+        "type_version": 1,
+        "params": {
+          "gamma": 1.0,
+          "input_black": 0.95,
+          "input_white": 0.99,
+          "output_black": 0.0,
+          "output_white": 0.85
+        },
+        "inputs": {
+          "in": {
+            "node": 3,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          216.0
+        ]
+      },
+      "5": {
+        "id": 5,
+        "type": "crystal_noise",
+        "type_version": 1,
+        "params": {
+          "jitter": 1.0,
+          "mode": "Creases",
+          "scale": 12,
+          "seed": 7
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          216.0
+        ]
+      },
+      "6": {
+        "id": 6,
+        "type": "levels",
+        "type_version": 1,
+        "params": {
+          "gamma": 1.0,
+          "input_black": 0.92,
+          "input_white": 1.0,
+          "output_black": 0.0,
+          "output_white": 0.6
+        },
+        "inputs": {
+          "in": {
+            "node": 5,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          432.0
+        ]
+      },
+      "7": {
+        "id": 7,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Max",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 4,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 6,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          0.0
+        ]
+      },
+      "8": {
+        "id": 8,
+        "type": "perturb",
+        "type_version": 1,
+        "params": {
+          "strength_u": 0.06,
+          "strength_v": 0.06
+        },
+        "inputs": {
+          "in": {
+            "node": 7,
+            "port": "out"
+          },
+          "u": {
+            "node": 1,
+            "port": "out"
+          },
+          "v": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          216.0
+        ]
+      },
+      "9": {
+        "id": 9,
+        "type": "linear_gradient",
+        "type_version": 1,
+        "params": {
+          "angle": 62,
+          "offset": 0.05,
+          "width": 1.0
+        },
+        "inputs": {},
+        "position": [
+          244.0,
+          648.0
+        ]
+      },
+      "10": {
+        "id": 10,
+        "type": "perturb",
+        "type_version": 1,
+        "params": {
+          "strength_u": 0.06,
+          "strength_v": 0.06
+        },
+        "inputs": {
+          "in": {
+            "node": 9,
+            "port": "out"
+          },
+          "u": {
+            "node": 1,
+            "port": "out"
+          },
+          "v": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          216.0
+        ]
+      },
+      "11": {
+        "id": 11,
+        "type": "histogram_select",
+        "type_version": 1,
+        "params": {
+          "contrast": 0.5,
+          "position": 0.5,
+          "range": 0.035
+        },
+        "inputs": {
+          "in": {
+            "node": 10,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          432.0
+        ]
+      },
+      "12": {
+        "id": 12,
+        "type": "layers",
+        "type_version": 1,
+        "params": {
+          "blend": "Max",
+          "seed": 0.0
+        },
+        "inputs": {
+          "layer_1": {
+            "node": 2,
+            "port": "out"
+          },
+          "layer_2": {
+            "node": 8,
+            "port": "out"
+          },
+          "layer_3": {
+            "node": 11,
+            "port": "out"
+          }
+        },
+        "position": [
+          976.0,
+          0.0
+        ]
+      },
+      "13": {
+        "id": 13,
+        "type": "gradient_map",
+        "type_version": 1,
+        "params": {
+          "high": [
+            0.97,
+            0.93,
+            0.91
+          ],
+          "low": [
+            0.3,
+            0.02,
+            0.07
+          ],
+          "middle": [
+            0.8,
+            0.45,
+            0.42
+          ],
+          "midpoint": 0.5,
+          "space": "Linear RGB"
+        },
+        "inputs": {
+          "in": {
+            "node": 12,
+            "port": "out"
+          }
+        },
+        "position": [
+          1220.0,
+          0.0
+        ]
+      }
+    },
+    "rugs": {
+      "1": {
+        "position": [
+          -400.0,
+          -300.0
+        ],
+        "size": [
+          420.0,
+          260.0
+        ],
+        "markdown": "# Red marble\nBuilt-in nodes only (no GLSL), 13 nodes.\nOne grayscale stack (Max) colored by a single gradient map:\n- blotchy base: fractal noise squeezed to the dark range\n- crack network: coarse + fine crystal creases, warped by the same noise\n- main vein: warped linear gradient band"
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 13,
+    "port": "out"
+  }
+}

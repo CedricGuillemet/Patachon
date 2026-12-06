@@ -1,0 +1,93 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "glsl",
+        "label": "Serrated blade and stem",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 leaf_frame(vec2 uv) {\n    float t = (uv.y - 0.19) / 0.73;\n    float axis = 0.48 + 0.105*t*t - 0.025*sin(3.14159*t);\n    return vec2(uv.x - axis, t);\n}\nfloat leaf_width(float t) {\n    float clamped = clamp(t, 0.0, 1.0);\n    return 0.285 * pow(max(sin(3.141593*clamped), 0.0), 0.91) * (1.17 - 0.48*clamped);\n}\n\nvec4 material(vec2 uv) {\n    vec2 p = leaf_frame(uv);\n    float t = p.y;\n    float width = leaf_width(t);\n    float teeth = 1.0 - 0.050*pow(fract(t*24.0 + step(0.0,p.x)*0.42), 2.0);\n    float edge = width*teeth - abs(p.x);\n    float blade = smoothstep(-0.0011, 0.0011, min(edge,min(t,1.0-t)));\n    float s = clamp((uv.y-0.065)/0.145, 0.0, 1.0);\n    float stem_axis = mix(0.421, 0.479, pow(s,0.77));\n    float stem_d = mix(0.0037,0.009,s) - abs(uv.x-stem_axis);\n    float stem = smoothstep(-0.001,0.001,min(stem_d,min(uv.y-0.065,0.218-uv.y)));\n    return vec4(blade, stem, clamp(abs(p.x)/max(width,0.001),0.0,1.0), 1.0);\n}"
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      "2": {
+        "id": 2,
+        "type": "glsl",
+        "label": "Midrib and branching veins",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 leaf_frame(vec2 uv) {\n    float t = (uv.y - 0.19) / 0.73;\n    float axis = 0.48 + 0.105*t*t - 0.025*sin(3.14159*t);\n    return vec2(uv.x - axis, t);\n}\nfloat leaf_width(float t) {\n    float clamped = clamp(t, 0.0, 1.0);\n    return 0.285 * pow(max(sin(3.141593*clamped), 0.0), 0.91) * (1.17 - 0.48*clamped);\n}\n\nvec4 material(vec2 uv) {\n    vec2 p = leaf_frame(uv);\n    float t = p.y;\n    float side = abs(p.x);\n    float midrib = 1.0-smoothstep(0.001,0.0064-0.0045*clamp(t,0.0,1.0),side);\n    float u = side/max(leaf_width(t),0.001);\n    float phase = t*10.5 - 4.4*side - 12.0*side*side + step(0.0,p.x)*0.22;\n    float distance = abs(fract(phase+0.5)-0.5);\n    float secondary = (1.0-smoothstep(0.009,0.055,distance)) * (1.0-0.85*pow(u,1.3));\n    float branching = phase*2.0 + 14.0*side + 0.11*sin(t*80.0);\n    float tertiary = (1.0-smoothstep(0.016,0.085,abs(fract(branching+0.5)-0.5)));\n    tertiary *= smoothstep(0.12,0.55,u) * (1.0-smoothstep(0.85,1.0,u));\n    return vec4(midrib, secondary, tertiary, 1.0);\n}"
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          225.0
+        ]
+      },
+      "3": {
+        "id": 3,
+        "type": "fractal_noise",
+        "label": "Leaf surface grain",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.550000011920929,
+          "lacunarity": 2.0,
+          "octaves": 4,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 112,
+          "seed": 67
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          450.0
+        ]
+      },
+      "4": {
+        "id": 4,
+        "type": "glsl",
+        "label": "Green leaf with transparency",
+        "type_version": 1,
+        "params": {
+          "source": "vec4 material(vec2 uv) {\n    vec3 profile = texture(input_a,uv).rgb;\n    vec3 veins = texture(input_b,uv).rgb;\n    float grain = texture(input_c,uv).r;\n    float mottling = 0.5+0.5*sin(uv.y*31.0+sin(uv.x*21.0))*sin(uv.x*24.0-uv.y*14.0);\n    float surface = clamp(0.34 + 0.40*grain + 0.13*mottling - 0.24*pow(profile.b,1.7),0.0,1.0);\n    vec3 blade = mix(vec3(0.065,0.19,0.045),vec3(0.40,0.62,0.17),surface);\n    blade = mix(blade,vec3(0.65,0.73,0.32),veins.r*0.72+veins.g*0.46+veins.b*0.12);\n    blade *= 1.0-0.15*smoothstep(0.88,1.0,profile.b);\n    vec3 stem = mix(vec3(0.23,0.13,0.055),vec3(0.55,0.55,0.22),smoothstep(0.065,0.207,uv.y));\n    return vec4(mix(stem,blade,profile.r),max(profile.r,profile.g));\n}"
+        },
+        "inputs": {
+          "b": {
+            "node": 2,
+            "port": "out"
+          },
+          "c": {
+            "node": 3,
+            "port": "out"
+          },
+          "in": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          320.0,
+          225.0
+        ]
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 4,
+    "port": "out"
+  }
+}

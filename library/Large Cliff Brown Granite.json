@@ -1,0 +1,257 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.53,
+          "lacunarity": 2.0,
+          "octaves": 4,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 6,
+          "seed": 73
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ],
+        "label": "Weathered plate distortion"
+      },
+      "2": {
+        "id": 2,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.62,
+          "lacunarity": 2.0,
+          "octaves": 6,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 104,
+          "seed": 151
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          230.0
+        ],
+        "label": "Granite mineral grain"
+      },
+      "3": {
+        "id": 3,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.55,
+          "lacunarity": 2.0,
+          "octaves": 5,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 12,
+          "seed": 39
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          460.0
+        ],
+        "label": "Brown weathering and strata"
+      },
+      "4": {
+        "id": 4,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "vec2 random_seed(vec2 p) {\n    p=mod(p,vec2(4.0,5.0));\n    return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3)))+31.0)*43758.5453);\n}\nvec4 material(vec2 uv) {\n    vec2 warp=vec2(texture(input_a,uv).r,texture(input_a,fract(uv+vec2(0.31,0.17))).r)-0.5;\n    vec2 p=uv*vec2(4.0,5.0)+warp*0.85;\n    vec2 cell=floor(p), local=fract(p);\n    float first=100.0, second=100.0;\n    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {\n        vec2 offset=vec2(x,y);\n        vec2 seed=offset+0.18+random_seed(cell+offset)*0.64;\n        float d=dot(seed-local,seed-local);\n        if(d<first) { second=first; first=d; }\n        else second=min(second,d);\n    }\n    float edge=max(sqrt(second)-sqrt(first),0.0);\n    float roundness=smoothstep(0.008,0.30,edge);\n    float grain=texture(input_b,uv).r-0.5;\n    float strata=texture(input_c,fract(uv*vec2(1.0,3.0))).r-0.5;\n    float h=0.23+0.46*roundness-0.07*sqrt(first)+strata*0.05+grain*0.012;\n    return vec4(vec3(clamp(h,0.02,0.92)),1.0);\n}"
+        },
+        "inputs": {
+          "b": {
+            "node": 2,
+            "port": "out"
+          },
+          "c": {
+            "node": 3,
+            "port": "out"
+          },
+          "in": {
+            "node": 1,
+            "port": "out"
+          }
+        },
+        "position": [
+          280.0,
+          0.0
+        ],
+        "label": "Rounded cliff plates - height"
+      },
+      "5": {
+        "id": 5,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "vec4 material(vec2 uv) {\n    float h=texture(input_a,uv).r;\n    float grain=texture(input_b,uv).r;\n    float variation=texture(input_c,uv).r;\n    vec3 stone=mix(vec3(0.37,0.31,0.23),vec3(0.73,0.68,0.55),smoothstep(0.22,0.80,variation));\n    stone*=0.76+0.40*grain;\n    stone=mix(stone,vec3(0.82,0.80,0.72),smoothstep(0.68,0.83,grain)*0.35);\n    stone=mix(stone,vec3(0.19,0.16,0.12),(1.0-smoothstep(0.17,0.30,grain))*0.35);\n    float seam=1.0-smoothstep(0.12,0.32,h);\n    vec3 moss=mix(vec3(0.06,0.09,0.03),vec3(0.17,0.23,0.08),grain);\n    return vec4(mix(stone,moss,seam*(0.50+0.50*variation)),1.0);\n}"
+        },
+        "inputs": {
+          "b": {
+            "node": 2,
+            "port": "out"
+          },
+          "c": {
+            "node": 3,
+            "port": "out"
+          },
+          "in": {
+            "node": 4,
+            "port": "out"
+          }
+        },
+        "position": [
+          560.0,
+          0.0
+        ],
+        "label": "Brown granite and moss - color"
+      },
+      "6": {
+        "id": 6,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "vec4 material(vec2 uv) {\n    float h=texture(input_a,uv).r;\n    float grain=texture(input_b,uv).r;\n    return vec4(vec3(clamp(0.75+0.18*(1.0-h)+0.08*(grain-0.5),0.65,0.96)),1.0);\n}"
+        },
+        "inputs": {
+          "b": {
+            "node": 2,
+            "port": "out"
+          },
+          "in": {
+            "node": 4,
+            "port": "out"
+          }
+        },
+        "position": [
+          560.0,
+          230.0
+        ],
+        "label": "Rough weathered surface"
+      },
+      "7": {
+        "id": 7,
+        "type": "normal_sobel",
+        "type_version": 1,
+        "params": {
+          "format": "OpenGL",
+          "strength": 0.035
+        },
+        "inputs": {
+          "in": {
+            "node": 4,
+            "port": "out"
+          }
+        },
+        "position": [
+          560.0,
+          460.0
+        ],
+        "label": "OpenGL surface normals"
+      },
+      "8": {
+        "id": 8,
+        "type": "ambient_occlusion",
+        "type_version": 1,
+        "params": {
+          "bias": 0.003,
+          "height_scale": 0.07,
+          "radius": 32,
+          "strength": 1.1
+        },
+        "inputs": {
+          "in": {
+            "node": 4,
+            "port": "out"
+          }
+        },
+        "position": [
+          560.0,
+          690.0
+        ],
+        "label": "Crevice occlusion"
+      },
+      "9": {
+        "id": 9,
+        "type": "material_channels",
+        "type_version": 1,
+        "params": {
+          "ao": 1.0,
+          "base_color": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ],
+          "base_metalness": 0.0,
+          "emission_color": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "geometry_opacity": 1.0,
+          "height": 0.5,
+          "specular_roughness": 0.5
+        },
+        "inputs": {
+          "ao": {
+            "node": 8,
+            "port": "out"
+          },
+          "base_color": {
+            "node": 5,
+            "port": "out"
+          },
+          "height": {
+            "node": 4,
+            "port": "out"
+          },
+          "normal": {
+            "node": 7,
+            "port": "out"
+          },
+          "specular_roughness": {
+            "node": 6,
+            "port": "out"
+          }
+        },
+        "position": [
+          860.0,
+          0.0
+        ],
+        "label": "Large Cliff Brown Granite"
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 9,
+    "port": "base_color"
+  }
+}
