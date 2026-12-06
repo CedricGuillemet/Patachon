@@ -1,0 +1,443 @@
+{
+  "format": "patachon.material",
+  "version": 1,
+  "graph": {
+    "nodes": {
+      "1": {
+        "id": 1,
+        "type": "cellular_pattern",
+        "type_version": 1,
+        "params": {
+          "color_seed": 0.0,
+          "invert": true,
+          "jitter": 1,
+          "scale": 9,
+          "seed": 4759.52490234375,
+          "softness": 0.056,
+          "style": "Soft walls",
+          "wall": 0.007
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          0.0
+        ]
+      },
+      "2": {
+        "id": 2,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.57,
+          "lacunarity": 2.0,
+          "octaves": 5,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 4,
+          "seed": 214
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          216.0
+        ]
+      },
+      "3": {
+        "id": 3,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.57,
+          "lacunarity": 2.0,
+          "octaves": 5,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 5,
+          "seed": 829
+        },
+        "inputs": {},
+        "position": [
+          0.0,
+          432.0
+        ]
+      },
+      "4": {
+        "id": 4,
+        "type": "perturb",
+        "type_version": 1,
+        "params": {
+          "strength_u": 0.166,
+          "strength_v": 0.148
+        },
+        "inputs": {
+          "in": {
+            "node": 1,
+            "port": "out"
+          },
+          "u": {
+            "node": 2,
+            "port": "out"
+          },
+          "v": {
+            "node": 3,
+            "port": "out"
+          }
+        },
+        "position": [
+          244.0,
+          0.0
+        ]
+      },
+      "5": {
+        "id": 5,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.550000011920929,
+          "lacunarity": 2.0,
+          "octaves": 3,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 26,
+          "seed": 959
+        },
+        "inputs": {},
+        "position": [
+          244.0,
+          216.0
+        ]
+      },
+      "6": {
+        "id": 6,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.550000011920929,
+          "lacunarity": 2.0,
+          "octaves": 3,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 23,
+          "seed": 177
+        },
+        "inputs": {},
+        "position": [
+          244.0,
+          432.0
+        ]
+      },
+      "7": {
+        "id": 7,
+        "type": "perturb",
+        "type_version": 1,
+        "params": {
+          "strength_u": 0.021,
+          "strength_v": 0.018
+        },
+        "inputs": {
+          "in": {
+            "node": 4,
+            "port": "out"
+          },
+          "u": {
+            "node": 5,
+            "port": "out"
+          },
+          "v": {
+            "node": 6,
+            "port": "out"
+          }
+        },
+        "position": [
+          488.0,
+          0.0
+        ]
+      },
+      "8": {
+        "id": 8,
+        "type": "blur",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "blur": "Gaussian",
+          "radius": 7
+        },
+        "inputs": {
+          "in": {
+            "node": 7,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          0.0
+        ]
+      },
+      "9": {
+        "id": 9,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 31,
+          "anisotropy": 0.56,
+          "disorder": 0.0,
+          "gain": 0.63,
+          "lacunarity": 2.0,
+          "octaves": 5,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Fractal Sum",
+          "scale": 22,
+          "seed": 250
+        },
+        "inputs": {},
+        "position": [
+          732.0,
+          216.0
+        ]
+      },
+      "10": {
+        "id": 10,
+        "type": "fractal_noise",
+        "type_version": 1,
+        "params": {
+          "angle": 0.0,
+          "anisotropy": 0.0,
+          "disorder": 0.0,
+          "gain": 0.6,
+          "lacunarity": 2.0,
+          "octaves": 4,
+          "offset_x": 0.0,
+          "offset_y": 0.0,
+          "phase": 0.0,
+          "profile": "Ridged",
+          "scale": 56,
+          "seed": 567
+        },
+        "inputs": {},
+        "position": [
+          488.0,
+          216.0
+        ]
+      },
+      "11": {
+        "id": 11,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "\nvec4 material(vec2 uv) {\n    float m = texture(input_a, uv).r;\n    float halo = texture(input_b, uv).r;\n    float noise = texture(input_c, uv).r;\n    float rim = smoothstep(0.025,0.48,m);\n    float body = smoothstep(0.17,0.73,m);\n    float core = smoothstep(0.52,0.985,m) * mix(0.35,1.0,smoothstep(0.19,0.71,noise));\n    vec3 shade = vec3(0.31,0.006,0.0008)*rim;\n    shade = mix(shade,vec3(1.0,0.28,0.008),body);\n    shade = mix(shade,vec3(1.0,0.94,0.56),core);\n    shade *= mix(0.50,1.14,noise);\n    shade += vec3(0.65,0.026,0.001)*halo*0.55;\n    return vec4(shade,1.0);\n}\n"
+        },
+        "inputs": {
+          "b": {
+            "node": 8,
+            "port": "out"
+          },
+          "c": {
+            "node": 9,
+            "port": "out"
+          },
+          "in": {
+            "node": 7,
+            "port": "out"
+          }
+        },
+        "position": [
+          976.0,
+          0.0
+        ]
+      },
+      "12": {
+        "id": 12,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "\nfloat wrapped(sampler2D tex, vec2 uv) { return texture(tex,fract(uv)).r; }\nvec4 material(vec2 uv) {\n    float vein = wrapped(input_a,uv);\n    float plates = wrapped(input_b,uv);\n    float grain = wrapped(input_c,uv);\n    float edge = 1.0-smoothstep(0.0,0.68,vein);\n    float h = edge*(0.53+0.22*plates+0.14*grain) + (1.0-edge)*0.14;\n    return vec4(vec3(h),1.0);\n}\n"
+        },
+        "inputs": {
+          "b": {
+            "node": 5,
+            "port": "out"
+          },
+          "c": {
+            "node": 10,
+            "port": "out"
+          },
+          "in": {
+            "node": 7,
+            "port": "out"
+          }
+        },
+        "position": [
+          732.0,
+          432.0
+        ]
+      },
+      "13": {
+        "id": 13,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "\nfloat h(vec2 uv) { return texture(input_a,fract(uv)).r; }\nvec4 material(vec2 uv) {\n    vec2 d = vec2(0.0018,0.0);\n    float m = texture(input_b,uv).r;\n    float n = texture(input_c,uv).r;\n    float height = h(uv);\n    vec3 normal = normalize(vec3((h(uv-d.xy)-h(uv+d.xy))*6.,\n                          (h(uv-d.yx)-h(uv+d.yx))*6.,1.0));\n    float light = 0.27 + 0.73*max(0.,dot(normal, normalize(vec3(-0.65,0.55,0.73))));\n    float t = smoothstep(0.15,0.87,n)*0.65 + smoothstep(0.45,0.78,height)*0.35;\n    vec3 rock = mix(vec3(0.011,0.012,0.014),vec3(0.105,0.099,0.092),t)*light*2.50;\n    float rim = smoothstep(0.02,0.18,m) * (1.0-smoothstep(0.18,0.47,m));\n    rock += vec3(0.072,0.018,0.004) * rim * light;\n    vec3 interior = vec3(0.012,0.0028,0.0014);\n    return vec4(mix(rock,interior,smoothstep(0.11,0.70,m)),1.0);\n}\n"
+        },
+        "inputs": {
+          "b": {
+            "node": 7,
+            "port": "out"
+          },
+          "c": {
+            "node": 10,
+            "port": "out"
+          },
+          "in": {
+            "node": 12,
+            "port": "out"
+          }
+        },
+        "position": [
+          976.0,
+          216.0
+        ]
+      },
+      "14": {
+        "id": 14,
+        "type": "blend",
+        "type_version": 1,
+        "params": {
+          "blend": "Screen",
+          "opacity": 1.0,
+          "seed": 0.0
+        },
+        "inputs": {
+          "base": {
+            "node": 13,
+            "port": "out"
+          },
+          "top": {
+            "node": 11,
+            "port": "out"
+          }
+        },
+        "position": [
+          1220.0,
+          0.0
+        ]
+      },
+      "15": {
+        "id": 15,
+        "type": "glsl",
+        "type_version": 1,
+        "params": {
+          "source": "\nvec4 material(vec2 uv) {\n    float m = texture(input_a,uv).r;\n    float n = texture(input_b,uv).r;\n    return vec4(vec3(mix(0.68+n*0.29,0.35+n*0.12,smoothstep(0.0,0.85,m))),1.0);\n}\n"
+        },
+        "inputs": {
+          "b": {
+            "node": 10,
+            "port": "out"
+          },
+          "in": {
+            "node": 7,
+            "port": "out"
+          }
+        },
+        "position": [
+          1220.0,
+          216.0
+        ]
+      },
+      "16": {
+        "id": 16,
+        "type": "normal_sobel",
+        "type_version": 1,
+        "params": {
+          "format": "OpenGL",
+          "strength": 0.065
+        },
+        "inputs": {
+          "in": {
+            "node": 12,
+            "port": "out"
+          }
+        },
+        "position": [
+          1220.0,
+          432.0
+        ]
+      },
+      "17": {
+        "id": 17,
+        "type": "material_channels",
+        "type_version": 1,
+        "params": {
+          "ao": 1.0,
+          "base_color": [
+            0.5,
+            0.5,
+            0.5,
+            1.0
+          ],
+          "base_metalness": 0.0,
+          "emission_color": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "geometry_opacity": 1.0,
+          "height": 0.5,
+          "specular_roughness": 0.5
+        },
+        "inputs": {
+          "base_color": {
+            "node": 14,
+            "port": "out"
+          },
+          "emission_color": {
+            "node": 11,
+            "port": "out"
+          },
+          "height": {
+            "node": 12,
+            "port": "out"
+          },
+          "normal": {
+            "node": 16,
+            "port": "out"
+          },
+          "specular_roughness": {
+            "node": 15,
+            "port": "out"
+          }
+        },
+        "position": [
+          1464.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "definitions": [],
+  "output": {
+    "node": 17,
+    "port": "base_color"
+  }
+}

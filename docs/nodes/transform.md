@@ -15,3 +15,11 @@ Translate, rotate, and scale an input about its UV center. Areas outside the inp
 | `angle` | number | `0.0` | Counterclockwise rotation in degrees. |
 | `scale_x` | number | `1.0` | Width multiplier before rotation. |
 | `scale_y` | number | `1.0` | Height multiplier before rotation. |
+
+## Example
+
+[Open the editable example graph](../examples/transform.json) in Patachon.
+
+![Example graph for Transform](images/transform-graph.png)
+
+![Rendered output from Transform](images/transform-output.png)

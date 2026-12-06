@@ -14,3 +14,11 @@ Estimate occlusion from a height map. Raised surroundings darken valleys; open a
 | `height_scale` | number | `0.11999999731779099` | Physical height of white relative to one UV unit. |
 | `strength` | number | `1.0` | Multiplier for the calculated occlusion. |
 | `bias` | number | `0.004999999888241291` | Ignore this small height difference before testing for occlusion. |
+
+## Example
+
+[Open the editable example graph](../examples/ambient_occlusion.json) in Patachon.
+
+![Example graph for Ambient Occlusion](images/ambient_occlusion-graph.png)
+
+![Rendered output from Ambient Occlusion](images/ambient_occlusion-output.png)

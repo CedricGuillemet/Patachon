@@ -51,3 +51,13 @@ Describe an OpenPBR Surface and output an approximate lit RGBA swatch. The edito
 | `geometry_coat_normal` | vector3 | `[0.0, 0.0, 0.0]` | Coat shading normal in view space. A zero vector uses the swatch surface normal. |
 | `geometry_tangent` | vector3 | `[0.0, 0.0, 0.0]` | Direction of base specular anisotropy in view space. A zero vector uses the swatch tangent. |
 | `geometry_coat_tangent` | vector3 | `[0.0, 0.0, 0.0]` | Direction of coat anisotropy in view space. A zero vector uses the swatch tangent. |
+
+## Example
+
+[Open the editable example graph](../examples/pbr.json) in Patachon.
+
+![Example graph for OpenPBR Surface](images/pbr-graph.png)
+
+![Rendered output from OpenPBR Surface](images/pbr-output.png)
+
+The capture shows the shaded sphere preview; the graph output remains a flat RGBA swatch. Editor and API sphere presentation settings differ.

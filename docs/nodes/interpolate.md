@@ -12,3 +12,11 @@ Interpolate two colors in the selected color space. A connected mask overrides t
 | --- | --- | --- | --- |
 | `space` | choice | `"Linear RGB"` | Color space in which interpolation is performed; alpha is always linear. Choices: `Linear RGB`, `sRGB`, `Oklab`, `HSV`. |
 | `factor` | number | `0.5` | Amount of B, from zero (A) to one (B), when no mask is connected. |
+
+## Example
+
+[Open the editable example graph](../examples/interpolate.json) in Patachon.
+
+![Example graph for Interpolate](images/interpolate-graph.png)
+
+![Rendered output from Interpolate](images/interpolate-output.png)

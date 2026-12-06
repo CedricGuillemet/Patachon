@@ -29,8 +29,11 @@ def category_page(category):
     return "category-" + "-".join(category.lower().split()) + ".md"
 
 
-def mcp_preview(client):
-    content, = client.call("render_preview", {"size": 256})
+def mcp_preview(client, node=None):
+    args = {"size": 256}
+    if node is not None:
+        args["node"] = node
+    content, = client.call("render_preview", args)
     assert content["type"] == "image" and content["mimeType"] == "image/png"
     data = base64.b64decode(content["data"], validate=True)
     with Image.open(io.BytesIO(data)) as image:
@@ -49,20 +52,23 @@ def mcp_example(client, kind, path, output):
         client.call("connect", {"source": socket(source, output), "destination": socket(target, slot)})
 
     client.call("new_graph")
-    if kind == "hald_clut":
+    if kind in {"hald_clut", "file"}:
         with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".json", delete=False) as draft:
             draft_path = Path(draft.name)
         try:
             client.call("save", {"path": str(draft_path.resolve())})
         finally:
             draft_path.unlink()
-    node = library_example(kind, add, connect)
+    def set_params(node, params):
+        client.call("set_params", {"id": node, "params": params})
+
+    node = library_example(kind, add, connect, set_params)
     port = primary_output(kind)
     client.call("set_output", socket(node, port))
     client.call("save", {"path": str(path.resolve())})
     document = json.loads(path.read_text(encoding="utf-8"))
     assert document["output"] == socket(node, port) and document["graph"]["nodes"][str(node)]["type"] == kind
-    data, bounds = mcp_preview(client)
+    data, bounds = mcp_preview(client, node if kind == "pbr" else None)
     if kind == "min_max":
         assert bounds[:3] == ((69, 69),) * 3 and bounds[3] == (255, 255), kind
     elif kind == "blackbody":
@@ -71,6 +77,8 @@ def mcp_example(client, kind, path, output):
     elif kind == "metal_reflectance":
         assert all(lo == hi and abs(lo - expect) <= 1
                    for (lo, hi), expect in zip(bounds, (255, 183, 86, 255))), kind
+    elif kind == "solid":
+        assert all(lo == hi for lo, hi in bounds) and bounds[3] == (255, 255), kind
     else:
         assert any(lo != hi for lo, hi in bounds[:3]), kind
     output.write_bytes(data)
@@ -173,6 +181,16 @@ def generate(markdown: Path, mcp_url=None, mcp_kinds=()):
                     lines += [
                         "The saved graph displays `ao`. Select `bent_normal` as the material output to see the mean open direction.", "",
                         "![Bent normal output](images/height_visibility-bent-normal.png)", "",
+                    ]
+                if kind == "file":
+                    lines += [
+                        "Keep the [sample image](../examples/assets/file-example.png) at "
+                        "`assets/file-example.png` relative to the saved graph.", "",
+                    ]
+                if kind == "pbr":
+                    lines += [
+                        "The capture shows the shaded sphere preview; the graph output remains "
+                        "a flat RGBA swatch. Editor and API sphere presentation settings differ.", "",
                     ]
             (markdown.parent / f"{kind}.md").write_text("\n".join(lines), encoding="utf-8")
     lines = [

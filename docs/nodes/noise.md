@@ -14,3 +14,11 @@ Generate seeded procedural grayscale noise, optionally summed over octaves.
 | `seed` | number | `0.0` | Integer seed selecting a reproducible noise pattern. |
 | `scale` | number | `7.0` | Base frequency: higher values create smaller details. |
 | `octaves` | number | `4.0` | Number of frequency bands, except for single-band white noise. |
+
+## Example
+
+[Open the editable example graph](../examples/noise.json) in Patachon.
+
+![Example graph for Noise](images/noise-graph.png)
+
+![Rendered output from Noise](images/noise-output.png)

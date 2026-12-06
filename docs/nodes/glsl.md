@@ -17,3 +17,11 @@ vec4 material(vec2 uv) {
     return vec4(uv, 0.4, 1.0);
 }
 ```
+
+## Example
+
+[Open the editable example graph](../examples/glsl.json) in Patachon.
+
+![Example graph for GLSL](images/glsl-graph.png)
+
+![Rendered output from GLSL](images/glsl-output.png)

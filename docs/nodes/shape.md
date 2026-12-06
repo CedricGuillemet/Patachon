@@ -18,3 +18,11 @@ Generate an opaque black-and-white mask from an antialiased signed distance fiel
 | `radius` | number | `0.07999999821186066` | Corner radius in UV units for Rectangle. |
 | `softness` | number | `0.004999999888241291` | Width of the edge transition in UV units. |
 | `sides` | number | `6.0` | Number of sides for NGon, rounded to the nearest integer. |
+
+## Example
+
+[Open the editable example graph](../examples/shape.json) in Patachon.
+
+![Example graph for Shape](images/shape-graph.png)
+
+![Rendered output from Shape](images/shape-output.png)
