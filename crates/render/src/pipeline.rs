@@ -651,6 +651,7 @@ impl Pipeline {
             gl.viewport(0, 0, self.size, self.size);
             gl.bind_vertex_array(Some(self.quad.vao));
             gl.use_program(Some(self.node_shader.name));
+            self.reset_units();
             for (pass, released) in plan.passes.iter().zip(&releases) {
                 if self.broken.contains(&pass.key) || (!blocked && dirty.contains(&pass.key)) {
                     if !self.textures.contains_key(&pass.key) {
@@ -3539,6 +3540,7 @@ impl Pipeline {
                     shade(sphere, 1)?;
                     unsafe { self.gl.viewport(0, 0, self.size, self.size) };
                 }
+                unsafe { self.reset_units() };
                 Ok(())
             }
             _ => draw(dest, 8, 0, z, z, blank, false),
@@ -3858,9 +3860,11 @@ impl Pipeline {
             gl.uniform_1_i32(loc("has_mask").as_ref(), has_mask as i32);
             gl.uniform_4_f32_slice(loc("p").as_ref(), &p);
             gl.uniform_4_f32_slice(loc("q").as_ref(), &q);
+            // Pad a, b and mask_tex so stale bindings never alias `dest` (a WebGL error).
+            let padded = (sources.len()..3).map(|_| &self.transparent.name);
             for (i, (name, &tex)) in ["a", "b", "mask_tex", "opacity_tex", "emission_tex"]
                 .into_iter()
-                .zip(sources)
+                .zip(sources.iter().chain(padded))
                 .enumerate()
             {
                 gl.active_texture(glow::TEXTURE0 + i as u32);
@@ -3872,8 +3876,23 @@ impl Pipeline {
         Ok(())
     }
 
+    /// Binds the transparent texture to every sampler unit the shaders use. Samplers that a
+    /// draw leaves unset default to unit 0, where imgui may have left the view texture; WebGL
+    /// rejects draws that sample a texture attached to the bound framebuffer.
+    unsafe fn reset_units(&self) {
+        let gl = &self.gl;
+        unsafe {
+            for unit in 0..7 {
+                gl.active_texture(glow::TEXTURE0 + unit);
+                gl.bind_texture(glow::TEXTURE_2D, Some(self.transparent.name));
+            }
+            gl.active_texture(glow::TEXTURE0);
+        }
+    }
+
     unsafe fn render_view(&self, source: Option<&[u32]>, preview: Preview) {
         let gl = &self.gl;
+        unsafe { self.reset_units() };
         let (index, geom, radius, center) = match preview.mesh {
             Mesh::Plane => (0, &self.plane, 3.8, Vec3::ZERO),
             Mesh::Sphere => (1, &self.sphere, 3.3, Vec3::ZERO),

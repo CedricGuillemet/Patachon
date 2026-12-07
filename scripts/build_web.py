@@ -6,6 +6,7 @@ dear-imgui-rs xtask (see docs/web.md). Pass that directory with --provider.
 """
 
 import argparse
+import hashlib
 import re
 import shutil
 import subprocess
@@ -67,7 +68,23 @@ def main() -> None:
         "--out-dir", str(out), str(wasm))
     for name in PROVIDER_FILES:
         shutil.copy2(args.provider / name, out / name)
-    shutil.copy2(ROOT / "web" / "index.html", out / "index.html")
+
+    # Version every asset URL with a content hash so browsers fetch new builds instead of
+    # reusing cached copies (GitHub Pages serves them with max-age=600).
+    digest = hashlib.sha256()
+    for path in sorted(out.iterdir()):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    version = digest.hexdigest()[:12]
+    wrapper = out / "imgui-sys-v1-wrapper.js"
+    wrapper.write_text(
+        wrapper.read_text(encoding="utf-8").replace(
+            "'./imgui-sys-v1.js'", f"'./imgui-sys-v1.js?v={version}'"),
+        encoding="utf-8")
+    wasm_bytes = sum(path.stat().st_size for path in out.glob("*.wasm"))
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    page = page.replace("%PATACHON_VERSION%", version).replace("%WASM_BYTES%", str(wasm_bytes))
+    (out / "index.html").write_text(page, encoding="utf-8")
     print(f"Web app written to {out}")
 
 
