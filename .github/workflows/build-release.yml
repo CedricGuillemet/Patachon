@@ -1,5 +1,12 @@
 name: Build and release
 
+# Security model (see docs/web.md):
+# - Third-party actions are pinned to full commit SHAs.
+# - Pull requests only build; fork runs need maintainer approval and never see secrets.
+# - Only the deploy job, on pushes to main, can read the github.io deploy key. It runs in
+#   the github-io-deploy environment, which is restricted to main, and never checks out
+#   or executes repository code.
+
 on:
   pull_request:
   push:
@@ -11,6 +18,12 @@ permissions:
 concurrency:
   group: build-release-${{ github.ref }}
   cancel-in-progress: false
+
+env:
+  EMSDK_COMMIT: 6f5f24bb9f054458008a460357f4c012f5808513 # emsdk 7.0.3
+  EMSCRIPTEN_VERSION: 7.0.1
+  DEAR_IMGUI_RS_COMMIT: a16c69dee0588b42b1fc7ee0398209e0cf842441 # v0.23.0, matches Cargo.lock
+  WASM_BINDGEN_VERSION: 0.2.130 # matches Cargo.lock
 
 jobs:
   build:
@@ -38,8 +51,12 @@ jobs:
             archive: patachon-macos-x64.tar.gz
             binary: patachon
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
+        with:
+          toolchain: stable
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -64,23 +81,124 @@ jobs:
       - name: Archive on Unix
         if: runner.os != 'Windows'
         run: tar -czf "${{ matrix.archive }}" -C package .
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.archive }}
           path: ${{ matrix.archive }}
           if-no-files-found: error
 
+  web:
+    if: github.event.deleted != true
+    name: Web (wasm)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable branch
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - name: Restore web toolchain
+        id: tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/emsdk
+            ~/web-provider
+            ~/web-tools
+          key: web-tools-${{ runner.os }}-${{ env.EMSDK_COMMIT }}-${{ env.EMSCRIPTEN_VERSION }}-${{ env.DEAR_IMGUI_RS_COMMIT }}-${{ env.WASM_BINDGEN_VERSION }}
+      - name: Install Emscripten
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          git init -q ~/emsdk
+          git -C ~/emsdk fetch -q --depth 1 https://github.com/emscripten-core/emsdk.git "$EMSDK_COMMIT"
+          git -C ~/emsdk checkout -q FETCH_HEAD
+          ~/emsdk/emsdk install "$EMSCRIPTEN_VERSION"
+          ~/emsdk/emsdk activate "$EMSCRIPTEN_VERSION"
+      - name: Build the Dear ImGui wasm provider
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          source ~/emsdk/emsdk_env.sh
+          src="$RUNNER_TEMP/dear-imgui-rs"
+          git init -q "$src"
+          git -C "$src" fetch -q --depth 1 https://github.com/Latias94/dear-imgui-rs.git "$DEAR_IMGUI_RS_COMMIT"
+          git -C "$src" checkout -q FETCH_HEAD
+          git -C "$src" submodule update -q --init --recursive --depth 1
+          (cd "$src" && cargo run -q -p xtask -- build-cimgui-provider --out-dir ~/web-provider)
+      - name: Install wasm-bindgen
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked --root ~/web-tools
+      - name: Build web app
+        run: |
+          set -euo pipefail
+          source ~/emsdk/emsdk_env.sh
+          export PATH="$HOME/web-tools/bin:$PATH"
+          python3 scripts/build_web.py --provider ~/web-provider
+          (cd target/web && zip -qr "$GITHUB_WORKSPACE/patachon-web.zip" .)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-app
+          path: target/web
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: patachon-web.zip
+          path: patachon-web.zip
+          if-no-files-found: error
+
+  site:
+    if: github.event.deleted != true
+    name: Documentation site
+    needs: web
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build documentation
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet -r scripts/requirements-docs.txt
+          python3 scripts/build_docs_html.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-app
+          path: site/app
+      - name: Assemble site
+        run: |
+          set -euo pipefail
+          cp -R docs/html/. site/
+          # github.io builds with Jekyll, which drops names starting with '_' or '.'.
+          if find site -mindepth 1 -name '[_.]*' | grep -q .; then
+            find site -mindepth 1 -name '[_.]*'
+            echo "::error::Site files starting with '_' or '.' would be dropped by Jekyll"
+            exit 1
+          fi
+          test -f site/index.html
+          test -f site/app/index.html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-site
+          path: site
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.deleted != true
-    needs: build
+    needs: [build, web]
     runs-on: ubuntu-22.04
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: packages
+          pattern: patachon-*
           merge-multiple: true
       - name: Publish release
         env:
@@ -105,3 +223,61 @@ jobs:
               --generate-notes \
               --latest
           fi
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.deleted != true
+    name: Deploy to cedricguillemet.github.io/patachon
+    needs: [build, site]
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-io-deploy
+      url: https://cedricguillemet.github.io/patachon/
+    permissions: {}
+    concurrency:
+      group: github-io-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-site
+          path: site
+      - name: Install deploy key
+        env:
+          PAGES_DEPLOY_KEY: ${{ secrets.PAGES_DEPLOY_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$RUNNER_TEMP/deploy-ssh"
+          printf '%s\n' "$PAGES_DEPLOY_KEY" > "$RUNNER_TEMP/deploy-ssh/key"
+          # GitHub's published host key (https://api.github.com/meta).
+          echo 'github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl' > "$RUNNER_TEMP/deploy-ssh/known_hosts"
+      - name: Publish patachon/ folder
+        env:
+          GIT_SSH_COMMAND: ssh -i ${{ runner.temp }}/deploy-ssh/key -o IdentitiesOnly=yes -o UserKnownHostsFile=${{ runner.temp }}/deploy-ssh/known_hosts -o StrictHostKeyChecking=yes
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --filter=blob:none --sparse --branch master \
+            git@github.com:CedricGuillemet/cedricguillemet.github.io.git pages
+          cd pages
+          git sparse-checkout set patachon
+          git config user.name "patachon-ci"
+          git config user.email "patachon-ci@users.noreply.github.com"
+          rm -rf patachon
+          mkdir patachon
+          cp -R ../site/. patachon/
+          git add -A patachon
+          if git diff --cached --quiet; then
+            echo "patachon/ is already up to date"
+            exit 0
+          fi
+          git commit -q -m "Deploy Patachon ${GITHUB_SHA::12}" -m "From https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}"
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:master; then
+              exit 0
+            fi
+            git pull -q --rebase origin master
+          done
+          exit 1
+      - name: Remove deploy key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/deploy-ssh"

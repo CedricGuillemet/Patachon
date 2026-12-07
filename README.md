@@ -7,7 +7,7 @@
 ![Material graph, node palette, and 3D preview](docs/images/editor-material.png)
 ![Shape and Transform nodes in the editor](docs/images/editor-shape.png)
 
-A Rust/OpenGL procedural material editor for Windows, Linux, and macOS.
+A Rust/OpenGL procedural material editor for Windows, Linux, and macOS, plus a WebGL2 build you can [try in the browser](https://cedricguillemet.github.io/patachon/app/). Online docs: [cedricguillemet.github.io/patachon](https://cedricguillemet.github.io/patachon/).
 
 ## Features
 
@@ -44,9 +44,11 @@ cargo run --release --locked
 
 The Windows executable is `target\release\patachon.exe`. macOS requests OpenGL 4.1 core; **macOS rendering is not verified**.
 
+The browser build (WebGL2, no MCP, scripts, code export or image-file nodes) is described in [docs/web.md](docs/web.md).
+
 ## Builds and releases
 
-CI builds and tests Windows x64, Linux x64, and both Apple Silicon and Intel macOS. Successful builds on `main` publish numbered releases: `0.1.0`, `0.2.0`, and so on. Each new revision increments the middle component; reruns reuse that revision's tag. Archives include the release number. macOS binaries are unsigned and not notarized, and Linux binaries target Ubuntu 22.04 or compatible systems. Publishing requires GitHub Actions to have write access to repository contents.
+CI builds and tests Windows x64, Linux x64, and both Apple Silicon and Intel macOS. Successful builds on `main` publish numbered releases: `0.1.0`, `0.2.0`, and so on. Each new revision increments the middle component; reruns reuse that revision's tag. Archives include the release number. macOS binaries are unsigned and not notarized, and Linux binaries target Ubuntu 22.04 or compatible systems. Publishing requires GitHub Actions to have write access to repository contents. CI also builds the wasm app; on `main` it adds `patachon-web.zip` to the release and deploys the docs plus the app to [cedricguillemet.github.io/patachon](https://cedricguillemet.github.io/patachon/) (see [docs/web.md](docs/web.md)).
 
 ## Use
 
