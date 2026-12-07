@@ -140,8 +140,8 @@ struct DocumentLocation {
 
 impl Editor {
     pub fn new(script_events: winit::event_loop::EventLoopProxy<crate::Event>) -> Self {
-        let (doc, _) = Material::from_json(include_str!("../../../library/granite_01.json"))
-            .expect("Bundled granite_01 example is valid");
+        let (doc, _) = Material::from_json(include_str!("../../../library/granite_00.json"))
+            .expect("Bundled granite_00 example is valid");
         let split = DockLayout::split;
         let windows = [GRAPH, PALETTE, PROPS, PREVIEW, LOG]
             .map(|title| WindowKey::new(title, title).expect("Valid editor window key"));
@@ -205,7 +205,7 @@ impl Editor {
             errors: Vec::new(),
             log: vec![
                 "Ready. Tab or right-click the graph to add a node.".into(),
-                "The granite_01 example is editable. File > New starts a blank material.".into(),
+                "The granite_00 example is editable. File > New starts a blank material.".into(),
             ],
         }
     }

@@ -13,6 +13,18 @@ const LINK: Color = [94, 195, 233, 255];
 const WHITE: Color = [255; 4];
 const ACCENT: Color = [80, 207, 183, 255];
 
+const LAYER_VERTICES: usize = 40_000;
+const LINK_SEGMENTS: usize = 48;
+const LINK_VERTICES: usize = 4 * (LINK_SEGMENTS + 1) + 64;
+
+enum Op {
+    Grid,
+    Rug(usize),
+    Edge(usize),
+    Card(usize),
+    Overlay,
+}
+
 fn rgba(color: Color) -> u32 {
     u32::from_le_bytes(color)
 }
@@ -484,78 +496,142 @@ impl GraphEditor {
                     };
                     self.insert_position = scale(minus(anchor, origin), 1.0 / self.zoom);
                 }
-                let draw = ui.get_window_draw_list();
-                {
-                    let _clip = draw.push_clip_rect(rect.min, rect.max, true);
-                    grid(&draw, &rect, origin, self.zoom);
-                    for &(id, rug, bounds) in &rugs {
-                        if !bounds.overlaps(&rect) {
-                            continue;
-                        }
+                // WebGL renders with 16-bit indices, so a single draw list must stay under
+                // 65,536 vertices. Paint ops are split into overlay layers (child windows that
+                // render after the canvas, in order) using conservative vertex estimates.
+                let mut ops = vec![(Op::Grid, 4_000)];
+                for (i, (_, rug, bounds)) in rugs.iter().enumerate() {
+                    if bounds.overlaps(&rect) {
+                        ops.push((Op::Rug(i), 400 + 4 * rug.markdown.len()));
+                    }
+                }
+                for (i, (dest, a, b)) in edges.iter().enumerate() {
+                    let hidden = matches!(&self.gesture, Gesture::Rewire { input, dragged: true, .. } if input == dest);
+                    let [p0, p1, p2, p3] = curve(*a, *b, self.zoom);
+                    let mut area = Bounds::from_corners(p0, p3);
+                    for p in [p1, p2] {
+                        area = Bounds::from_corners(
+                            [area.min[0].min(p[0]), area.min[1].min(p[1])],
+                            [area.max[0].max(p[0]), area.max[1].max(p[1])],
+                        );
+                    }
+                    if !hidden && area.overlaps(&rect) {
+                        ops.push((Op::Edge(i), LINK_VERTICES));
+                    }
+                }
+                for (i, c) in cards.iter().enumerate() {
+                    if c.rect.overlaps(&rect) {
+                        let text: usize = c.node.title(canvas.definitions).len()
+                            + c.ins.iter().map(|(n, _, _)| n.len()).sum::<usize>()
+                            + c.outs.iter().map(|(n, _)| n.len()).sum::<usize>();
+                        let pins = c.ins.len() + c.outs.len();
+                        ops.push((Op::Card(i), 1_500 + 200 * pins + 4 * text));
+                    }
+                }
+                ops.push((Op::Overlay, 3_000 + 8 * canvas.graph.nodes.len()));
+                let mut layers: Vec<Vec<Op>> = vec![Vec::new()];
+                let mut used = 0;
+                for (op, cost) in ops {
+                    if used + cost > LAYER_VERTICES && !layers.last().is_some_and(Vec::is_empty) {
+                        layers.push(Vec::new());
+                        used = 0;
+                    }
+                    used += cost;
+                    layers.last_mut().unwrap().push(op);
+                }
+                let paint = |draw: &DrawListMut<'_>, op: &Op| match *op {
+                    Op::Grid => grid(draw, &rect, origin, self.zoom),
+                    Op::Rug(i) => {
+                        let (id, rug, bounds) = rugs[i];
                         draw.add_rect(bounds.min, bounds.max, 0xFF302B27u32).rounding(5.0).filled(true).build();
                         let selected = self.selected_rug == Some(id);
                         let shade = if selected { rgba(ACCENT) } else { 0xFF63574Eu32 };
                         draw.add_rect(bounds.min, bounds.max, shade).rounding(5.0).build();
-                        crate::rug::text(ui, &draw, bounds.min, bounds.max, self.zoom, &rug.markdown);
+                        crate::rug::text(ui, draw, bounds.min, bounds.max, self.zoom, &rug.markdown);
                         if canvas.editable && self.zoom > 0.35 {
                             let [x, y] = bounds.max;
                             draw.add_line([x - 13.0, y - 3.0], [x - 3.0, y - 13.0], shade).build();
                             draw.add_line([x - 8.0, y - 3.0], [x - 3.0, y - 8.0], shade).build();
                         }
                     }
-                    for (dest, a, b) in &edges {
-                        if !matches!(&self.gesture, Gesture::Rewire { input, dragged: true, .. } if input == dest) {
-                            link(&draw, *a, *b, self.zoom, drop_link.as_ref() == Some(dest) || self.selected_link.as_ref() == Some(dest));
-                        }
+                    Op::Edge(i) => {
+                        let (dest, a, b) = &edges[i];
+                        link(draw, *a, *b, self.zoom, drop_link.as_ref() == Some(dest) || self.selected_link.as_ref() == Some(dest));
                     }
-                    for c in &cards {
-                        if c.rect.overlaps(&rect) {
-                            draw_card(
-                                &draw,
-                                c,
-                                self.zoom,
-                                &canvas,
-                                self.selected.contains(&c.node.id),
-                                pin.as_ref(),
-                            );
-                        }
+                    Op::Card(i) => {
+                        let c = &cards[i];
+                        draw_card(
+                            draw,
+                            c,
+                            self.zoom,
+                            &canvas,
+                            self.selected.contains(&c.node.id),
+                            pin.as_ref(),
+                        );
                     }
-                    match &self.gesture {
-                        Gesture::Rewire { output, dragged: true, .. } => {
-                            if let Some(&p) = ports.get(output) {
-                                link(&draw, p, mouse, self.zoom, false);
-                            }
-                        }
-                        Gesture::Link { port, output } => {
-                            let p = if *output {
-                                ports.get(port).copied()
-                            } else {
-                                cards.iter().find(|c| c.node.id == port.node).and_then(|c| {
-                                    c.ins
-                                        .iter()
-                                        .find(|(n, _, _)| *n == port.port)
-                                        .map(|(_, p, _)| *p)
-                                })
-                            };
-                            if let Some(p) = p {
-                                if *output {
-                                    link(&draw, p, mouse, self.zoom, false);
-                                } else {
-                                    link(&draw, mouse, p, self.zoom, false);
+                    Op::Overlay => {
+                        match &self.gesture {
+                            Gesture::Rewire { output, dragged: true, .. } => {
+                                if let Some(&p) = ports.get(output) {
+                                    link(draw, p, mouse, self.zoom, false);
                                 }
                             }
+                            Gesture::Link { port, output } => {
+                                let p = if *output {
+                                    ports.get(port).copied()
+                                } else {
+                                    cards.iter().find(|c| c.node.id == port.node).and_then(|c| {
+                                        c.ins
+                                            .iter()
+                                            .find(|(n, _, _)| *n == port.port)
+                                            .map(|(_, p, _)| *p)
+                                    })
+                                };
+                                if let Some(p) = p {
+                                    if *output {
+                                        link(draw, p, mouse, self.zoom, false);
+                                    } else {
+                                        link(draw, mouse, p, self.zoom, false);
+                                    }
+                                }
+                            }
+                            Gesture::Select { start, .. } => {
+                                let area = Bounds::from_corners(*start, mouse);
+                                draw.add_rect(area.min, area.max, rgba([80, 207, 183, 48]))
+                                    .filled(true)
+                                    .build();
+                                draw.add_rect(area.min, area.max, rgba(ACCENT)).build();
+                            }
+                            _ => {}
                         }
-                        Gesture::Select { start, .. } => {
-                            let area = Bounds::from_corners(*start, mouse);
-                            draw.add_rect(area.min, area.max, rgba([80, 207, 183, 48]))
-                                .filled(true)
-                                .build();
-                            draw.add_rect(area.min, area.max, rgba(ACCENT)).build();
+                        if let Some(map) = &map {
+                            map.draw(draw, &canvas, self.pan, self.zoom, avail);
                         }
-                        _ => {}
                     }
-                    if let Some(map) = map {
-                        map.draw(&draw, &canvas, self.pan, self.zoom, avail);
+                };
+                for (n, layer) in layers.iter().enumerate() {
+                    let run = || {
+                        let draw = ui.get_window_draw_list();
+                        let _clip = draw.push_clip_rect(rect.min, rect.max, true);
+                        for op in layer {
+                            paint(&draw, op);
+                        }
+                    };
+                    if n == 0 {
+                        run();
+                    } else {
+                        ui.set_cursor_screen_pos(rect.min);
+                        ui.child_window(format!("##layer{n}"))
+                            .size(avail)
+                            .flags(
+                                WindowFlags::NO_INPUTS
+                                    | WindowFlags::NO_BACKGROUND
+                                    | WindowFlags::NO_DECORATION
+                                    | WindowFlags::NO_NAV
+                                    | WindowFlags::NO_SAVED_SETTINGS
+                                    | WindowFlags::NO_SCROLL_WITH_MOUSE,
+                            )
+                            .build(ui, run);
                     }
                 }
             });
@@ -654,22 +730,21 @@ fn draw_card(
     }
     let x = PREVIEW_INSET;
     let size = PREVIEW_SIZE;
+    draw.add_rect(
+        off(x, PREVIEW_TOP),
+        off(x + size, PREVIEW_TOP + size),
+        rgba([46, 55, 67, 255]),
+    )
+    .filled(true)
+    .build();
+    let unit = size / 8.0;
     for row in 0..8 {
-        for col in 0..8 {
-            let unit = size / 8.0;
+        for col in ((row + 1) % 2..8).step_by(2) {
             let x = x + col as f32 * unit;
             let y = PREVIEW_TOP + row as f32 * unit;
-            draw.add_rect(
-                off(x, y),
-                off(x + unit, y + unit),
-                rgba(if (row + col) % 2 == 0 {
-                    [46, 55, 67, 255]
-                } else {
-                    [68, 79, 91, 255]
-                }),
-            )
-            .filled(true)
-            .build();
+            draw.add_rect(off(x, y), off(x + unit, y + unit), rgba([68, 79, 91, 255]))
+                .filled(true)
+                .build();
         }
     }
     if let Some(&tex) = canvas.previews.get(&c.node.id) {
@@ -749,8 +824,14 @@ fn link(draw: &DrawListMut<'_>, a: Point, b: Point, z: f32, highlighted: bool) {
     } else {
         (LINK, (2.3 * z).max(1.0))
     };
+    let length = [a, c, d, b].windows(2).map(|w| {
+        let v = minus(w[1], w[0]);
+        (v[0] * v[0] + v[1] * v[1]).sqrt()
+    }).sum::<f32>();
+    let segments = ((length / 10.0) as usize).clamp(8, LINK_SEGMENTS);
     draw.add_bezier_curve(a, c, d, b, rgba(color))
         .thickness(width)
+        .num_segments(std::num::NonZeroUsize::new(segments).unwrap())
         .build();
 }
 
