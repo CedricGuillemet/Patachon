@@ -1,5 +1,6 @@
 [workspace]
 members = ["crates/core", "crates/render", "crates/graph", "crates/app", "crates/api"]
+exclude = ["third_party"]
 default-members = ["crates/app"]
 resolver = "3"
 
@@ -17,3 +18,7 @@ glow = "0.18"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "tga", "gif", "tiff", "webp"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
+
+# glow 0.18.0 with a WebGL fix: empty bindings must read back as None (see docs/web.md).
+[patch.crates-io]
+glow = { path = "third_party/glow" }

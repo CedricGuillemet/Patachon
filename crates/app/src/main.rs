@@ -1,38 +1,43 @@
+// MCP requests are never constructed in the web build, which has no server.
+#![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod editor;
 mod generation;
+#[cfg(not(target_arch = "wasm32"))]
+mod mcp;
+#[cfg(target_arch = "wasm32")]
+#[path = "mcp_web.rs"]
 mod mcp;
 mod options;
+mod protocol;
 mod script;
+mod surface;
+#[cfg(target_arch = "wasm32")]
+mod web;
+
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static ALLOCATOR: dear_imgui_rs::sys::WasmProviderAllocator =
+    dear_imgui_rs::sys::WasmProviderAllocator;
 
 use dear_imgui_glow::{ExternalTextureId, GlowRenderer};
 use dear_imgui_rs::{ConfigFlags, Context};
 use dear_imgui_winit::{HiDpiMode, WinitPlatform};
 use glow::HasContext;
-use glutin::{
-    config::ConfigTemplateBuilder,
-    context::{
-        ContextApi, ContextAttributesBuilder, GlProfile, NotCurrentGlContext,
-        PossiblyCurrentContext, Version,
-    },
-    display::{GetGlDisplay, GlDisplay},
-    surface::{GlSurface, Surface, SurfaceAttributesBuilder, SwapInterval, WindowSurface},
-};
 use image::ImageEncoder;
 use patachon_core::options::Options;
 use patachon_render::{Pipeline, Preview};
-use raw_window_handle::HasWindowHandle;
 use std::{
     collections::{BTreeMap, BTreeSet},
     error::Error,
     num::{NonZeroU16, NonZeroU32},
     sync::Arc,
-    time::Instant,
 };
+use surface::GlSurface;
+use web_time::Instant;
 use winit::{
     application::ApplicationHandler,
-    dpi::LogicalSize,
     event::WindowEvent,
     event_loop::{ActiveEventLoop, EventLoop, EventLoopProxy},
     window::{Window, WindowId},
@@ -53,6 +58,9 @@ enum Event {
     McpRequest(mcp::Request),
     McpStatus(u64, mcp::Status),
     McpLog(String),
+    /// Wakes the loop after browser callbacks such as file reads.
+    #[cfg(target_arch = "wasm32")]
+    Wake,
 }
 
 struct McpControl {
@@ -148,11 +156,10 @@ struct Desktop {
     renderer: GlowRenderer,
     platform: WinitPlatform,
     imgui: Context,
-    gl_context: PossiblyCurrentContext,
-    surface: Surface<WindowSurface>,
+    surface: GlSurface,
     window: Arc<Window>,
     editor: editor::Editor,
-    texture_ids: BTreeMap<glow::NativeTexture, ExternalTextureId>,
+    texture_ids: BTreeMap<glow::Texture, ExternalTextureId>,
     thumbnails: BTreeMap<&'static str, dear_imgui_rs::TextureId>,
     last_preview: Option<Preview>,
     generation: generation::Generation,
@@ -172,60 +179,17 @@ impl Desktop {
         mcp_port: NonZeroU16,
     ) -> Result<Self> {
         let mut editor = editor::Editor::new(events.clone());
-        let options_path = match Options::path() {
-            Ok(path) => {
-                match Options::load(&path) {
-                    Ok(value) => editor.options = options::Options(value),
-                    Err(error) => {
-                        editor.message(format!("Could not load {}: {error}", path.display()))
-                    }
-                }
-                Some(path)
-            }
-            Err(error) => {
-                editor.message(format!("Could not locate options.json: {error}"));
-                None
-            }
+        let options_path = if cfg!(target_arch = "wasm32") {
+            // Browsers have no options.json; the web build starts from the defaults.
+            editor.options.mcp_enabled = false;
+            None
+        } else {
+            Self::options_path(&mut editor)
         };
+
         let applied_options = editor.options.clone();
         let title = editor.title();
-        let attrs = Window::default_attributes()
-            .with_title(&title)
-            .with_inner_size(LogicalSize::new(1440, 900));
-        let (window, config) = glutin_winit::DisplayBuilder::new()
-            .with_window_attributes(Some(attrs))
-            .build(loop_, ConfigTemplateBuilder::new(), |mut configs| {
-                configs.next().expect("No OpenGL pixel format")
-            })?;
-        let window = Arc::new(window.ok_or("No desktop window created")?);
-        let handle = window.window_handle()?.as_raw();
-        let version = if cfg!(target_os = "macos") {
-            Version::new(4, 1)
-        } else {
-            Version::new(3, 3)
-        };
-        let attrs = ContextAttributesBuilder::new()
-            .with_profile(GlProfile::Core)
-            .with_context_api(ContextApi::OpenGl(Some(version)))
-            .build(Some(handle));
-        let display = config.display();
-        // CGL selects Apple's forward-compatible core profile through the requested version.
-        let gl_context = unsafe { display.create_context(&config, &attrs)? };
-        let size = window.inner_size();
-        let nonzero = |n: u32| NonZeroU32::new(n.max(1)).unwrap();
-        let attrs = SurfaceAttributesBuilder::<WindowSurface>::new().build(
-            handle,
-            nonzero(size.width),
-            nonzero(size.height),
-        );
-        let surface = unsafe { display.create_window_surface(&config, &attrs)? };
-        let gl_context = gl_context.make_current(&surface)?;
-        if let Err(e) = surface.set_swap_interval(&gl_context, SwapInterval::Wait(nonzero(1))) {
-            eprintln!("Could not enable VSync: {e}");
-        }
-        let gl = unsafe {
-            glow::Context::from_loader_function_cstr(|s| display.get_proc_address(s).cast())
-        };
+        let (window, gl, surface) = GlSurface::create(loop_, &title)?;
         let mut imgui = Context::create();
         let fonts = unsafe {
             [
@@ -286,7 +250,6 @@ impl Desktop {
             renderer,
             platform,
             imgui,
-            gl_context,
             surface,
             window,
             editor,
@@ -302,6 +265,24 @@ impl Desktop {
             generation_dirty: patachon_core::DirtyTracker::default(),
             generation_output: None,
         })
+    }
+
+    fn options_path(editor: &mut editor::Editor) -> Option<std::path::PathBuf> {
+        match Options::path() {
+            Ok(path) => {
+                match Options::load(&path) {
+                    Ok(value) => editor.options = options::Options(value),
+                    Err(error) => {
+                        editor.message(format!("Could not load {}: {error}", path.display()))
+                    }
+                }
+                Some(path)
+            }
+            Err(error) => {
+                editor.message(format!("Could not locate options.json: {error}"));
+                None
+            }
+        }
     }
 
     fn mcp_request(&mut self, request: mcp::Request) {
@@ -532,7 +513,7 @@ impl Desktop {
         self.platform.prepare_render(ui, &self.window)?;
         let frame = self.imgui.render(self.renderer.renderer_consumer()?);
         self.renderer.render(frame)?;
-        self.surface.swap_buffers(&self.gl_context)?;
+        self.surface.swap_buffers()?;
         if let Some((paths, dir)) = export {
             let _ = self.export_code(paths, dir, 1024);
         }
@@ -616,6 +597,13 @@ struct App {
 }
 
 impl ApplicationHandler<Event> for App {
+    #[cfg(target_arch = "wasm32")]
+    fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(error) = &self.error {
+            web::fatal(error);
+        }
+    }
+
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
         if let Some(desktop) = &mut self.desktop {
             let size = desktop.window.inner_size();
@@ -668,6 +656,8 @@ impl ApplicationHandler<Event> for App {
                     desktop.mcp.status(generation, status, &mut desktop.editor)
                 }
                 Event::McpLog(message) => desktop.editor.message(message),
+                #[cfg(target_arch = "wasm32")]
+                Event::Wake => {}
             }
             if !self.occluded {
                 desktop.window.request_redraw();
@@ -693,7 +683,7 @@ impl ApplicationHandler<Event> for App {
                 if let (Some(w), Some(h)) =
                     (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
                 {
-                    app.surface.resize(&app.gl_context, w, h);
+                    app.surface.resize(w, h);
                 }
             }
             WindowEvent::Occluded(occluded) => self.occluded = occluded,
@@ -732,17 +722,21 @@ impl ApplicationHandler<Event> for App {
     }
 }
 
-fn run() -> Result<()> {
-    let mcp_port = mcp::port()?;
-    let events = EventLoop::<Event>::with_user_event().build()?;
-    let mut app = App {
+fn app(events: &EventLoop<Event>) -> Result<App> {
+    Ok(App {
         events: events.create_proxy(),
-        mcp_port,
+        mcp_port: mcp::port()?,
         desktop: None,
         error: None,
         settle_frames: 0,
         occluded: false,
-    };
+    })
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn run() -> Result<()> {
+    let events = EventLoop::<Event>::with_user_event().build()?;
+    let mut app = app(&events)?;
     events.run_app(&mut app)?;
     if let Some(error) = app.error {
         return Err(error.into());
@@ -751,6 +745,7 @@ fn run() -> Result<()> {
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() -> std::process::ExitCode {
     if let Err(error) = run() {
         eprintln!("Patachon: {error}");
@@ -764,5 +759,26 @@ fn main() -> std::process::ExitCode {
         std::process::ExitCode::FAILURE
     } else {
         std::process::ExitCode::SUCCESS
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    use winit::platform::web::EventLoopExtWebSys;
+
+    console_error_panic_hook::set_once();
+    let started = EventLoop::<Event>::with_user_event()
+        .build()
+        .map_err(Box::<dyn Error>::from)
+        .and_then(|events| Ok((app(&events)?, events)));
+    match started {
+        Ok((app, events)) => {
+            let proxy = events.create_proxy();
+            web::set_waker(move || {
+                let _ = proxy.send_event(Event::Wake);
+            });
+            events.spawn_app(app)
+        }
+        Err(error) => web::fatal(&error.to_string()),
     }
 }

@@ -12,16 +12,44 @@ dear-imgui-rs.workspace = true
 dear-imgui-glow = "0.23"
 dear-imgui-winit = "0.23"
 glow.workspace = true
+winit = "0.30.13"
+serde_json.workspace = true
+image.workspace = true
+tokio = { version = "1", features = ["sync"] }
+tokio-util = "0.7"
+web-time = "1"
+serde.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+base64 = "0.22"
 glutin = "0.32"
 glutin-winit = "0.5"
-winit = "0.30.13"
 rfd = "0.17"
 raw-window-handle = "0.6"
-serde_json.workspace = true
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
-base64 = "0.22"
-image.workspace = true
 rmcp = { version = "3.12", default-features = false, features = ["server", "transport-streamable-http-server"] }
 tokio = { version = "1", features = ["rt", "net", "sync", "time", "macros"] }
-tokio-util = "0.7"
-serde.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+dear-imgui-rs = { workspace = true, features = ["wasm", "wasm-font-atlas-experimental"] }
+dear-imgui-glow = { version = "0.23", features = ["wasm"] }
+console_error_panic_hook = "0.1"
+js-sys = "0.3"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = { version = "0.3", features = [
+    "Blob",
+    "BlobPropertyBag",
+    "console",
+    "Document",
+    "Element",
+    "Event",
+    "File",
+    "FileList",
+    "HtmlAnchorElement",
+    "HtmlCanvasElement",
+    "HtmlInputElement",
+    "Url",
+    "WebGl2RenderingContext",
+    "Window",
+] }

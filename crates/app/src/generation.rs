@@ -1,4 +1,11 @@
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
+
+/// Largest refined texture size. Browsers lose the WebGL context on large graphs at 4K.
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_SIZE: u32 = 4096;
+#[cfg(target_arch = "wasm32")]
+const MAX_SIZE: u32 = 2048;
 
 pub struct Generation {
     size: u32,
@@ -41,7 +48,7 @@ impl Generation {
     pub fn rendered(&mut self, now: Instant, has_graph: bool) {
         if !has_graph {
             self.deadline = None;
-        } else if self.size < 4096 && self.deadline.is_none() {
+        } else if self.size < MAX_SIZE && self.deadline.is_none() {
             self.deadline = Some(now + Duration::from_secs(1));
         }
     }

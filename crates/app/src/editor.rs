@@ -363,6 +363,7 @@ impl Editor {
         self.export_request.take()
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn export_code(&mut self) {
         let directory = self.document_directory().to_path_buf();
         let Some(paths) = rfd::FileDialog::new()
@@ -583,6 +584,7 @@ impl Editor {
         self.view().frame_requested = true;
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn open(&mut self) {
         let Some(path) = rfd::FileDialog::new()
             .add_filter("Patachon material", &["json"])
@@ -590,9 +592,29 @@ impl Editor {
         else {
             return;
         };
-        let result = fs::read_to_string(&path)
-            .map_err(|e| e.to_string())
-            .and_then(|json| Material::from_json(&json));
+        let json = fs::read_to_string(&path).map_err(|e| e.to_string());
+        self.open_loaded(path, json);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn open(&mut self) {
+        crate::web::pick_file(crate::web::Pick::Open, ".json,application/json");
+    }
+
+    /// Routes files picked in the browser once they have been read.
+    #[cfg(target_arch = "wasm32")]
+    fn poll_picked(&mut self) {
+        while let Some(picked) = crate::web::take_picked() {
+            let path = PathBuf::from(picked.name);
+            match picked.purpose {
+                crate::web::Pick::Open => self.open_loaded(path, picked.contents),
+                crate::web::Pick::Import => self.import_loaded(path, picked.contents),
+            }
+        }
+    }
+
+    fn open_loaded(&mut self, path: PathBuf, json: Result<String, String>) {
+        let result = json.and_then(|json| Material::from_json(&json));
         match result {
             Ok((doc, warnings)) => {
                 self.message(format!("Opened {}", path.display()));
@@ -607,6 +629,9 @@ impl Editor {
 
     fn save(&mut self, save_as: bool) {
         let path = self.file.clone().filter(|_| !save_as).or_else(|| {
+            #[cfg(target_arch = "wasm32")]
+            return Some(PathBuf::from("material.json"));
+            #[cfg(not(target_arch = "wasm32"))]
             rfd::FileDialog::new()
                 .add_filter("Patachon material", &["json"])
                 .set_file_name("material.json")
@@ -627,8 +652,16 @@ impl Editor {
 
     fn save_path(&mut self, path: PathBuf) -> Result<(), String> {
         let json = self.doc.to_json().map_err(|error| error.to_string())?;
+        #[cfg(not(target_arch = "wasm32"))]
         fs::write(&path, json)
             .map_err(|error| format!("Could not save {}: {error}", path.display()))?;
+        #[cfg(target_arch = "wasm32")]
+        crate::web::download(
+            &path
+                .file_name()
+                .map_or("material.json".into(), |n| n.to_string_lossy()),
+            &json,
+        )?;
         if self.file.as_ref() != Some(&path) {
             self.changed = true;
         }
@@ -638,6 +671,7 @@ impl Editor {
         Ok(())
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     fn import_published(&mut self) {
         let Some(path) = rfd::FileDialog::new()
             .add_filter("Patachon material", &["json"])
@@ -645,9 +679,17 @@ impl Editor {
         else {
             return;
         };
-        let result = fs::read_to_string(&path)
-            .map_err(|e| e.to_string())
-            .and_then(|json| Material::from_json(&json));
+        let json = fs::read_to_string(&path).map_err(|e| e.to_string());
+        self.import_loaded(path, json);
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn import_published(&mut self) {
+        crate::web::pick_file(crate::web::Pick::Import, ".json,application/json");
+    }
+
+    fn import_loaded(&mut self, path: PathBuf, json: Result<String, String>) {
+        let result = json.and_then(|json| Material::from_json(&json));
         match result {
             Ok((source, warnings)) => {
                 for warning in warnings {
@@ -698,6 +740,8 @@ impl Editor {
         thumbnails: &BTreeMap<&'static str, TextureId>,
         mcp: &crate::McpControl,
     ) -> Result<(), String> {
+        #[cfg(target_arch = "wasm32")]
+        self.poll_picked();
         let mut open_options = false;
         ui.main_menu_bar(|| {
             ui.menu("File", || {
@@ -717,7 +761,7 @@ impl Editor {
                 if ui.menu_item("Import Published Nodes...") {
                     self.import_published();
                 }
-                if ui.menu_item("Exit") {
+                if !cfg!(target_arch = "wasm32") && ui.menu_item("Exit") {
                     self.request_close();
                 }
             });
@@ -741,9 +785,12 @@ impl Editor {
                         self.request_publish = true;
                     }
                 });
-                ui.separator();
-                if ui.menu_item("Export code...") {
-                    self.export_code();
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    ui.separator();
+                    if ui.menu_item("Export code...") {
+                        self.export_code();
+                    }
                 }
             });
             ui.menu("Window", || {
@@ -911,13 +958,16 @@ impl Editor {
                         .build(&mut self.options.preview_3d.height_scale);
                     crate::options::draw_light(&mut self.options.preview_3d.light, ui);
                 });
-                ui.same_line();
-                if toolbar(ui, "\u{f07c}", "Load glTF...", false)
-                    && let Some(path) = rfd::FileDialog::new()
-                        .add_filter("glTF 2.0", &["gltf", "glb"])
-                        .pick_file()
+                #[cfg(not(target_arch = "wasm32"))]
                 {
-                    self.import_mesh = Some(path);
+                    ui.same_line();
+                    if toolbar(ui, "\u{f07c}", "Load glTF...", false)
+                        && let Some(path) = rfd::FileDialog::new()
+                            .add_filter("glTF 2.0", &["gltf", "glb"])
+                            .pick_file()
+                    {
+                        self.import_mesh = Some(path);
+                    }
                 }
                 let [w, h] = ui.content_region_avail();
                 if w > 1.0 && h > 1.0 {
@@ -2032,6 +2082,7 @@ impl Editor {
         if ui.is_item_deactivated() {
             self.history.commit(&self.doc);
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if matches!(node.kind.as_str(), "file" | "hald_clut")
             && key == "path"
             && ui.small_button("Browse...")

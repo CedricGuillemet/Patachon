@@ -13,3 +13,6 @@ image.workspace = true
 
 [build-dependencies]
 cc = "1"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gltf = { version = "1.4", default-features = false, features = ["utils"] }

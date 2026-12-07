@@ -1,5 +1,8 @@
 use glam::{Mat3, Mat4, Vec2, Vec3};
-use glow::{HasContext, NativeFramebuffer, NativeProgram, NativeTexture};
+use glow::{
+    Framebuffer as NativeFramebuffer, HasContext, Program as NativeProgram,
+    Texture as NativeTexture,
+};
 use patachon_core::{
     Address, DirtyTracker, Evaluation, Field, MATERIAL_MAPS, Pass, QUAD_CORNERS, layer_port,
     layer_slots, spec,
@@ -91,8 +94,8 @@ impl Drop for Texture {
 
 struct MeshBuffer {
     gl: Rc<glow::Context>,
-    vao: glow::NativeVertexArray,
-    vbo: glow::NativeBuffer,
+    vao: glow::VertexArray,
+    vbo: glow::Buffer,
     count: i32,
 }
 impl Drop for MeshBuffer {
@@ -130,7 +133,7 @@ impl Drop for Framebuffer {
 
 struct Depth {
     gl: Rc<glow::Context>,
-    name: glow::NativeRenderbuffer,
+    name: glow::Renderbuffer,
 }
 impl Drop for Depth {
     fn drop(&mut self) {
@@ -806,10 +809,7 @@ impl Pipeline {
         if let Some(d) = self.diagnostics.iter().find(|d| d.blocked) {
             return Err(format!("Node {:?}: {}", d.node, d.message));
         }
-        let output = plan
-            .output
-            .clone()
-            .ok_or("The graph has no output node")?;
+        let output = plan.output.clone().ok_or("The graph has no output node")?;
         if self.spectrum_size != self.size
             && plan.passes.iter().any(|p| p.kind == "normal_to_height")
         {
@@ -3661,7 +3661,8 @@ impl Pipeline {
                         &[self.scratch[index].name],
                         false,
                     )?;
-                    if step % 8 == 0 {
+                    // WebGL2 query results only become available on a later browser task.
+                    if step % 8 == 0 && !cfg!(target_arch = "wasm32") {
                         gl.begin_query(glow::ANY_SAMPLES_PASSED, query);
                         let probe = self.draw_node(
                             dest,
@@ -3688,6 +3689,17 @@ impl Pipeline {
                     }
                     index = next;
                 }
+                if cfg!(target_arch = "wasm32") {
+                    return self.draw_node(
+                        dest,
+                        52,
+                        3,
+                        zero,
+                        zero,
+                        &[self.scratch[index].name],
+                        false,
+                    );
+                }
                 Err("Flood Fill could not converge within 256 GPU passes; simplify the mask".into())
             })();
             gl.delete_query(query);
@@ -3713,9 +3725,15 @@ impl Pipeline {
             gl.bind_texture(glow::TEXTURE_2D, Some(labels));
             gl.enable(glow::BLEND);
             gl.blend_equation(glow::MIN);
-            gl.enable(glow::PROGRAM_POINT_SIZE);
+            // WebGL2 always honours gl_PointSize and rejects this capability.
+            let point_size = !cfg!(target_arch = "wasm32");
+            if point_size {
+                gl.enable(glow::PROGRAM_POINT_SIZE);
+            }
             gl.draw_arrays(glow::POINTS, 0, self.size * self.size);
-            gl.disable(glow::PROGRAM_POINT_SIZE);
+            if point_size {
+                gl.disable(glow::PROGRAM_POINT_SIZE);
+            }
             gl.disable(glow::BLEND);
             gl.blend_equation(glow::FUNC_ADD);
             gl.use_program(Some(self.node_shader.name));
@@ -4318,7 +4336,19 @@ unsafe fn rectangular_texture(
     pixel: Option<&[u8]>,
     format: u32,
 ) -> Result<Texture, String> {
-    let pixel_type = if pixel.is_some() {
+    // GLSL ES only accepts byte data for RGBA8 and float data for float formats.
+    if cfg!(target_arch = "wasm32") && format != glow::RGBA8 {
+        if let Some(pixel) = pixel {
+            let floats: Vec<u8> = pixel
+                .iter()
+                .flat_map(|&b| (f32::from(b) / 255.0).to_ne_bytes())
+                .collect();
+            return unsafe {
+                upload_texture(gl, width, height, Some(&floats), format, glow::FLOAT)
+            };
+        }
+    }
+    let pixel_type = if pixel.is_some() || format == glow::RGBA8 {
         glow::UNSIGNED_BYTE
     } else {
         glow::FLOAT
@@ -4366,6 +4396,18 @@ unsafe fn upload_texture(
     }
 }
 
+/// Converts desktop GLSL 3.30 core sources to the WebGL2 GLSL ES 3.00 dialect.
+#[cfg(target_arch = "wasm32")]
+fn web_shader(source: &str) -> String {
+    // Sources may have CRLF line endings; the body keeps its own first line break.
+    const HEAD: &str =
+        "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;";
+    match source.strip_prefix("#version 330 core") {
+        Some(body) => format!("{HEAD}{body}"),
+        None => source.to_owned(),
+    }
+}
+
 unsafe fn program(gl: &Rc<glow::Context>, vertex: &str, fragment: &str) -> Result<Program, String> {
     unsafe {
         let p = Program {
@@ -4377,6 +4419,8 @@ unsafe fn program(gl: &Rc<glow::Context>, vertex: &str, fragment: &str) -> Resul
             (glow::FRAGMENT_SHADER, fragment),
         ] {
             let s = gl.create_shader(ty)?;
+            #[cfg(target_arch = "wasm32")]
+            let src = &web_shader(src);
             gl.shader_source(s, src);
             gl.compile_shader(s);
             if !gl.get_shader_compile_status(s) {

@@ -1,7 +1,8 @@
 use glam::Vec3;
+use std::path::Path;
+#[cfg(not(target_arch = "wasm32"))]
 use std::{
     ffi::{CString, c_char, c_int, c_void},
-    path::Path,
     ptr,
 };
 
@@ -9,6 +10,7 @@ type Vertex = [f32; 8];
 pub(crate) const GROUND: f32 = -1.05;
 const SUZANNE: &[u8] = include_bytes!("../assets/Suzanne.glb");
 
+#[cfg(not(target_arch = "wasm32"))]
 unsafe extern "C" {
     fn pata_import_gltf(
         path: *const c_char,
@@ -19,6 +21,7 @@ unsafe extern "C" {
     ) -> c_int;
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 unsafe extern "C" fn triangle(context: *mut c_void, vertices: *const f32) -> c_int {
     let output = unsafe { &mut *context.cast::<Vec<Vertex>>() };
     if output.len() >= 6_000_000 || output.try_reserve(3).is_err() {
@@ -28,7 +31,8 @@ unsafe extern "C" fn triangle(context: *mut c_void, vertices: *const f32) -> c_i
     1
 }
 
-pub(crate) fn import(path: Option<&Path>) -> Result<(Vec<Vertex>, Vec3), String> {
+#[cfg(not(target_arch = "wasm32"))]
+fn triangles(path: Option<&Path>) -> Result<Vec<Vertex>, String> {
     let file = path
         .map(|path| CString::new(path.as_os_str().as_encoded_bytes()))
         .transpose()
@@ -62,6 +66,73 @@ pub(crate) fn import(path: Option<&Path>) -> Result<(Vec<Vertex>, Vec3), String>
         };
         return Err(format!("glTF import: {reason}"));
     }
+    Ok(vertices)
+}
+
+/// Reads triangles from an embedded GLB without the C importer, which needs libc.
+#[cfg(target_arch = "wasm32")]
+fn triangles(path: Option<&Path>) -> Result<Vec<Vertex>, String> {
+    use glam::{Mat3, Mat4};
+    if path.is_some() {
+        return Err("glTF import from files is not available in the web build".into());
+    }
+    let gltf = gltf::Gltf::from_slice(SUZANNE).map_err(|e| format!("glTF import: {e}"))?;
+    let blob = gltf
+        .blob
+        .as_deref()
+        .ok_or("glTF import: missing binary chunk")?;
+    let scene = gltf
+        .default_scene()
+        .or_else(|| gltf.scenes().next())
+        .ok_or("glTF import: no scene")?;
+    let mut vertices = Vec::new();
+    let mut stack: Vec<_> = scene.nodes().map(|n| (n, Mat4::IDENTITY)).collect();
+    while let Some((node, parent)) = stack.pop() {
+        let world = parent * Mat4::from_cols_array_2d(&node.transform().matrix());
+        stack.extend(node.children().map(|child| (child, world)));
+        let Some(mesh) = node.mesh() else { continue };
+        let normal_matrix = Mat3::from_mat4(world).inverse().transpose();
+        let flip = world.determinant() < 0.0;
+        for primitive in mesh.primitives() {
+            if primitive.mode() != gltf::mesh::Mode::Triangles {
+                continue;
+            }
+            let reader = primitive.reader(|_| Some(blob));
+            let positions: Vec<_> = reader
+                .read_positions()
+                .ok_or("glTF import: missing positions")?
+                .collect();
+            let uvs: Option<Vec<_>> = reader.read_tex_coords(0).map(|t| t.into_f32().collect());
+            let normals: Option<Vec<_>> = reader.read_normals().map(Iterator::collect);
+            let indices: Vec<u32> = match reader.read_indices() {
+                Some(indices) => indices.into_u32().collect(),
+                None => (0..positions.len() as u32).collect(),
+            };
+            for face in indices.chunks_exact(3) {
+                let order = if flip { [0, 2, 1] } else { [0, 1, 2] };
+                for k in order {
+                    let i = face[k] as usize;
+                    let p = world.transform_point3(Vec3::from(
+                        *positions.get(i).ok_or("glTF import: index out of range")?,
+                    ));
+                    let uv = uvs
+                        .as_ref()
+                        .and_then(|uv| uv.get(i))
+                        .map_or([-f32::MAX; 2], |uv| [uv[0], 1.0 - uv[1]]);
+                    let n = normals
+                        .as_ref()
+                        .and_then(|n| n.get(i))
+                        .map_or(Vec3::ZERO, |n| normal_matrix * Vec3::from(*n));
+                    vertices.push([p.x, p.y, p.z, uv[0], uv[1], n.x, n.y, n.z]);
+                }
+            }
+        }
+    }
+    Ok(vertices)
+}
+
+pub(crate) fn import(path: Option<&Path>) -> Result<(Vec<Vertex>, Vec3), String> {
+    let mut vertices = triangles(path)?;
     if vertices.is_empty() || vertices.iter().flatten().any(|value| !value.is_finite()) {
         return Err("glTF import: no finite triangle geometry in the scene".into());
     }

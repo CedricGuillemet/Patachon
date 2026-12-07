@@ -1,5 +1,5 @@
 use base64::{Engine, engine::general_purpose::STANDARD};
-use patachon_core::{Field, Id, NODES, Params, Port, Revision, live_edit::LiveEdit};
+use patachon_core::{Id, Params, Port, Revision, live_edit::LiveEdit};
 use rmcp::{
     ErrorData, RoleServer, ServerHandler,
     model::{
@@ -13,56 +13,14 @@ use rmcp::{
     },
 };
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
 use std::{num::NonZeroU16, path::PathBuf, sync::Arc, time::Duration};
 use tokio::sync::{Semaphore, oneshot};
 use tokio_util::sync::CancellationToken;
 use winit::event_loop::EventLoopProxy;
 
 use crate::Event;
-
-pub enum Command {
-    ListNodeTypes,
-    GetGraph,
-    GetAppOptions,
-    SetAppOptions(Value),
-    Edit(LiveEdit),
-    New,
-    Save(PathBuf),
-    Load(PathBuf),
-    Undo {
-        redo: bool,
-    },
-    Render {
-        node: Option<Id>,
-        size: u32,
-        view: bool,
-    },
-    ExportCode {
-        paths: Vec<PathBuf>,
-        output_dir: PathBuf,
-        size: u32,
-    },
-}
-
-pub enum Reply {
-    Json(Value),
-    Image(Vec<u8>),
-}
-
-pub struct Request {
-    pub name: String,
-    pub command: Command,
-    pub reply: oneshot::Sender<Result<Reply, String>>,
-    pub shutdown: CancellationToken,
-}
-
-pub enum Status {
-    Listening,
-    ClientConnected,
-    Stopped,
-    Failed(String),
-}
+pub use crate::protocol::*;
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -197,7 +155,9 @@ struct ExportArgs {
         description = "Material JSON files to export, e.g. library/Hiversaire_07.json; relative paths resolve from the editor's working directory"
     )]
     paths: Vec<PathBuf>,
-    #[schemars(description = "Directory receiving patachon.c/.h and patachon_data.h; default tests/export")]
+    #[schemars(
+        description = "Directory receiving patachon.c/.h and patachon_data.h; default tests/export"
+    )]
     output_dir: Option<PathBuf>,
     #[schemars(description = "Texture size: 256, 1024, 2048 or 4096; default 1024")]
     size: Option<u32>,
@@ -395,46 +355,14 @@ fn tools() -> Vec<ToolEntry> {
                 }
                 Ok(Command::ExportCode {
                     paths: a.paths,
-                    output_dir: a.output_dir.unwrap_or_else(|| PathBuf::from("tests/export")),
+                    output_dir: a
+                        .output_dir
+                        .unwrap_or_else(|| PathBuf::from("tests/export")),
                     size: a.size.unwrap_or(1024),
                 })
             }
         ),
     ]
-}
-
-pub fn node_types() -> Value {
-    json!({"node_types": NODES.iter().map(|node| {
-        let mut params = serde_json::Map::new();
-        for &(key, title, field) in node.fields {
-            let mut schema = match field {
-                Field::Number(_, min, max) => json!({"type":"number", "minimum":min, "maximum":max}),
-                Field::Choice(_, values) => json!({"type":"string", "enum":values}),
-                Field::Color(_) => vector(4, 0),
-                Field::Color3(_) => vector(3, 0),
-                Field::Vector3(_) => vector(3, -1),
-                Field::Text(_) => json!({"type":"string"}),
-                Field::Boolean(_) => json!({"type":"boolean"}),
-            };
-            schema["default"] = field.default_value();
-            schema["title"] = json!(title);
-            schema["description"] = json!(node.parameter_help(key));
-            params.insert(key.into(), schema);
-        }
-        let mut inputs = json!(node.inputs);
-        if node.kind == "layers" {
-            inputs = json!(["layer_1"]);
-            params.insert("opacity_N".into(), json!({"type":"number", "minimum":0, "maximum":1, "default":1, "description":"Replace N with an available layer number, e.g. opacity_1."}));
-        }
-        json!({"type":node.kind, "title":node.title, "category":node.category, "description":node.help(),
-            "inputs":inputs, "outputs":node.outputs(), "params":params,
-            "input_rule":(node.kind == "layers").then_some("Connect layer_1 first. The spare input is always one more than the highest connected layer number.")})
-    }).collect::<Vec<_>>()})
-}
-
-fn vector(length: u8, min: i8) -> Value {
-    json!({"type":"array", "minItems":length, "maxItems":length,
-        "items":{"type":"number", "minimum":min, "maximum":1}})
 }
 
 #[derive(Clone)]
@@ -614,10 +542,6 @@ async fn serve(server: Server, port: NonZeroU16, drain: CancellationToken) -> st
     }
 }
 
-pub fn url(port: NonZeroU16) -> String {
-    format!("http://127.0.0.1:{port}/mcp")
-}
-
 pub fn port() -> Result<NonZeroU16, String> {
     let mut args = std::env::args_os().skip(1);
     let mut port = None;
@@ -641,6 +565,7 @@ pub fn port() -> Result<NonZeroU16, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn tool_mapping_uses_schema_names_and_rejects_bad_arguments() {

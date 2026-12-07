@@ -4,7 +4,7 @@
 //! names the indices of the generated textures.
 
 use crate::Pipeline;
-use glow::NativeTexture;
+use glow::Texture as NativeTexture;
 use patachon_core::{Evaluation, Material};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},

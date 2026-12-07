@@ -926,8 +926,8 @@ vec4 stamp_scatter() {
         if (any(lessThan(st,vec2(0))) || any(greaterThan(st,vec2(1)))) continue;
         bool use_b=inputs.y>0.5 && random_at(key+vec2(19,567))<control.y;
         vec4 stamp;
-        if (use_b) stamp=textureLod(b,st,0);
-        else if (inputs.x>0.5) stamp=textureLod(a,st,0);
+        if (use_b) stamp=textureLod(b,st,0.0);
+        else if (inputs.x>0.5) stamp=textureLod(a,st,0.0);
         else {
             float feather=clamp(aa/size,0.0001,0.49);
             stamp=vec4(vec3(1),1.0-smoothstep(0.5-feather,0.5,length(delta)));
@@ -999,8 +999,8 @@ vec4 extend_shape() {
     return texture(a,point);
 }
 vec4 curvature_smooth() {
-    const float weight[5]=float[5](1,4,6,4,1);
-    const float derivative[5]=float[5](-1,-2,0,2,1);
+    const float weight[5]=float[5](1.0,4.0,6.0,4.0,1.0);
+    const float derivative[5]=float[5](-1.0,-2.0,0.0,2.0,1.0);
     vec2 spacing=p.x/vec2(textureSize(a,0));
     float divergence=0.0;
     for (int y=0;y<5;++y) for (int x=0;x<5;++x) {
