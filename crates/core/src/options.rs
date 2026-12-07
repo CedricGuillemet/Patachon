@@ -122,8 +122,8 @@ impl Default for DirectionalLight {
 impl Default for Preview3d {
     fn default() -> Self {
         Self {
-            mesh: PreviewMesh::Plane,
-            show_grid: false,
+            mesh: PreviewMesh::Sphere,
+            show_grid: true,
             grid_color: DEFAULT_GRID_COLOR,
             grid_fill_color: DEFAULT_GRID_FILL_COLOR,
             grid_line_thickness: DEFAULT_GRID_LINE_THICKNESS,

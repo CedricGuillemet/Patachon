@@ -140,51 +140,8 @@ struct DocumentLocation {
 
 impl Editor {
     pub fn new(script_events: winit::event_loop::EventLoopProxy<crate::Event>) -> Self {
-        let mut doc = Material::default();
-        let base = doc.graph.add("solid", [8.0, 38.0]);
-        let noise = doc.graph.add("noise", [8.0, 250.0]);
-        let crest = doc.graph.add("interpolate", [227.0, 38.0]);
-        let tint = doc.graph.add("solid", [8.0, 462.0]);
-        let shape = doc.graph.add("shape", [227.0, 260.0]);
-        let shadow = doc.graph.add("solid", [227.0, 472.0]);
-        let top = doc.graph.add("interpolate", [437.0, 184.0]);
-        for (dest, input, source) in [
-            (crest, "a", base),
-            (crest, "b", tint),
-            (crest, "mask", noise),
-            (top, "a", crest),
-            (top, "b", shadow),
-            (top, "mask", shape),
-        ] {
-            doc.graph
-                .connect(Port::new(dest, input), Port::new(source, "out"), &[])
-                .expect("Valid example connection");
-        }
-        doc.graph
-            .nodes
-            .get_mut(&tint)
-            .unwrap()
-            .params
-            .insert("color".into(), json!([0.89, 0.28, 0.12, 1.0]));
-        doc.graph
-            .nodes
-            .get_mut(&crest)
-            .unwrap()
-            .params
-            .insert("space".into(), json!("Oklab"));
-        doc.graph
-            .nodes
-            .get_mut(&noise)
-            .unwrap()
-            .params
-            .insert("noise".into(), json!("Worley Edge"));
-        doc.graph
-            .nodes
-            .get_mut(&shadow)
-            .unwrap()
-            .params
-            .insert("color".into(), json!([0.025, 0.10, 0.28, 1.0]));
-        doc.output = Some(Port::new(top, "out"));
+        let (doc, _) = Material::from_json(include_str!("../../../library/granite_01.json"))
+            .expect("Bundled granite_01 example is valid");
         let split = DockLayout::split;
         let windows = [GRAPH, PALETTE, PROPS, PREVIEW, LOG]
             .map(|title| WindowKey::new(title, title).expect("Valid editor window key"));
@@ -244,7 +201,7 @@ impl Editor {
             errors: Vec::new(),
             log: vec![
                 "Ready. Tab or right-click the graph to add a node.".into(),
-                "The example graph is editable. File > New starts a blank material.".into(),
+                "The granite_01 example is editable. File > New starts a blank material.".into(),
             ],
         }
     }
