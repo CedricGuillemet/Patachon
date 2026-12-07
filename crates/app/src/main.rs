@@ -563,13 +563,6 @@ impl Desktop {
             self.generation
                 .rendered(Instant::now(), !plan.passes.is_empty());
             self.editor.generation_size = self.pipeline.image_size();
-            if material_changed || refine {
-                self.editor.message(format!(
-                    "[Render] Generated {} x {} textures",
-                    self.generation.size(),
-                    self.generation.size()
-                ));
-            }
         }
         self.editor.gpu_usage = self.pipeline.texture_stats();
         Ok(())

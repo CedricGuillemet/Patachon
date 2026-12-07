@@ -157,12 +157,16 @@ impl Editor {
                 split(DockSplit::Down, 0.20, tab(4), tab(0)),
             ),
         );
+        let mut views = BTreeMap::new();
+        let mut view = GraphEditor::default();
+        view.frame_requested = true;
+        views.insert(Vec::new(), view);
         Self {
             saved: doc.clone(),
             doc,
             file: None,
             history: History::default(),
-            views: BTreeMap::new(),
+            views,
             path: Vec::new(),
             layout: Some(layout),
             windows,
@@ -429,6 +433,7 @@ impl Editor {
         self.anchor = None;
         self.changed = true;
         self.reset_renderer = true;
+        self.view().frame_requested = true;
     }
 
     pub fn mcp_command(&mut self, command: McpCommand) -> Result<McpReply, String> {
@@ -538,7 +543,6 @@ impl Editor {
         };
         self.history.replace(&mut self.doc, doc, location);
         self.reset_document_views();
-        self.view().frame_requested = true;
     }
 
     #[cfg(not(target_arch = "wasm32"))]

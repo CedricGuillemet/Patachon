@@ -66,6 +66,7 @@ pub struct GraphEditor {
     gesture: Gesture,
     frame: Option<(f32, Point, f32)>,
     pub frame_requested: bool,
+    last_avail: Point,
 }
 
 pub struct Canvas<'a> {
@@ -96,6 +97,7 @@ impl Default for GraphEditor {
             gesture: Gesture::None,
             frame: None,
             frame_requested: false,
+            last_avail: [0.0, 0.0],
         }
     }
 }
@@ -140,7 +142,7 @@ fn scale(p: Point, z: f32) -> Point {
 
 impl GraphEditor {
     pub fn animating(&self) -> bool {
-        self.frame.is_some()
+        self.frame.is_some() || self.frame_requested
     }
     pub fn draw(&mut self, ui: &Ui, canvas: Canvas<'_>) -> Interaction {
         let mut result = Interaction::default();
@@ -176,7 +178,10 @@ impl GraphEditor {
                 let in_map = map.as_ref().is_some_and(|map| map.rect.contains(mouse));
                 let hovered = ui.is_window_hovered() && rect.contains(mouse) && !in_map;
                 let state = ui.io();
-                if (std::mem::take(&mut self.frame_requested)
+                // Dock layout can resize the canvas during the first frames, so a requested
+                // frame waits until the canvas size has stopped changing.
+                let settled = std::mem::replace(&mut self.last_avail, avail) == avail;
+                if ((settled && std::mem::take(&mut self.frame_requested))
                     || ((hovered || ui.is_window_focused())
                         && !state.want_text_input()
                         && ui.is_key_pressed_with_repeat(Key::F, false)))

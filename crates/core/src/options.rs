@@ -8,8 +8,8 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
 };
 
-pub const DEFAULT_GRID_COLOR: [f32; 3] = [0.52; 3];
-pub const DEFAULT_GRID_FILL_COLOR: [f32; 3] = [0.95, 0.935, 0.915];
+pub const DEFAULT_GRID_COLOR: [f32; 3] = [0.26; 3];
+pub const DEFAULT_GRID_FILL_COLOR: [f32; 3] = [0.475, 0.4675, 0.4575];
 pub const DEFAULT_GRID_LINE_THICKNESS: f32 = 1.0;
 pub const GRID_THICKNESS: std::ops::RangeInclusive<f32> = 0.5..=5.0;
 
@@ -122,7 +122,7 @@ impl Default for DirectionalLight {
 impl Default for Preview3d {
     fn default() -> Self {
         Self {
-            mesh: PreviewMesh::Sphere,
+            mesh: PreviewMesh::Box,
             show_grid: true,
             grid_color: DEFAULT_GRID_COLOR,
             grid_fill_color: DEFAULT_GRID_FILL_COLOR,
